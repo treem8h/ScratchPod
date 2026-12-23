@@ -1,5 +1,6 @@
 #include "ui/label.h"
 
+#include "core/lang.h"
 #include "core/utf8.h"
 
 enum {
@@ -49,6 +50,7 @@ Rect label_centered_area(const Font *font, Rect bounds, const char *text)
 
 void label_draw(Canvas *canvas, TextStyle style, Label label)
 {
+    label.text = lang_text(label.text);
     Canvas clipped = canvas_clipped(canvas, label.area);
     if (rect_is_empty(clipped.clip)) {
         return;
@@ -61,8 +63,11 @@ void label_draw(Canvas *canvas, TextStyle style, Label label)
     }
 }
 
+bool label_scrolled;
+
 void label_draw_scrolling(Canvas *canvas, TextStyle style, Label label, Marquee marquee)
 {
+    label_scrolled = true;
     Canvas clipped = canvas_clipped(canvas, label.area);
     if (rect_is_empty(clipped.clip)) {
         return;
@@ -112,6 +117,7 @@ static TextSpan wrapped_line(const Font *font, const char **text, int width)
 
 int label_wrapped_height(const Font *font, const char *text, int width)
 {
+    text = lang_text(text);
     if (width <= 0) {
         return 0;
     }
@@ -123,8 +129,19 @@ int label_wrapped_height(const Font *font, const char *text, int width)
     return lines * font_line_height(font);
 }
 
-void label_draw_wrapped(Canvas *canvas, TextStyle style, Rect area, const char *text)
+static int span_width(const Font *font, TextSpan span)
 {
+    const char *cursor = span.start;
+    int width = 0;
+    while ((size_t)(cursor - span.start) < span.byte_count) {
+        width += advance_of(font, utf8_next(&cursor));
+    }
+    return width;
+}
+
+static void draw_wrapped(Canvas *canvas, TextStyle style, Rect area, const char *text, bool centered)
+{
+    text = lang_text(text);
     if (area.width <= 0) {
         return;
     }
@@ -133,7 +150,18 @@ void label_draw_wrapped(Canvas *canvas, TextStyle style, Rect area, const char *
     int y = area.y + (area.height - height) / 2 + style.font->ascent;
     while (*text != '\0') {
         TextSpan line = wrapped_line(style.font, &text, area.width);
-        text_draw_span(&clipped, style, (Point){area.x, y}, line);
+        int x = centered ? area.x + (area.width - span_width(style.font, line)) / 2 : area.x;
+        text_draw_span(&clipped, style, (Point){x, y}, line);
         y += font_line_height(style.font);
     }
+}
+
+void label_draw_wrapped(Canvas *canvas, TextStyle style, Rect area, const char *text)
+{
+    draw_wrapped(canvas, style, area, text, false);
+}
+
+void label_draw_wrapped_centered(Canvas *canvas, TextStyle style, Rect area, const char *text)
+{
+    draw_wrapped(canvas, style, area, text, true);
 }

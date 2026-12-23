@@ -163,9 +163,57 @@ static void the_write_strobe_is_bit_24(void)
     CHECK_EQUAL(0x01000000u, PANEL_BUS_WR);
 }
 
+static void a_still_screen_drops_to_the_slow_rate_after_300_ms(void)
+{
+    PanelRate rate = {.still = false, .last_write_ms = 1000};
+    CHECK_EQUAL(0, panel_rate_idle(&rate, 1299));
+    CHECK_EQUAL(PANEL_RATE_STILL, panel_rate_idle(&rate, 1300));
+    CHECK(rate.still);
+    CHECK_EQUAL(0, panel_rate_idle(&rate, 5000));
+}
+
+static void a_lone_write_keeps_the_slow_rate(void)
+{
+    PanelRate rate = {.still = true, .last_write_ms = 0};
+    CHECK_EQUAL(0, panel_rate_write(&rate, 1000));
+    CHECK_EQUAL(0, panel_rate_write(&rate, 2000));
+    CHECK(rate.still);
+}
+
+static void a_second_write_within_100_ms_restores_the_moving_rate(void)
+{
+    PanelRate rate = {.still = true, .last_write_ms = 0};
+    CHECK_EQUAL(0, panel_rate_write(&rate, 1000));
+    CHECK_EQUAL(PANEL_RATE_MOVING, panel_rate_write(&rate, 1033));
+    CHECK(!rate.still);
+    CHECK_EQUAL(0, panel_rate_write(&rate, 1066));
+    CHECK_EQUAL(0, panel_rate_idle(&rate, 1300));
+    CHECK_EQUAL(PANEL_RATE_STILL, panel_rate_idle(&rate, 1366));
+}
+
+static void the_rates_are_58_and_45_hz_frame_rate_codes(void)
+{
+    CHECK_EQUAL(0x11, PANEL_RATE_MOVING);
+    CHECK_EQUAL(0x1A, PANEL_RATE_STILL);
+}
+
+static void setting_the_rate_sends_frctrl2(void)
+{
+    static const Entry expected[] = {C(0xC6), D(0x1A)};
+    Recorder recorder;
+    PanelBus bus = recording_bus(&recorder);
+    panel_set_rate(&bus, 0x1A);
+    check_log(&recorder, expected, 2);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
+        TEST_CASE(a_still_screen_drops_to_the_slow_rate_after_300_ms),
+        TEST_CASE(a_lone_write_keeps_the_slow_rate),
+        TEST_CASE(a_second_write_within_100_ms_restores_the_moving_rate),
+        TEST_CASE(the_rates_are_58_and_45_hz_frame_rate_codes),
+        TEST_CASE(setting_the_rate_sends_frctrl2),
         TEST_CASE(variant_b_sends_its_init_stream),
         TEST_CASE(variant_a_sends_its_init_stream),
         TEST_CASE(a_window_maps_visible_rows_to_panel_rows_from_35),

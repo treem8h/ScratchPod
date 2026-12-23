@@ -76,46 +76,19 @@ static void update(void *context, uint32_t now_ms)
 {
     MenuScreen *menu = context;
     menu->now_ms = now_ms;
-    const MenuPanel *panel = &menu->config.panel;
     const Theme *theme = menu->config.theme;
-    int height = theme_content_area(theme).height;
-    if (!theme->ipod && theme->metrics.screen_height > theme->metrics.screen_width && panel->width > 0) {
-        height -= 180;
+    menu->list.visible_rows = theme_content_area(theme).height / theme->metrics.row_height;
+    int count = item_count(menu);
+    if (count > 0 && menu->list.selected >= count) {
+        list_view_select(&menu->list, count - 1, now_ms);
     }
-    menu->list.visible_rows = height / theme->metrics.row_height;
-    if (panel->width > 0 && panel->update != NULL) {
-        panel->update(panel->context, now_ms);
-    }
-}
-
-static inline bool theme_is_portrait(const Theme *theme)
-{
-    return theme->metrics.screen_height > theme->metrics.screen_width;
 }
 
 static void draw(void *context, Canvas *canvas)
 {
     const MenuScreen *menu = context;
-    const Theme *theme = menu->config.theme;
-    const MenuPanel *panel = &menu->config.panel;
-    Rect content = theme_content_area(theme);
-    header_draw(canvas, theme, menu->config.title);
-    if (theme->ipod || panel->width <= 0 || panel->draw == NULL) {
-        list_view_draw(&menu->list, canvas, content, menu->now_ms);
-        return;
-    }
-    if (theme_is_portrait(theme)) {
-        int panel_height = 180;
-        Rect top = {content.x, content.y, content.width, panel_height};
-        Rect list = {content.x, content.y + panel_height, content.width, content.height - panel_height};
-        panel->draw(panel->context, canvas, top);
-        list_view_draw(&menu->list, canvas, list, menu->now_ms);
-    } else {
-        Rect list = {content.x, content.y, content.width - panel->width, content.height};
-        Rect side = {list.x + list.width, content.y, panel->width, content.height};
-        list_view_draw(&menu->list, canvas, list, menu->now_ms);
-        panel->draw(panel->context, canvas, side);
-    }
+    header_draw(canvas, menu->config.theme, menu->config.title);
+    list_view_draw(&menu->list, canvas, theme_content_area(menu->config.theme), menu->now_ms);
 }
 
 Screen *menu_screen_init(MenuScreen *menu, MenuConfig config)
@@ -125,14 +98,12 @@ Screen *menu_screen_init(MenuScreen *menu, MenuConfig config)
                               .count = item_count,
                               .label = item_label,
                               .detail = item_value,
-                              .opens = item_opens};
+                              .opens = item_opens,
+                              .detail_max_width = config.value_max_width};
     list_view_init(&menu->list, &menu->model, config.theme, 0);
-    if (theme_is_portrait(config.theme) && config.panel.width > 0) {
-        int panel_height = 180;
-        int list_height = theme_content_area(config.theme).height - panel_height;
-        menu->list.visible_rows = list_height / config.theme->metrics.row_height;
-    }
     menu->screen = (Screen){
+        .calm = true,
+        .idle_returns = true,
         .title = config.title,
         .context = menu,
         .enter = enter,

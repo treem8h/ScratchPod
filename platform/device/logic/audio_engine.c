@@ -76,6 +76,11 @@ void audio_engine_set_dsp_bypass(AudioEngine *engine, bool bypass)
     engine->dsp_bypass = bypass;
 }
 
+void audio_engine_set_gap_ms(AudioEngine *engine, uint32_t gap_ms)
+{
+    engine->gap_ms = gap_ms;
+}
+
 bool audio_engine_dsp_bypass(const AudioEngine *engine)
 {
     return engine->dsp_bypass;
@@ -164,6 +169,7 @@ static void reset_positions(AudioEngine *engine)
     engine->ended = false;
     engine->end_at = 0;
     engine->rate_pending = false;
+    engine->gap_frames = 0;
 }
 
 static bool start_track(AudioEngine *engine, const char *path, uint32_t start_ms, uint32_t token)
@@ -352,7 +358,10 @@ static void finish_decoding(AudioEngine *engine)
         engine->rate_pending = true;
         return;
     }
-    push_segment(engine, engine->next_path, engine->next_token, engine->produced, 0);
+    engine->gap_frames =
+        (uint32_t)((uint64_t)engine->gap_ms * engine->output_rate / MILLISECONDS_PER_SECOND);
+    push_segment(engine, engine->next_path, engine->next_token,
+                 engine->produced + engine->gap_frames, 0);
 }
 
 static void decode_one(AudioEngine *engine)
@@ -416,6 +425,13 @@ void audio_engine_pump(AudioEngine *engine, uint32_t consumed)
 {
     audio_engine_observe(engine, consumed);
     if (engine->rate_pending) {
+        return;
+    }
+    while (engine->gap_frames > 0 && free_space(engine) > 0) {
+        write_frame(engine, 0, 0);
+        engine->gap_frames--;
+    }
+    if (engine->gap_frames > 0) {
         return;
     }
     copy_pending(engine);

@@ -87,16 +87,23 @@ void settings_store_capture(SettingsStore *store, PlayerStatus playback)
 void settings_store_restore_playback(const SettingsStore *store, Player *player, uint32_t seed)
 {
     const Settings *settings = &store->settings;
+    player_set_volume_limit(player, settings->volume_limit);
     player_change_volume(player, (int)settings->volume - (int)player_status(player).volume);
     player_set_shuffle(player, settings->shuffle, seed);
     player_set_repeat(player, settings->repeat);
 }
 
+void settings_store_apply_eq(const Settings *settings)
+{
+    hal_audio_set_eq(settings->eq_enabled, settings_eq_gains(settings));
+}
+
 void settings_store_apply_hardware(const Settings *settings)
 {
     hal_display_set_brightness(settings->brightness);
-    hal_audio_set_eq(settings->eq_enabled, settings->eq_gains);
+    settings_store_apply_eq(settings);
     hal_audio_set_replay_gain_mode(settings->replay_gain_mode);
+    hal_audio_set_gapless(settings->gapless);
     hal_audio_set_gain(HAL_GAINS[settings->gain]);
     hal_audio_set_output(HAL_OUTPUTS[settings->output]);
     hal_system_set_usb_mode(HAL_USB_MODES[settings->usb_mode]);

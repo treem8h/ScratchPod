@@ -14,13 +14,13 @@
 #include "ui/toast.h"
 
 enum {
-    SETTINGS_CHOICE_COUNT = 14,
-    SETTINGS_CATEGORY_COUNT = 5,
-    SETTINGS_PLAYBACK_COUNT = 3,
-    SETTINGS_AUDIO_COUNT = 4,
-    SETTINGS_DISPLAY_COUNT = 6,
-    SETTINGS_POWER_COUNT = 2,
-    SETTINGS_SYSTEM_COUNT = 3,
+    SETTINGS_CHOICE_COUNT = 19,
+    SETTINGS_CATEGORY_COUNT = 7,
+    SETTINGS_PLAYBACK_COUNT = 5,
+    SETTINGS_AUDIO_COUNT = 5,
+    SETTINGS_DISPLAY_COUNT = 7,
+    SETTINGS_POWER_COUNT = 3,
+    SETTINGS_SYSTEM_COUNT = 2,
     SETTINGS_ITEM_COUNT = SETTINGS_CATEGORY_COUNT
 };
 
@@ -62,6 +62,8 @@ struct SettingsScreens {
     EqualizerScreen equalizer;
     BluetoothScreen bluetooth;
     StatsScreen stats;
+    Screen volume_limit;
+    uint8_t volume_limit_value;
     SettingsEntry entries[SETTINGS_CHOICE_COUNT];
     MenuItem items[SETTINGS_CATEGORY_COUNT];
     MenuItem playback_items[SETTINGS_PLAYBACK_COUNT];
@@ -71,5 +73,6 @@ struct SettingsScreens {
     MenuItem system_items[SETTINGS_SYSTEM_COUNT];
 };
 
+ScreenAction settings_screens_open_language(SettingsScreens *screens);
 Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
                               const Theme *theme);

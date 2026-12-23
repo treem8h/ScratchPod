@@ -5,6 +5,7 @@
 #include "core/hash.h"
 #include "default_theme.h"
 #include "fake_hal.h"
+#include "hal/system.h"
 #include "settings_screens.h"
 #include "fixture_library.h"
 
@@ -14,24 +15,67 @@ static void put_checksum(uint8_t *bytes, int offset)
     for (int i = 0; i < 4; i++) bytes[offset + i] = (uint8_t)(checksum >> (8 * i));
 }
 
-static void presets_and_replay_gain_survive_reload(void)
+static void custom_eq_and_replay_gain_survive_reload(void)
 {
     fake_hal_reset();
     SettingsStore original = {.settings = settings_defaults()};
     const int8_t gains[EQ_BAND_COUNT] = {4, 2, -1, 0, 3};
     memcpy(original.settings.eq_gains, gains, sizeof gains);
-    CHECK(settings_save_user_preset(&original.settings, "My headphones", gains));
+    original.settings.eq_preset = EQ_PRESET_CUSTOM;
+    original.settings.eq_custom_set = true;
     original.settings.eq_enabled = true;
     original.settings.replay_gain_mode = REPLAY_GAIN_ALBUM;
     CHECK(settings_store_save(&original));
     SettingsStore restored;
     settings_store_load(&restored);
-    CHECK_EQUAL(1, restored.settings.eq_user_preset_count);
-    CHECK(strcmp("My headphones", settings_preset_name(&restored.settings, restored.settings.eq_preset)) == 0);
+    CHECK(strcmp("Custom", settings_eq_name(&restored.settings)) == 0);
+    CHECK(restored.settings.eq_custom_set);
     settings_store_apply_hardware(&restored.settings);
     CHECK(fake_hal_audio_eq_enabled());
     CHECK_EQUAL(REPLAY_GAIN_ALBUM, hal_audio_replay_gain_mode());
     CHECK(memcmp(gains, fake_hal_audio_eq_gains(), sizeof gains) == 0);
+}
+
+static void load_version_9(const uint8_t *eq, int user_count, const int8_t *user_gains,
+                           Settings *out)
+{
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&(Settings){.brightness = 5}, bytes);
+    bytes[4] = 9;
+    memcpy(bytes + 17, eq, 7);
+    bytes[24] = (uint8_t)user_count;
+    if (user_count > 0) {
+        bytes[28] = 100;
+        memcpy(bytes + 29, "Mine", 5);
+        memcpy(bytes + 45, user_gains, EQ_BAND_COUNT);
+    }
+    put_checksum(bytes, SETTINGS_FILE_SIZE - 4);
+    CHECK(settings_decode(bytes, sizeof bytes, out));
+}
+
+static void old_equalizer_settings_are_migrated(void)
+{
+    Settings s;
+    const int8_t mine[EQ_BAND_COUNT] = {1, 2, 3, 4, 5};
+    load_version_9((const uint8_t[]){1, 5, 3, 1, (uint8_t)-1, 2, 2}, 0, NULL, &s);
+    CHECK(s.eq_enabled);
+    CHECK(strcmp("Rock", settings_eq_name(&s)) == 0);
+    CHECK(!s.eq_custom_set);
+    load_version_9((const uint8_t[]){0, 14, 1, 0, 2, 3, 1}, 0, NULL, &s);
+    CHECK(strcmp("Off", settings_eq_name(&s)) == 0);
+    CHECK_EQUAL(22, s.eq_preset);
+    load_version_9((const uint8_t[]){1, 255, 6, 5, 4, 3, (uint8_t)-2}, 0, NULL, &s);
+    CHECK(strcmp("Custom", settings_eq_name(&s)) == 0);
+    CHECK(s.eq_custom_set);
+    CHECK_EQUAL(-2, s.eq_gains[4]);
+    CHECK_EQUAL(-2, settings_eq_gains(&s)[4]);
+    load_version_9((const uint8_t[]){1, 100, 1, 2, 3, 4, 5}, 1, mine, &s);
+    CHECK_EQUAL(EQ_PRESET_CUSTOM, s.eq_preset);
+    CHECK(memcmp(mine, s.eq_gains, sizeof mine) == 0);
+    load_version_9((const uint8_t[]){1, 9, 4, 2, 0, 1, 1}, 1, mine, &s);
+    CHECK(strcmp("Hip Hop", settings_eq_name(&s)) == 0);
+    CHECK(s.eq_custom_set);
+    CHECK(memcmp(mine, s.eq_gains, sizeof mine) == 0);
 }
 
 static void legacy_settings_are_migrated(void)
@@ -57,6 +101,10 @@ static void invalid_preset_data_is_rejected(void)
     uint8_t bytes[SETTINGS_FILE_SIZE];
     settings_encode(&settings, bytes);
     bytes[24] = EQ_USER_PRESET_CAPACITY + 1;
+    put_checksum(bytes, SETTINGS_FILE_SIZE - 4);
+    CHECK(!settings_decode(bytes, sizeof bytes, &settings));
+    settings_encode(&settings, bytes);
+    bytes[18] = EQ_PRESET_COUNT;
     put_checksum(bytes, SETTINGS_FILE_SIZE - 4);
     CHECK(!settings_decode(bytes, sizeof bytes, &settings));
     settings_encode(&settings, bytes);
@@ -106,8 +154,15 @@ static void audio_settings_are_reachable(void)
     CHECK(find_item(&screens, "Display & Controls") != NULL);
     CHECK(find_item(&screens, "Power & Sleep") != NULL);
     CHECK(find_item(&screens, "System") != NULL);
+    const MenuItem *bluetooth_off = find_item(&screens, "Bluetooth off");
+    CHECK(bluetooth_off != NULL);
+    CHECK(strcmp(bluetooth_off->value(bluetooth_off->context), "5 min") == 0);
+    CHECK_EQUAL(SCREEN_ACTION_PUSH, bluetooth_off->select(bluetooth_off->context).type);
+    const MenuItem *dim = find_item(&screens, "Dim before off");
+    CHECK(dim != NULL);
+    CHECK(strcmp(dim->value(dim->context), "10 s") == 0);
 
-    const MenuItem *eq = find_item(&screens, "Equalizer");
+    const MenuItem *eq = find_item(&screens, "EQ");
     const MenuItem *rg = find_item(&screens, "ReplayGain");
     CHECK(eq != NULL);
     CHECK(rg != NULL);
@@ -115,44 +170,21 @@ static void audio_settings_are_reachable(void)
     CHECK_EQUAL(SCREEN_ACTION_PUSH, rg->select(rg->context).type);
 }
 
-static void button_colour_picker_applies_immediately_and_saves(void)
+static void the_ipod_look_is_the_only_theme(void)
 {
     fake_hal_reset();
     SettingsStore store = {.settings = settings_defaults()};
     static FixtureLibrary fixture;
     Player player;
     player_init(&player, fixture_library_open(&fixture));
+    app_theme_reset();
     SettingsScreens screens;
-    app_theme_apply(0);
-    Color blue = APP_THEME.colors.selection_background;
     settings_screens_init(&screens, (SettingsContext){.store = &store, .player = &player}, &APP_THEME);
-    const MenuItem *item = find_item(&screens, "Button colour");
-    CHECK(item != NULL);
-    if (!item) return;
-    Screen *choice = item->select(item->context).target;
-    CHECK(choice != NULL);
-    if (!choice) return;
-    CHECK_EQUAL(BUTTON_COLOR_COUNT, screens.choice.config.option_count);
-    CHECK(strcmp("Blue", screens.choice.config.options[0]) == 0);
-    choice->enter(choice->context, 0);
-    choice->handle_key(choice->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 10);
-    ScreenAction action = choice->handle_key(choice->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
-    CHECK_EQUAL(SCREEN_ACTION_POP, action.type);
-    CHECK_EQUAL(1, store.settings.button_color);
-    CHECK(APP_THEME.colors.selection_background != blue);
-    CHECK_EQUAL(blue, DEFAULT_THEME.colors.selection_background);
-    SettingsStore restored;
-    settings_store_load(&restored);
-    CHECK_EQUAL(1, restored.settings.button_color);
-    Color colors[BUTTON_COLOR_COUNT];
-    for (uint8_t index = 0; index < BUTTON_COLOR_COUNT; index++) {
-        app_theme_apply(index);
-        colors[index] = APP_THEME.colors.selection_background;
-        for (uint8_t earlier = 0; earlier < index; earlier++)
-            CHECK(colors[earlier] != colors[index]);
-    }
-    app_theme_apply(BUTTON_COLOR_COUNT);
-    CHECK_EQUAL(blue, APP_THEME.colors.selection_background);
+    CHECK(find_item(&screens, "Theme") == NULL);
+    CHECK(find_item(&screens, "Button colour") == NULL);
+    CHECK(find_item(&screens, "Wheel lock") != NULL);
+    CHECK_EQUAL(COLOR_RGB(0, 112, 207), APP_THEME.colors.selection_background);
+    CHECK_EQUAL(COLOR_RGB(247, 248, 250), APP_THEME.colors.background);
 }
 
 static void side_buttons_setting_offers_three_modes_and_saves_hybrid(void)
@@ -191,8 +223,7 @@ static void render_settings_choice(const char *path, const char *label)
     static FixtureLibrary fixture;
     Player player;
     player_init(&player, fixture_library_open(&fixture));
-    store.settings.button_color = 1;
-    app_theme_apply(1);
+    app_theme_reset();
     SettingsScreens screens;
     settings_screens_init(&screens, (SettingsContext){.store = &store, .player = &player}, &APP_THEME);
     const MenuItem *item = find_item(&screens, label);
@@ -217,43 +248,9 @@ if (!choice) return;
         fwrite(rgb, 1, 3, out);
     }
     fclose(out);
-    app_theme_apply(0);
 }
 
-static void ipod_theme_is_selectable_and_keeps_the_neopod_accent(void)
-{
-    fake_hal_reset();
-    SettingsStore store = {.settings = settings_defaults()};
-    store.settings.button_color = 3;
-    static FixtureLibrary fixture;
-    Player player;
-    player_init(&player, fixture_library_open(&fixture));
-    app_theme_select(0, 3);
-    Color accent = APP_THEME.colors.selection_background;
-    SettingsScreens screens;
-    settings_screens_init(&screens, (SettingsContext){.store = &store, .player = &player}, &APP_THEME);
-    const MenuItem *item = find_item(&screens, "Theme");
-    CHECK(item != NULL);
-    if (!item) return;
-    Screen *choice = item->select(item->context).target;
-    choice->enter(choice->context, 0);
-    choice->handle_key(choice->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 10);
-    choice->handle_key(choice->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
-    CHECK(APP_THEME.ipod);
-    CHECK_EQUAL(1, store.settings.theme);
-    SettingsStore restored;
-    settings_store_load(&restored);
-    CHECK_EQUAL(1, restored.settings.theme);
-    CHECK_EQUAL(3, restored.settings.button_color);
-    app_theme_select(0, restored.settings.button_color);
-    CHECK(!APP_THEME.ipod);
-    CHECK_EQUAL(accent, APP_THEME.colors.selection_background);
-    CHECK_EQUAL(DEFAULT_THEME.colors.background, APP_THEME.colors.background);
-    app_theme_select(0, 0);
-}
-
-
-static void stats_show_library_counts_and_duration(void)
+static void about_shows_library_counts_duration_and_version(void)
 {
     fake_hal_reset();
     static FixtureLibrary fixture;
@@ -262,7 +259,8 @@ static void stats_show_library_counts_and_duration(void)
     player_init(&player, library);
     SettingsScreens screens;
     settings_screens_init(&screens, (SettingsContext){.player = &player}, &DEFAULT_THEME);
-    const MenuItem *item = find_item(&screens, "Stats");
+    const MenuItem *item = find_item(&screens, "About");
+    CHECK(item == &screens.items[0]);
     CHECK(item != NULL);
     CHECK_EQUAL(SCREEN_ACTION_PUSH, item->select(item->context).type);
     StatsScreen *stats = &screens.stats;
@@ -279,6 +277,9 @@ static void stats_show_library_counts_and_duration(void)
     }
     CHECK(stats->duration_ms == duration);
     CHECK(strstr(stats->values[3], "h ") != NULL);
+    CHECK_EQUAL(5, stats->model.count(stats));
+    CHECK(strcmp("Version", stats->model.label(stats, 4)) == 0);
+    CHECK(strcmp(hal_system_version(), stats->model.detail(stats, 4)) == 0);
     CHECK_EQUAL(SCREEN_ACTION_POP, stats->screen.handle_key(stats,
                 (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, 2).type);
     stats->screen.enter(stats, 3);
@@ -337,19 +338,19 @@ int main(int argc, char **argv)
 {
     const TestCase cases[] = {
         TEST_CASE(neo_only_offers_35mm_and_migrates_old_balanced_settings),
-        TEST_CASE(ipod_theme_is_selectable_and_keeps_the_neopod_accent),
         TEST_CASE(side_buttons_setting_offers_three_modes_and_saves_hybrid),
-        TEST_CASE(button_colour_picker_applies_immediately_and_saves),
-        TEST_CASE(presets_and_replay_gain_survive_reload),
+        TEST_CASE(the_ipod_look_is_the_only_theme),
+        TEST_CASE(custom_eq_and_replay_gain_survive_reload),
+        TEST_CASE(old_equalizer_settings_are_migrated),
         TEST_CASE(legacy_settings_are_migrated),
         TEST_CASE(invalid_preset_data_is_rejected),
         TEST_CASE(audio_settings_are_reachable),
-        TEST_CASE(stats_show_library_counts_and_duration),
+        TEST_CASE(about_shows_library_counts_duration_and_version),
         TEST_CASE(stats_handle_unreadable_library_and_large_durations),
     };
     int result = test_run_all(cases, TEST_CASE_COUNT(cases));
     if (argc == 3) {
-        render_settings_choice(argv[1], "Button colour");
+        render_settings_choice(argv[1], "Wheel lock");
         render_settings_choice(argv[2], "Side buttons");
     }
     return result;

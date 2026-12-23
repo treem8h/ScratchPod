@@ -1,6 +1,7 @@
 #include "bluetooth_screen.h"
 #include <stddef.h>
 #include "bluetooth_manager.h"
+#include "hal/clock.h"
 #include "ui/header.h"
 #include "ui/label.h"
 #include "ui/list_navigation.h"
@@ -12,7 +13,8 @@ static int count(const void *context)
     switch (s->page) {
     case BLUETOOTH_MAIN: return 3;
     case BLUETOOTH_PAIR: return 2 + hal_bluetooth_status()->device_count;
-    case BLUETOOTH_SAVED: return bluetooth_manager_count() ? bluetooth_manager_count() : 1;
+    case BLUETOOTH_SAVED:
+    case BLUETOOTH_HEADPHONES: return bluetooth_manager_count() ? bluetooth_manager_count() : 1;
     default: return 2;
     }
 }
@@ -35,8 +37,13 @@ static const char *label(const void *context, int index)
     }
     case BLUETOOTH_DEVICE:
         if (index == 1) return "Forget device";
-        return bluetooth_manager_is_connected(bluetooth_manager_device(s->device)) ? "Disconnect" : "Connect";
+        if (bluetooth_manager_is_connected(bluetooth_manager_device(s->device))) return "Disconnect";
+        return bluetooth_manager_trying(bluetooth_manager_device(s->device)) ? "Connecting..." : "Connect";
     case BLUETOOTH_FORGET: return index == 0 ? "Cancel" : "Forget device";
+    case BLUETOOTH_HEADPHONES: {
+        int saved = bluetooth_manager_recent((uint8_t)index);
+        return saved >= 0 ? bluetooth_manager_device((uint8_t)saved)->name : "No saved devices";
+    }
     }
     return "";
 }
@@ -44,6 +51,17 @@ static const char *detail(const void *context, int index)
 {
     const BluetoothScreen *s = context;
     if (s->page == BLUETOOTH_MAIN && index == 0) return bluetooth_manager_enabled() ? "On" : "Off";
+    if (s->page == BLUETOOTH_HEADPHONES) {
+        int saved = bluetooth_manager_recent((uint8_t)index);
+        if (saved < 0) return NULL;
+        switch (bluetooth_manager_quick((uint8_t)saved, s->now_ms)) {
+        case BLUETOOTH_QUICK_CONNECTED: return "\xE2\x9C\x93";
+        case BLUETOOTH_QUICK_TRYING: return "Connecting";
+        case BLUETOOTH_QUICK_RESTARTING: return "Restarting";
+        case BLUETOOTH_QUICK_FAILED: return "Failed";
+        default: return NULL;
+        }
+    }
     const HalBluetoothDevice *d = NULL;
     if (s->page == BLUETOOTH_SAVED) d = bluetooth_manager_device((uint8_t)index);
     if (s->page == BLUETOOTH_PAIR && index >= 2) d = &hal_bluetooth_status()->devices[index - 2];
@@ -60,7 +78,8 @@ static void show(BluetoothScreen *s, BluetoothPage page)
 {
     s->page = page;
     bluetooth_manager_pairing(page == BLUETOOTH_PAIR);
-    static const char *const titles[] = {"Bluetooth", "Pair device", "Devices", "Device", "Forget device?"};
+    static const char *const titles[] = {"Bluetooth", "Pair device", "Devices", "Device", "Forget device?",
+                                         "Headphones"};
     s->screen.title = titles[page];
     list_view_init(&s->list, &s->model, s->theme, s->now_ms);
     s->list.visible_rows = (theme_content_area(s->theme).height - 34) / s->theme->metrics.row_height;
@@ -88,12 +107,21 @@ static ScreenAction select_row(void *context, int index)
     case BLUETOOTH_DEVICE:
         if (index == 1) show(s, BLUETOOTH_FORGET);
         else if (bluetooth_manager_is_connected(bluetooth_manager_device(s->device))) bluetooth_manager_disconnect();
-        else bluetooth_manager_connect(s->device, s->now_ms);
+        else if (!bluetooth_manager_trying(bluetooth_manager_device(s->device)))
+            bluetooth_manager_connect(s->device, s->now_ms);
         break;
     case BLUETOOTH_FORGET:
         if (index == 0) show(s, BLUETOOTH_DEVICE);
         else if (bluetooth_manager_forget(s->device)) show(s, BLUETOOTH_SAVED);
         break;
+    case BLUETOOTH_HEADPHONES: {
+        int saved = bluetooth_manager_recent((uint8_t)index);
+        if (saved < 0) break;
+        BluetoothQuick state = bluetooth_manager_quick((uint8_t)saved, s->now_ms);
+        if (state == BLUETOOTH_QUICK_OFFER || state == BLUETOOTH_QUICK_FAILED)
+            bluetooth_manager_connect((uint8_t)saved, s->now_ms);
+        return screen_action_pop();
+    }
     }
     return screen_action_none();
 }
@@ -101,7 +129,7 @@ static void enter(void *context, uint32_t now_ms)
 {
     BluetoothScreen *s = context;
     s->now_ms = now_ms;
-    show(s, BLUETOOTH_MAIN);
+    show(s, s->start_page);
 }
 static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
 {
@@ -110,7 +138,7 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
     NavigationIntent intent = navigation_from_key(event).intent;
     if (intent == NAVIGATION_HOME) { bluetooth_manager_pairing(false); return screen_action_pop_to_root(); }
     if (intent == NAVIGATION_BACK) {
-        if (s->page == BLUETOOTH_MAIN) return screen_action_pop();
+        if (s->page == BLUETOOTH_MAIN || s->page == BLUETOOTH_HEADPHONES) return screen_action_pop();
         show(s, s->page == BLUETOOTH_FORGET ? BLUETOOTH_DEVICE : s->page == BLUETOOTH_DEVICE ? BLUETOOTH_SAVED : BLUETOOTH_MAIN);
         return screen_action_none();
     }
@@ -148,8 +176,26 @@ Screen *bluetooth_screen_init(BluetoothScreen *s, const Theme *theme)
 {
     *s = (BluetoothScreen){.theme = theme};
     s->model = (ListModel){.context = s, .count = count, .label = label, .detail = detail, .opens = opens, .detail_max_width = 90};
+    s->start_page = BLUETOOTH_MAIN;
     s->screen = (Screen){.title = "Bluetooth", .stays_on_wake = true, .context = s,
                         .enter = enter, .handle_key = handle_key, .update = update, .draw = draw};
     show(s, BLUETOOTH_MAIN);
     return &s->screen;
+}
+ScreenAction bluetooth_screen_open(void *bluetooth)
+{
+    BluetoothScreen *s = bluetooth;
+    s->start_page = BLUETOOTH_MAIN;
+    return screen_action_push(&s->screen);
+}
+ScreenAction bluetooth_screen_open_headphones(void *bluetooth)
+{
+    BluetoothScreen *s = bluetooth;
+    int last = bluetooth_manager_preferred();
+    if (!bluetooth_manager_enabled() && last >= 0) {
+        bluetooth_manager_connect((uint8_t)last, hal_clock_milliseconds());
+        if (bluetooth_manager_count() < 2) return screen_action_none();
+    }
+    s->start_page = BLUETOOTH_HEADPHONES;
+    return screen_action_push(&s->screen);
 }

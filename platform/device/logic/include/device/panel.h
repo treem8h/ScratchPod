@@ -11,7 +11,15 @@ enum {
 #endif
     PANEL_BUS_DATA_SHIFT = 16,
     PANEL_BUS_WR = 1u << 24,
-    PANEL_BUS_DC = 1u << 25
+    PANEL_BUS_DC = 1u << 25,
+    PANEL_RATE_MOVING = 0x11,
+#ifndef NEOPOD_PANEL_STILL_RATE
+    PANEL_RATE_STILL = 0x1A,
+#else
+    PANEL_RATE_STILL = NEOPOD_PANEL_STILL_RATE,
+#endif
+    PANEL_RATE_BURST_MS = 100,
+    PANEL_RATE_STILL_MS = 300
 };
 
 typedef enum PanelVariant {
@@ -35,6 +43,14 @@ typedef struct PanelWindow {
     int height;
 } PanelWindow;
 
+typedef struct PanelRate {
+    bool still;
+    uint32_t last_write_ms;
+} PanelRate;
+
 void panel_send_init(const PanelBus *bus, PanelVariant variant);
 void panel_begin_write(const PanelBus *bus, PanelWindow window);
 uint32_t panel_bus_word(uint32_t shadow, uint8_t value, bool data);
+uint8_t panel_rate_write(PanelRate *rate, uint32_t now_ms);
+uint8_t panel_rate_idle(PanelRate *rate, uint32_t now_ms);
+void panel_set_rate(const PanelBus *bus, uint8_t rate);

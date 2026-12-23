@@ -57,10 +57,9 @@ static const char *after_article(const char *text)
     return rest;
 }
 
-char sort_key_initial(const char *text)
+char sort_key_fold(uint32_t code_point)
 {
-    const char *cursor = after_article(skip_spaces(text));
-    uint32_t code_point = lowered(utf8_next(&cursor));
+    code_point = lowered(code_point);
     if (code_point < OTHER_SCRIPT) {
         return (char)code_point;
     }
@@ -69,4 +68,10 @@ char sort_key_initial(const char *text)
         return initial == UNMAPPED ? (char)OTHER_SCRIPT : initial;
     }
     return (char)OTHER_SCRIPT;
+}
+
+char sort_key_initial(const char *text)
+{
+    const char *cursor = after_article(skip_spaces(text));
+    return sort_key_fold(utf8_next(&cursor));
 }

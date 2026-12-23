@@ -118,6 +118,10 @@ On the device, the scanner notes each `.m3u`/`.m3u8` path during the walk (the P
 
 Favorites outlive a re-index, so they don't store album indices. An album's key is the FNV-1a hash of its album artist, a `0x1F` separator and its title (`library_album_key`). `/.echo/favorites.bin` holds the magic `EMFV`, `u16` version 1, a `u16` count, the `u32` keys and an FNV-1a checksum. At most 256 albums can be favorites. An album that leaves the library just stops showing up.
 
+## Ratings file
+
+`/.echo/ratings.bin` (4 KB, reserved by the player) holds song ratings (0 to 5 stars, set in Now Playing). It is 1,024 little-endian `u32` slots with no header. A slot of 0 is empty; otherwise its low 3 bits are the stars and the rest is the FNV-1a hash of the track's path relative to the music root (as the bookmarks' track key) with bit 3 set, so ratings outlive a re-index. Clearing a rating zeroes its slot.
+
 ## Bookmarks file
 
 `/.echo/bookmarks.bin` (4 KB, reserved by the player) remembers where each audiobook and podcast episode stopped (`playback/bookmarks`). Like favorites, it is keyed by path hashes, so it outlives a re-index.

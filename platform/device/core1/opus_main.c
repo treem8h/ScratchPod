@@ -21,7 +21,5 @@ void core1_main(void)
         return;
     }
     core1_stream_init(&stream, core1_region(), core1_opus_decoder(&opus, &decoder));
-    for (;;) {
-        core1_stream_step(&stream);
-    }
+    core1_stream_run(&stream);
 }

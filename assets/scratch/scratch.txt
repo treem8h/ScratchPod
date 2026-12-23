@@ -1,0 +1,45 @@
+# ScratchPod - Scratch mode tuning (optional)
+# Copy this file to /.echo/scratch.txt on the microSD card.
+# It is read every time you open Scratch: change a number, leave Scratch
+# and open it again, no reflash needed. A wrong or missing line uses the
+# default value; numbers outside the limits are clamped to the limit.
+# Lines starting with # are comments.
+
+# How much of the sample each click of the wheel moves, in milliseconds
+# (5-200). Lower = finer control, but you have to turn further.
+step_ms=45
+
+# How quickly the sound catches up with your hand (2-200).
+# Lower = snappier and more precise, but more "steppy".
+follower_ms=30
+
+# When you let go of the wheel the record starts again after
+# release_factor times the time between the last two clicks, but never
+# less than release_min_ms and never more than release_max_ms (20-1000).
+# release_factor 0.5-5.0. After a single isolated click it always
+# restarts after 0.2 s.
+release_min_ms=60
+release_max_ms=500
+release_factor=1.5
+
+# Slow drag: if clicks arrive further apart than glide_from_ms (10-1000),
+# the record keeps moving at the speed of your hand for glide_steps clicks
+# (1.0-4.0) between one click and the next instead of stopping. Higher =
+# smoother, but if you stop your hand the record runs on a little.
+# drag_max_ms (20-2000): two isolated clicks in the same direction within
+# this time count as a slow drag.
+glide_from_ms=50
+glide_steps=1.5
+drag_max_ms=600
+
+# Motor time to get back to normal speed (1-2000) and to stop when you
+# press OK (1-2000).
+spinup_ms=50
+brake_ms=400
+
+# Silence between one repetition of the sample and the next (0-5000).
+loop_pause_ms=500
+
+# Scratch volume at 100%, in percent of the normal volume
+# (10-400; 200 = double). Over loud music a limiter avoids distortion.
+gain_pct=200

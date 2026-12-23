@@ -15,6 +15,14 @@ enum {
     NOW_PLAYING_TEXT_CAPACITY = 128
 };
 
+typedef struct BarBand {
+    uint8_t rows;
+    Color from;
+    Color to;
+} BarBand;
+
+extern const BarBand IPOD_BAR_BANDS[2][6];
+
 typedef enum NowPlayingCommand {
     NOW_PLAYING_NONE,
     NOW_PLAYING_TOGGLE_PAUSE,
@@ -37,9 +45,10 @@ typedef enum NowPlayingCommand {
 enum {
     NOW_PLAYING_SCRUB_STEP_MS = 5000,
     NOW_PLAYING_SCRUB_FAST_STEP_MS = 15000,
-    NOW_PLAYING_VOLUME_FEEDBACK_MS = 1500,
+    NOW_PLAYING_VOLUME_FEEDBACK_MS = 2000,
+    NOW_PLAYING_SCRUB_IDLE_MS = 3000,
     NOW_PLAYING_BADGE_MS = 700,
-    NOW_PLAYING_CONTROLS_MS = 4000
+    NOW_PLAYING_CONTROLS_MS = 3000
 };
 
 typedef enum NowPlayingFeedback {
@@ -57,6 +66,7 @@ typedef struct NowPlayingConfig {
     const Theme *theme;
     CoverCache *covers;
     Screen *up_next;
+    Screen *lyrics;
 } NowPlayingConfig;
 
 typedef struct NowPlayingScreen {
@@ -65,6 +75,7 @@ typedef struct NowPlayingScreen {
     PlayerStatus status;
     bool scrubbing;
     uint32_t scrub_position_ms;
+    uint32_t scrub_commit_ms;
     bool has_text;
     uint16_t text_track;
     uint16_t album_index;
@@ -75,6 +86,9 @@ typedef struct NowPlayingScreen {
     uint8_t selected_button;
     bool controls_active;
     bool volume_mode;
+    bool rating_mode;
+    uint8_t rating;
+    uint32_t rating_key;
     uint32_t controls_active_until_ms;
     char title[NOW_PLAYING_TEXT_CAPACITY];
     char artist[NOW_PLAYING_TEXT_CAPACITY];
@@ -83,12 +97,13 @@ typedef struct NowPlayingScreen {
 
 NowPlayingCommand now_playing_command_for(KeyEvent event, bool scrubbing);
 uint32_t now_playing_scrub_target(uint32_t position_ms, uint32_t duration_ms, int32_t delta_ms);
-const char *now_playing_codec_name(HalAudioCodec codec);
-void now_playing_stream_text(HalAudioFormat format, char *buffer, size_t capacity);
-void now_playing_detail_text(const PlayerStatus *status, char *buffer, size_t capacity);
 int now_playing_progress_width(uint32_t position_ms, uint32_t duration_ms, int width);
 NowPlayingFeedback now_playing_feedback_for(NowPlayingCommand command, PlayerState after);
 bool now_playing_feedback_visible(NowPlayingFeedback feedback, uint32_t started_ms,
                                   uint32_t now_ms);
 int now_playing_volume_width(uint8_t volume, int width);
+void now_playing_show_volume(NowPlayingScreen *now_playing, uint32_t now_ms);
+void now_playing_draw_volume_row(Canvas *canvas, Rect row, uint8_t volume);
+void now_playing_draw_volume_hud(Canvas *canvas, const Theme *theme, uint8_t volume);
 Screen *now_playing_screen_init(NowPlayingScreen *now_playing, NowPlayingConfig config);
+uint32_t now_playing_frame_key(const NowPlayingScreen *now_playing);

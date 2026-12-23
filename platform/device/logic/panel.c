@@ -7,7 +7,8 @@ enum {
     SLEEP_OUT_DELAY_MS = 120,
     COMMAND_COLUMNS = 0x2A,
     COMMAND_ROWS = 0x2B,
-    COMMAND_WRITE = 0x2C
+    COMMAND_WRITE = 0x2C,
+    COMMAND_FRAME_RATE = 0xC6
 };
 
 static const uint8_t NEO_STEPS[] = {
@@ -97,4 +98,30 @@ uint32_t panel_bus_word(uint32_t shadow, uint8_t value, bool data)
     uint32_t bus_bits = (0xFFu << PANEL_BUS_DATA_SHIFT) | PANEL_BUS_WR | PANEL_BUS_DC;
     uint32_t word = (shadow & ~bus_bits) | ((uint32_t)value << PANEL_BUS_DATA_SHIFT);
     return data ? word | PANEL_BUS_DC : word;
+}
+
+uint8_t panel_rate_write(PanelRate *rate, uint32_t now_ms)
+{
+    bool burst = now_ms - rate->last_write_ms < PANEL_RATE_BURST_MS;
+    rate->last_write_ms = now_ms;
+    if (!rate->still || !burst) {
+        return 0;
+    }
+    rate->still = false;
+    return PANEL_RATE_MOVING;
+}
+
+uint8_t panel_rate_idle(PanelRate *rate, uint32_t now_ms)
+{
+    if (rate->still || now_ms - rate->last_write_ms < PANEL_RATE_STILL_MS) {
+        return 0;
+    }
+    rate->still = true;
+    return PANEL_RATE_STILL;
+}
+
+void panel_set_rate(const PanelBus *bus, uint8_t rate)
+{
+    bus->command(bus->context, COMMAND_FRAME_RATE);
+    bus->data(bus->context, rate);
 }

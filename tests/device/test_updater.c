@@ -257,6 +257,23 @@ static void the_installed_image_is_recognised(void)
     CHECK_EQUAL(UPDATE_ALREADY_INSTALLED, updater_check(&update, &storage_target));
 }
 
+static void the_spare_chunk_carries_nothing_between_calls(void)
+{
+    
+    uint8_t *image = valid_image(1);
+    reset(image, IMAGE_SIZE);
+    UpdateStorage storage_target = target();
+    UpdateFile update = source();
+    memset(updater_spare_chunk, 0xA5, sizeof updater_spare_chunk);
+    CHECK_EQUAL(UPDATE_VALID, updater_check(&update, &storage_target));
+    memset(updater_spare_chunk, 0x5A, sizeof updater_spare_chunk);
+    CHECK(updater_install(&update, &storage_target, progress()));
+    CHECK(slot_holds(SLOT_1, image));
+    CHECK(slot_holds(SLOT_2, image));
+    memset(updater_spare_chunk, 0x00, sizeof updater_spare_chunk);
+    CHECK_EQUAL(UPDATE_ALREADY_INSTALLED, updater_check(&update, &storage_target));
+}
+
 static void installing_fills_both_slots_with_the_image(void)
 {
     uint8_t *image = valid_image(2);
@@ -520,6 +537,7 @@ int main(void)
         TEST_CASE(the_installed_image_is_recognised),
         TEST_CASE(a_half_installed_image_is_installed_again),
         TEST_CASE(installing_fills_both_slots_with_the_image),
+        TEST_CASE(the_spare_chunk_carries_nothing_between_calls),
         TEST_CASE(each_slot_is_invalidated_first_and_completed_last),
         TEST_CASE(chunks_that_already_match_are_not_rewritten),
         TEST_CASE(a_write_failure_in_slot_2_leaves_slot_1_untouched),

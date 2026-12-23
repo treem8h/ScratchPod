@@ -1,0 +1,30 @@
+gif brick.gif 2
+wait 10
+png title.png
+wheel 3
+wait 10
+tap ok
+wait 15
+png serve.png
+wheel 8
+wait 6
+wheel -5
+wait 6
+tap ok
+wait 45
+png play.png
+wheel 12
+wait 30
+wheel -16
+wait 30
+power
+wait 10
+png paused.png
+tap ok
+wait 60
+wheel 10
+wait 120
+png later.png
+gif stop
+hold down 20
+wait 10

@@ -1,81 +1,99 @@
-#include <string.h>
-
 #include "check.h"
 #include "ui/header.h"
 #include "ui/status_bar.h"
-#include "ui_test_canvas.h"
 #include "ui_test_theme.h"
 
 enum {
-    STATUS_HEADER_HEIGHT = 12,
-    STATUS_ICON_SIZE = 6,
-    LOW_BATTERY = 10,
-    HALF_BATTERY = 50
+    WIDTH = 240,
+    HEIGHT = 24,
+    HALF_BATTERY = 50,
+    LOW_BATTERY = 10
 };
+
+static Color pixels[WIDTH * HEIGHT];
 
 static Theme status_theme(void)
 {
     Theme theme = TEST_THEME;
-    theme.metrics.header_height = STATUS_HEADER_HEIGHT;
-    theme.metrics.status_icon_size = STATUS_ICON_SIZE;
+    theme.metrics.screen_width = WIDTH;
+    theme.metrics.screen_height = 320;
+    theme.metrics.header_height = HEIGHT;
+    theme.metrics.status_icon_size = 10;
+    theme.metrics.padding = 10;
     return theme;
 }
 
-static Canvas draw_status(const Theme *theme, StatusBarState state)
+static Canvas draw_status(StatusBarState state)
 {
-    Canvas canvas = ui_test_canvas();
-    header_draw(&canvas, theme, "");
-    status_bar_draw(&canvas, theme, state);
+    Theme theme = status_theme();
+    Canvas canvas = canvas_make(pixels, (Rect){0, 0, WIDTH, HEIGHT});
+    header_draw(&canvas, &theme, "");
+    status_bar_draw(&canvas, &theme, state);
     return canvas;
 }
 
+static bool has_color(const Canvas *canvas, Rect area, Color color)
+{
+    for (int y = area.y; y < area.y + area.height; y++) {
+        for (int x = area.x; x < area.x + area.width; x++) {
+            if (canvas_pixel_at(canvas, x, y) == color) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+static uint32_t area_sum(const Canvas *canvas, Rect area)
+{
+    uint32_t sum = 0;
+    for (int y = area.y; y < area.y + area.height; y++) {
+        for (int x = area.x; x < area.x + area.width; x++) {
+            sum = sum * 31u + canvas_pixel_at(canvas, x, y);
+        }
+    }
+    return sum;
+}
+
+static const Rect BATTERY = {WIDTH - 39, 5, 26, 13};
+static const Rect PLAY = {WIDTH - 61, 4, 15, 14};
+
 static StatusBarState battery_at(uint8_t percent, bool charging)
 {
-    return (StatusBarState){.playback = STATUS_PLAYBACK_NONE,
-                            .battery_known = true,
-                            .battery_percent = percent,
+    return (StatusBarState){.battery_known = true, .battery_percent = percent,
                             .charging = charging};
 }
 
-static void an_idle_player_without_a_battery_reading_draws_nothing(void)
+static void the_ipod_battery_sits_at_the_right(void)
 {
-    Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_NONE});
-    Rect header = {0, 0, TEST_SCREEN_WIDTH, STATUS_HEADER_HEIGHT - 1};
-    CHECK(ui_test_area_has_only(&canvas, header, theme.colors.header_background));
+    Canvas canvas = draw_status(battery_at(HALF_BATTERY, false));
+    CHECK(has_color(&canvas, BATTERY, COLOR_RGB(118, 130, 104)));
+    uint32_t known = area_sum(&canvas, BATTERY);
+    canvas = draw_status((StatusBarState){0});
+    CHECK(!has_color(&canvas, BATTERY, COLOR_RGB(118, 130, 104)));
+    CHECK(area_sum(&canvas, BATTERY) != known);
 }
 
-static void a_playing_player_shows_the_play_icon_at_the_left(void)
+static void a_low_battery_is_red_and_charging_is_not(void)
 {
     Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PLAYING});
-    Rect icon = status_bar_playback_area(&theme);
-    Rect middle = {icon.x + 2, icon.y, 3, icon.height};
-    CHECK(icon.x + icon.width <= TEST_HEADER_INSET);
-    CHECK(ui_test_area_has_color(&canvas, middle, theme.colors.header_text));
+    Canvas canvas = draw_status(battery_at(LOW_BATTERY, false));
+    CHECK(has_color(&canvas, BATTERY, theme.colors.danger));
+    canvas = draw_status(battery_at(LOW_BATTERY, true));
+    CHECK(!has_color(&canvas, BATTERY, theme.colors.danger));
 }
 
-static void a_paused_player_shows_two_bars(void)
+static void the_play_and_pause_glyphs_sit_left_of_the_battery(void)
 {
-    Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, (StatusBarState){.playback = STATUS_PLAYBACK_PAUSED});
-    Rect icon = status_bar_playback_area(&theme);
-    Rect first = {icon.x, icon.y, 1, icon.height};
-    Rect gap = {icon.x + 2, icon.y, 3, icon.height};
-    Rect last = {icon.x + icon.width - 1, icon.y, 1, icon.height};
-    CHECK(ui_test_area_has_only(&canvas, first, theme.colors.header_text));
-    CHECK(!ui_test_area_has_color(&canvas, gap, theme.colors.header_text));
-    CHECK(ui_test_area_has_only(&canvas, last, theme.colors.header_text));
-}
-
-static void the_battery_sits_inside_the_right_inset(void)
-{
-    Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, battery_at(HALF_BATTERY, false));
-    Rect battery = status_bar_battery_area(&theme);
-    CHECK(battery.x >= TEST_SCREEN_WIDTH - TEST_HEADER_INSET);
-    CHECK(battery.x + battery.width <= TEST_SCREEN_WIDTH);
-    CHECK(ui_test_area_has_color(&canvas, battery, theme.colors.header_text));
+    Canvas canvas = draw_status((StatusBarState){0});
+    uint32_t idle = area_sum(&canvas, PLAY);
+    canvas = draw_status((StatusBarState){.playback = STATUS_PLAYBACK_PLAYING});
+    uint32_t playing = area_sum(&canvas, PLAY);
+    canvas = draw_status((StatusBarState){.playback = STATUS_PLAYBACK_PAUSED});
+    uint32_t paused = area_sum(&canvas, PLAY);
+    CHECK(playing != idle);
+    CHECK(paused != idle);
+    CHECK(paused != playing);
 }
 
 static void the_fill_follows_the_charge(void)
@@ -87,126 +105,67 @@ static void the_fill_follows_the_charge(void)
     CHECK_EQUAL(16, status_bar_battery_fill_width(250, 16));
 }
 
-static void a_low_battery_is_drawn_in_the_danger_color(void)
+static int tint(const Canvas *canvas, Rect area)
 {
-    Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, battery_at(LOW_BATTERY, false));
-    CHECK(ui_test_area_has_color(&canvas, status_bar_battery_area(&theme), theme.colors.danger));
+    int most = -64;
+    for (int y = area.y; y < area.y + area.height; y++) {
+        for (int x = area.x; x < area.x + area.width; x++) {
+            Color c = canvas_pixel_at(canvas, x, y);
+            int blue = (c & 31) * 2;
+            int red = (c >> 11) * 2;
+            most = blue - red > most ? blue - red : most;
+        }
+    }
+    return most;
 }
 
-static void a_charging_battery_is_drawn_in_the_success_color(void)
+static bool differs(const Canvas *with, Rect area)
 {
+    StatusBarState off = {0};
+    static Color plain[WIDTH * HEIGHT];
+    Canvas reference = canvas_make(plain, (Rect){0, 0, WIDTH, HEIGHT});
     Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, battery_at(LOW_BATTERY, true));
-    Rect battery = status_bar_battery_area(&theme);
-    CHECK(ui_test_area_has_color(&canvas, battery, theme.colors.success));
-    CHECK(!ui_test_area_has_color(&canvas, battery, theme.colors.danger));
+    header_draw(&reference, &theme, "");
+    status_bar_draw(&reference, &theme, off);
+    for (int y = area.y; y < area.y + area.height; y++) {
+        for (int x = area.x; x < area.x + area.width; x++) {
+            if (canvas_pixel_at(with, x, y) != canvas_pixel_at(&reference, x, y)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
-static void the_percentage_reads_as_a_number_and_a_percent_sign(void)
+static void bluetooth_is_hidden_off_grey_disconnected_and_glossy_blue_connected(void)
 {
-    char text[STATUS_BAR_PERCENT_CAPACITY];
-    status_bar_percent_text(73, text, sizeof text);
-    CHECK(strcmp("73%", text) == 0);
-    status_bar_percent_text(100, text, sizeof text);
-    CHECK(strcmp("100%", text) == 0);
-    status_bar_percent_text(0, text, sizeof text);
-    CHECK(strcmp("0%", text) == 0);
-}
-
-static void the_percentage_sits_just_left_of_the_battery(void)
-{
-    Theme theme = status_theme();
-    Rect battery = status_bar_battery_area(&theme);
-    Rect percent = status_bar_percent_area(&theme, "73%", false);
-    CHECK(percent.width > 0);
-    CHECK(percent.x + percent.width < battery.x);
-    CHECK(percent.x + percent.width >= battery.x - theme.metrics.padding);
-}
-
-static void a_known_battery_shows_its_percentage(void)
-{
-    Theme theme = status_theme();
-    Canvas canvas = draw_status(&theme, battery_at(HALF_BATTERY, false));
-    Rect percent = status_bar_percent_area(&theme, "50%", false);
-    CHECK(!ui_test_area_has_only(&canvas, percent, theme.colors.header_background));
-}
-
-static void an_unknown_battery_shows_no_percentage(void)
-{
-    Theme theme = status_theme();
-    StatusBarState state = battery_at(HALF_BATTERY, false);
-    state.battery_known = false;
-    Canvas canvas = draw_status(&theme, state);
-    Rect percent = status_bar_percent_area(&theme, "50%", false);
-    CHECK(ui_test_area_has_only(&canvas, percent, theme.colors.header_background));
-}
-
-static void a_charging_battery_has_a_bolt_beside_it(void)
-{
-    Theme theme = status_theme();
-    Rect bolt = status_bar_bolt_area(&theme);
-    Rect battery = status_bar_battery_area(&theme);
-    CHECK(bolt.x + bolt.width < battery.x);
-    Canvas charging = draw_status(&theme, battery_at(50, true));
-    CHECK(ui_test_area_has_color(&charging, bolt, theme.colors.success));
-    Canvas resting = draw_status(&theme, battery_at(50, false));
-    CHECK(!ui_test_area_has_color(&resting, bolt, theme.colors.success));
-}
-
-static void the_percentage_moves_left_of_the_bolt_while_charging(void)
-{
-    Theme theme = status_theme();
-    Rect bolt = status_bar_bolt_area(&theme);
-    Rect percent = status_bar_percent_area(&theme, "50%", true);
-    CHECK(percent.x + percent.width < bolt.x);
-    Canvas canvas = draw_status(&theme, battery_at(50, true));
-    CHECK(!ui_test_area_has_only(&canvas, percent, theme.colors.header_background));
-}
-
-
-static void bluetooth_is_hidden_off_flashes_disconnected_and_stays_solid_connected(void)
-{
-    Theme theme = status_theme();
-    Rect icon = status_bar_bluetooth_area(&theme);
+    Rect icon = {WIDTH - 61 - 4 - 10, 4, 10, 14};
     StatusBarState state = {0};
-    Canvas canvas = draw_status(&theme, state);
-    CHECK(!ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
+    Canvas canvas = draw_status(state);
+    CHECK(!differs(&canvas, icon));
     state.bluetooth_on = true;
-    canvas = draw_status(&theme, state);
-    CHECK(ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
+    canvas = draw_status(state);
+    CHECK(differs(&canvas, icon));
+    CHECK(tint(&canvas, icon) < 12);
     state.now_ms = 500;
-    canvas = draw_status(&theme, state);
-    CHECK(!ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
-    state.now_ms = 1000;
-    canvas = draw_status(&theme, state);
-    CHECK(ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
+    canvas = draw_status(state);
+    CHECK(differs(&canvas, icon));
     state.bluetooth_connected = true;
-    state.now_ms = 1500;
-    canvas = draw_status(&theme, state);
-    CHECK(ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
+    canvas = draw_status(state);
+    CHECK(tint(&canvas, icon) > 30);
     state.bluetooth_on = false;
-    canvas = draw_status(&theme, state);
-    CHECK(!ui_test_area_has_color(&canvas, icon, theme.colors.header_text));
+    canvas = draw_status(state);
+    CHECK(!differs(&canvas, icon));
 }
 
 int main(void)
 {
     static const TestCase cases[] = {
-        TEST_CASE(bluetooth_is_hidden_off_flashes_disconnected_and_stays_solid_connected),
-        TEST_CASE(the_percentage_reads_as_a_number_and_a_percent_sign),
-        TEST_CASE(the_percentage_sits_just_left_of_the_battery),
-        TEST_CASE(a_known_battery_shows_its_percentage),
-        TEST_CASE(an_unknown_battery_shows_no_percentage),
-        TEST_CASE(an_idle_player_without_a_battery_reading_draws_nothing),
-        TEST_CASE(a_playing_player_shows_the_play_icon_at_the_left),
-        TEST_CASE(a_paused_player_shows_two_bars),
-        TEST_CASE(the_battery_sits_inside_the_right_inset),
+        TEST_CASE(the_ipod_battery_sits_at_the_right),
+        TEST_CASE(a_low_battery_is_red_and_charging_is_not),
+        TEST_CASE(the_play_and_pause_glyphs_sit_left_of_the_battery),
         TEST_CASE(the_fill_follows_the_charge),
-        TEST_CASE(a_low_battery_is_drawn_in_the_danger_color),
-        TEST_CASE(a_charging_battery_is_drawn_in_the_success_color),
-        TEST_CASE(a_charging_battery_has_a_bolt_beside_it),
-        TEST_CASE(the_percentage_moves_left_of_the_bolt_while_charging),
+        TEST_CASE(bluetooth_is_hidden_off_grey_disconnected_and_glossy_blue_connected),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

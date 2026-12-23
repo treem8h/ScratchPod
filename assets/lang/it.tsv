@@ -1,0 +1,257 @@
+Now Playing	In riproduzione
+Music	Musica
+Audiobooks	Audiolibri
+Podcasts	Podcast
+Extras	Extra
+Settings	Impostazioni
+Headphones	Cuffie
+Artists	Artisti
+Album Artists	Artisti album
+Albums	Album
+Genres	Generi
+Folders	Cartelle
+All Songs	Brani
+Playlists	Playlist
+Favorites	Preferiti
+Search	Cerca
+No podcasts\n\nCopy shows to /Podcasts	Nessun podcast\n\nCopia le puntate in /Podcasts
+No audiobooks\n\nCopy books to /Audiobooks on the card	Nessun audiolibro\n\nCopia i libri in /Audiobooks sulla scheda
+Nothing here	Nessun elemento
+Hold Play on an album to add it	Tieni premuto Play su un album per aggiungerlo
+Put books in an Audiobooks folder	Metti i libri in una cartella Audiobooks
+Put shows in a Podcasts folder	Metti le puntate in una cartella Podcasts
+Resume	Riprendi
+Ch 	Cap. 
+Finished	Finito
+Chapter 	Capitolo 
+Played	Ascoltato
+ left	 rimanenti
+Alarms	Sveglie
+Clock	Orologio
+Games	Giochi
+Sleep Timer	Timer di stop
+Stopwatch	Cronometro
+Music Quiz	Quiz musicale
+Alarm	Sveglia
+Wheel: Change | OK: Next	Rotella: cambia | OK: avanti
+Alarm On | Wheel: Off	Sveglia sì | Rotella: no
+Alarm Off | Wheel: On	Sveglia no | Rotella: sì
+OK: Set Time	OK: imposta l'ora
+Press OK to set the time	Premi OK per impostare l'ora
+OK: Set Alarm	OK: imposta la sveglia
+Set the Clock first	Prima imposta l'orologio
+Game file is damaged	File del gioco danneggiato
+Game is from another build	Gioco di un'altra versione
+Game file not found	File del gioco non trovato
+Not enough songs	Brani insufficienti
+The quiz needs at least 5	Ne servono almeno 5
+Score: 	Punti: 
+OK: Play Again	OK: gioca ancora
+Round 	Turno 
+ of 10	 di 10
+Score 	Punti 
+Space	Spazio
+Delete	Cancella
+Done	Fine
+Artist	Artista
+Song	Brano
+Turn to pick letters, OK to add	Ruota per scegliere, OK aggiunge
+No results	Nessun risultato
+Nothing playing	Niente in riproduzione
+ of 	 di 
+Wheel: Seek | OK: Jump	Rotella: cerca | OK: salta
+OK: Show lyrics	OK: mostra il testo
+Wheel: Rate | OK: Save	Rotella: voto | OK: salva
+OK: Rate song	OK: valuta il brano
+Lyrics	Testo
+No lyrics	Nessun testo
+Up Next	Successivi
+Nothing is playing	Niente in riproduzione
+Playing	In riproduzione
+Paused	In pausa
+Play Next	Riproduci dopo
+Add to Up Next	Aggiungi a Successivi
+Playing next	Sarà il prossimo
+Added to Up Next	Aggiunto a Successivi
+Up Next is full	Successivi è pieno
+Couldn't play the song	Impossibile riprodurre il brano
+Could not save favorites	Impossibile salvare i preferiti
+Added to Favorites	Aggiunto ai preferiti
+Removed from Favorites	Rimosso dai preferiti
+Favorites are full	Preferiti pieni
+Audio hardware setup failed	Avvio dell'audio non riuscito
+Connect headphones	Collega le cuffie
+Connect Headphones	Collega le cuffie
+This file type isn't supported yet	Formato non ancora supportato
+Couldn't read the track	Impossibile leggere il brano
+Playback	Riproduzione
+Display & Controls	Schermo e comandi
+Power & Sleep	Energia e stop
+System	Sistema
+Shuffle	Casuale
+Repeat	Ripeti
+Volume Limit	Limite volume
+Gain	Guadagno
+Output	Uscita
+Gapless	Senza pause
+Brightness	Luminosità
+Screen timeout	Retroilluminazione
+Dim before off	Attenua prima
+Side buttons	Tasti
+Start screen	Avvio
+Wheel lock	Blocco rotella
+Sleep timer	Timer di stop
+Auto off	Spegnimento
+Bluetooth off	Spegni Bluetooth
+USB mode	Modalità USB
+Rescan library	Aggiorna libreria
+Off	No
+On	Sì
+Songs	Brani
+One	Uno
+All	Tutti
+Volume up/down	Volume su/giù
+Previous/next track	Brano prec./succ.
+Hybrid	Misto
+20 steps	20 scatti
+40 steps	40 scatti
+Never	Mai
+Low	Basso
+High	Alto
+3.5 mm	3,5 mm
+Auto (3.5 mm)	Auto (3,5 mm)
+Main menu	Menu principale
+Storage	Disco
+Track	Brano
+Custom	Personalizzato
+Sleep timer off	Timer di stop disattivato
+Turning off in 15 min	Spegnimento tra 15 min
+Turning off in 120 min	Spegnimento tra 120 min
+Using the 3.5 mm output	Uscita 3,5 mm in uso
+Using 3.5 mm volume levels	Livelli di volume per 3,5 mm
+USB shows the player's drives	Via USB si vedono i dischi
+USB plays the computer's sound	Via USB suona il computer
+Could not save settings	Impossibile salvare le impostazioni
+Set maximum volume	Imposta il volume massimo
+Press OK to set	Premi OK per confermare
+Acoustic	Acustica
+Bass Booster	Amplificatore bassi
+Bass Reducer	Riduttore bassi
+Classical	Classica
+Electronic	Elettronica
+Flat	Piatta
+Late Night	Notturno
+Latin	Latino
+Small Speakers	Altoparlanti piccoli
+Spoken Word	Parlato
+Treble Booster	Amplificatore alti
+Treble Reducer	Riduttore alti
+Vocal Booster	Amplificatore voce
+Reset	Azzera
+OK sets every band to 0	OK porta tutte le bande a 0
+Turn to adjust, OK for next	Ruota per regolare, OK: avanti
+Pair new device	Nuovo dispositivo
+Saved devices	Dispositivi salvati
+Searching...	Ricerca...
+Search again	Cerca di nuovo
+Headphones: pairing mode	Cuffie in abbinamento
+No saved devices	Nessun dispositivo
+Forget device	Dimentica dispositivo
+Disconnect	Disconnetti
+Connect	Connetti
+Cancel	Annulla
+Pair device	Associa
+Devices	Dispositivi
+Device	Dispositivo
+Forget device?	Dimenticare?
+Connected	Connesso
+Connecting	Connessione
+Restarting	Riavvio
+Failed	Non riuscito
+Saved list full. Forget a device first.	Elenco pieno: dimentica un dispositivo.
+Could not save Bluetooth settings	Impossibile salvare il Bluetooth
+Bluetooth is off	Bluetooth disattivato
+Restarting Bluetooth...	Riavvio Bluetooth...
+Connecting...	Connessione...
+Not connected	Non connesso
+Turning on...	Accensione...
+Module not responding. Turn off/on.	Modulo muto: spegni e riaccendi
+Searching for devices...	Ricerca dispositivi...
+Reconnecting...	Riconnessione...
+Connection failed	Connessione non riuscita
+Disconnected	Disconnesso
+Ready to connect	Pronto a connettersi
+Bluetooth Off	Bluetooth disattivato
+Bluetooth Connected	Bluetooth connesso
+Bluetooth Disconnected	Bluetooth disconnesso
+Not Connected	Non connesso
+Music hours	Ore di musica
+Unavailable	Non disponibile
+Calculating...	Calcolo...
+Scanning library	Analisi della libreria
+ tracks so far	 brani finora
+Finding covers	Ricerca copertine
+ albums	 album
+Starting...	Avvio...
+Checking for changes...	Controllo modifiche...
+No library	Nessuna libreria
+Run the PC indexer to build one	Creala con l'indicizzatore sul PC
+Library: 	Libreria: 
+ track	 brano
+ tracks	 brani
+, no covers	, nessuna copertina
+ cover	 copertina
+ covers	 copertine
+No music found on the card	Nessuna musica sulla scheda
+Library too big for the player's memory	Libreria troppo grande per la memoria
+Too many tracks for the player	Troppi brani per il lettore
+Couldn't free memory for the scan	Memoria insufficiente per l'analisi
+A folder holds too many files	Una cartella ha troppi file
+A folder path is too long	Percorso di cartella troppo lungo
+Could not write the library	Impossibile scrivere la libreria
+No room for the library on the card	Spazio insufficiente sulla scheda
+Copy Neo support files to the SD card	Copia i file di supporto Neo sulla scheda
+Restart the player to finish the update	Riavvia il lettore per finire l'aggiornamento
+The card is full	La scheda è piena
+Locked	Bloccato
+Scroll to unlock	Ruota per sbloccare
+Battery low	Batteria scarica
+Charge the player to turn it on	Ricarica il lettore per accenderlo
+Charging	In carica
+Charged	Carico
+Goodbye	Arrivederci
+neo_scratch.bin is damaged	neo_scratch.bin è danneggiato
+neo_scratch.bin: other build	neo_scratch.bin: altra versione
+No /.echo/neo_scratch.bin	Manca /.echo/neo_scratch.bin
+Unplugged before ejecting	Scollegato senza espellere
+Recent changes may be lost. Eject the drives before unplugging.	Le ultime modifiche potrebbero perdersi. Espelli i dischi prima di scollegare.
+OK to Disconnect	Puoi scollegare
+Eject before disconnecting	Espelli prima di scollegare
+Internal storage	Memoria interna
+SD card	Scheda SD
+Computer found. Starting...	Computer trovato. Avvio...
+Choose EchoPod as the sound output	Scegli EchoPod come uscita audio
+The audio output didn't start.	L'uscita audio non è partita.
+Don't unplug or turn off. 	Non scollegare e non spegnere. 
+Installing update	Aggiornamento
+Installing FiiO firmware	Installo firmware FiiO
+Update installed	Aggiornamento OK
+FiiO firmware installed	Firmware FiiO pronto
+Unplug USB, then hold Power to turn off and on again.	Scollega l'USB, poi tieni premuto Power per spegnere e riaccendere.
+Update failed	Non aggiornato
+Copy the file again and retry before turning off.	Copia di nuovo il file e riprova prima di spegnere.
+Checking 	Verifica di 
+Update	Aggiornamento
+ isn't a valid image for this player.	 non è un'immagine valida per questo lettore.
+Update not installed	Non installato
+Turning off in 30 min	Spegnimento tra 30 min
+Turning off in 45 min	Spegnimento tra 45 min
+Turning off in 60 min	Spegnimento tra 60 min
+Turning off in 90 min	Spegnimento tra 90 min
+ episode	 puntata
+ episodes	 puntate
+ chapter	 capitolo
+ chapters	 capitoli
+About	Info
+Version	Versione
+Back to Now Playing	Ritorno automatico

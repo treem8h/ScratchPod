@@ -60,6 +60,7 @@ typedef struct PlayerListStart {
     uint32_t position;
     uint32_t seed;
     bool in_order;
+    bool from_start;
 } PlayerListStart;
 
 typedef struct Player {
@@ -71,6 +72,7 @@ typedef struct Player {
     RepeatMode repeat;
     ShuffleMode shuffle;
     uint8_t volume;
+    uint8_t volume_limit;
     PlayerState state;
     bool has_track;
     bool loaded;
@@ -88,11 +90,24 @@ typedef struct Player {
     bool bluetooth_connected;
     bool bluetooth_ready;
     bool resume_on_reconnect;
+    bool pause_timed;
+    uint32_t paused_since_ms;
     uint32_t refusal_count;
     HalAudioRefusal refusal;
     bool spoken;
+    bool saves_held;
     PlayerResume resume;
 } Player;
+
+typedef struct PlayerSnapshot {
+    bool has_track;
+    bool playing;
+    bool from_up_next;
+    PlayQueuePlan plan;
+    PlayQueueCursor cursor;
+    uint16_t track;
+    uint32_t position_ms;
+} PlayerSnapshot;
 
 extern const char PLAYER_RESUME_PATH[];
 extern const char PLAYER_UP_NEXT_PATH[];
@@ -105,7 +120,9 @@ void player_jump(Player *player, int32_t delta_ms);
 void player_toggle_pause(Player *player);
 void player_skip(Player *player, int direction);
 void player_seek(Player *player, uint32_t position_ms);
+bool player_track_path(const Player *player, uint16_t track, char *buffer, size_t capacity);
 void player_change_volume(Player *player, int delta);
+void player_set_volume_limit(Player *player, uint8_t limit);
 void player_set_shuffle(Player *player, ShuffleMode shuffle, uint32_t seed);
 void player_set_repeat(Player *player, RepeatMode repeat);
 PlayerUpNextResult player_play_next(Player *player, uint16_t track);
@@ -117,5 +134,9 @@ void player_refusal_text(HalAudioRefusal refusal, char *text, size_t capacity);
 bool player_save(Player *player);
 void player_set_save_interval(Player *player, uint32_t interval_ms);
 void player_release_output(Player *player);
+bool player_release_when_paused(Player *player, uint32_t now_ms, uint32_t after_ms);
 bool player_restore(Player *player);
 PlayerStatus player_status(const Player *player);
+PlayerSnapshot player_snapshot(const Player *player);
+void player_return_to(Player *player, const PlayerSnapshot *snapshot);
+void player_hold_saves(Player *player, bool held);

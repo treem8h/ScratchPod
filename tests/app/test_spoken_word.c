@@ -228,30 +228,77 @@ static void a_started_book_shows_its_chapter(void)
     CHECK(strcmp("Chapter 2 of 3", detail_of(books, 0)) == 0);
 }
 
-static void selecting_a_book_resumes_it(void)
+static void stop_midway_in_chapter_two(void)
 {
-    start();
     play(SPOKEN_CHAPTER_TWO_PATH, true);
     follow(0);
     fake_hal_audio_set_position(MIDWAY_MS);
     follow(1000);
     play(SPOKEN_SONG_PATH, false);
     follow(2000);
-    BrowseScreen *books = shelf(SPOKEN_AUDIOBOOK);
+}
+
+static BrowseScreen *open_book(BrowseScreen *books)
+{
     ScreenAction action = press(books, KEY_GESTURE_PRESS);
     CHECK_EQUAL(SCREEN_ACTION_PUSH, action.type);
+    CHECK(action.target != &now_playing);
+    BrowseScreen *book = action.target->context;
+    book->screen.enter(book, 0);
+    return book;
+}
+
+static void selecting_a_book_lists_resume_then_its_chapters(void)
+{
+    start();
+    stop_midway_in_chapter_two();
+    BrowseScreen *book = open_book(shelf(SPOKEN_AUDIOBOOK));
+    CHECK_EQUAL(4, book->count);
+    CHECK(strcmp("Resume", book->model.label(book, 0)) == 0);
+    CHECK(strcmp("Ch 2 \xC2\xB7 2:03", detail_of(book, 0)) == 0);
+}
+
+static void resume_carries_on_from_the_bookmark(void)
+{
+    start();
+    stop_midway_in_chapter_two();
+    BrowseScreen *book = open_book(shelf(SPOKEN_AUDIOBOOK));
+    ScreenAction action = press(book, KEY_GESTURE_PRESS);
     CHECK(action.target == &now_playing);
     CHECK(path_is(fake_hal_audio_playing_path(), SPOKEN_CHAPTER_TWO_PATH));
     CHECK_EQUAL(MIDWAY_MS, fake_hal_audio_play_start());
 }
 
-static void selecting_a_paused_book_carries_on_playing_it(void)
+static void a_chapter_plays_from_its_start(void)
+{
+    start();
+    stop_midway_in_chapter_two();
+    BrowseScreen *book = open_book(shelf(SPOKEN_AUDIOBOOK));
+    for (int step = 0; step < 2; step++) {
+        book->screen.handle_key(book, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 0);
+    }
+    ScreenAction action = press(book, KEY_GESTURE_PRESS);
+    CHECK(action.target == &now_playing);
+    CHECK(path_is(fake_hal_audio_playing_path(), SPOKEN_CHAPTER_TWO_PATH));
+    CHECK_EQUAL(0, fake_hal_audio_play_start());
+}
+
+static void a_new_book_lists_only_its_chapters(void)
+{
+    start();
+    BrowseScreen *book = open_book(shelf(SPOKEN_AUDIOBOOK));
+    CHECK_EQUAL(3, book->count);
+    CHECK(strcmp("Resume", book->model.label(book, 0)) != 0);
+}
+
+static void resume_on_a_paused_book_carries_on_playing_it(void)
 {
     start();
     play(SPOKEN_CHAPTER_TWO_PATH, true);
     player_toggle_pause(&player);
-    BrowseScreen *books = shelf(SPOKEN_AUDIOBOOK);
-    ScreenAction action = press(books, KEY_GESTURE_PRESS);
+    BrowseScreen *book = open_book(shelf(SPOKEN_AUDIOBOOK));
+    CHECK(strcmp("Resume", book->model.label(book, 0)) == 0);
+    ScreenAction action = press(book, KEY_GESTURE_PRESS);
     CHECK(action.target == &now_playing);
     CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
     CHECK_EQUAL(1, fake_hal_audio_play_count());
@@ -300,8 +347,11 @@ int main(void)
         TEST_CASE(the_music_lists_leave_out_spoken_word),
         TEST_CASE(the_audiobook_shelf_lists_books),
         TEST_CASE(a_started_book_shows_its_chapter),
-        TEST_CASE(selecting_a_book_resumes_it),
-        TEST_CASE(selecting_a_paused_book_carries_on_playing_it),
+        TEST_CASE(selecting_a_book_lists_resume_then_its_chapters),
+        TEST_CASE(resume_carries_on_from_the_bookmark),
+        TEST_CASE(a_chapter_plays_from_its_start),
+        TEST_CASE(a_new_book_lists_only_its_chapters),
+        TEST_CASE(resume_on_a_paused_book_carries_on_playing_it),
         TEST_CASE(holding_play_on_a_book_opens_its_chapters),
         TEST_CASE(a_played_episode_says_so_in_its_show),
     };

@@ -37,7 +37,8 @@ typedef enum HalAudioProblem {
     HAL_AUDIO_PROBLEM_UNREADABLE,
     HAL_AUDIO_PROBLEM_FORMAT,
     HAL_AUDIO_PROBLEM_RATE,
-    HAL_AUDIO_PROBLEM_OUTPUT
+    HAL_AUDIO_PROBLEM_OUTPUT,
+    HAL_AUDIO_PROBLEM_NO_HEADPHONES
 } HalAudioProblem;
 
 typedef struct HalAudioRefusal {
@@ -147,6 +148,7 @@ bool hal_audio_play(const char *path, uint32_t start_ms, uint32_t token);
 void hal_audio_queue_next(const char *path, uint32_t token);
 void hal_audio_pause(void);
 void hal_audio_resume(void);
+void hal_audio_release(void);
 void hal_audio_seek(uint32_t position_ms);
 void hal_audio_set_volume(uint8_t level);
 void hal_audio_set_gain(HalAudioGain gain);
@@ -155,10 +157,13 @@ void hal_audio_set_eq(bool enabled, const int8_t *gains);
 void hal_audio_set_replay_gain_mode(ReplayGainMode mode);
 ReplayGainMode hal_audio_replay_gain_mode(void);
 void hal_audio_set_dsp_bypass(bool bypass);
+void hal_audio_set_gapless(bool gapless);
+void hal_audio_click(void);
 bool hal_audio_dsp_bypass(void);
 HalAudioStatus hal_audio_status(void);
 HalAudioStats hal_audio_stats(void);
 void hal_audio_service(void);
+void hal_audio_set_scratch_bed(bool on);
 HalToneResult hal_audio_test_tone(void);
 HalToneDetail hal_audio_tone_detail(void);
 HalToneResult hal_audio_dma_tone_start(uint32_t sample_rate);

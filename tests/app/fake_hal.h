@@ -7,6 +7,7 @@
 #include "hal/audio.h"
 #include "hal/bluetooth.h"
 #include "hal/power.h"
+#include "hal/scratch.h"
 #include "hal/storage.h"
 
 void fake_hal_reset(void);
@@ -27,6 +28,9 @@ int fake_hal_reserve_count(void);
 uint32_t fake_hal_reserved_size(const char *path);
 int fake_hal_scratch_borrow_count(void);
 void fake_hal_refuse_scratch(bool refused);
+void fake_hal_set_scratch_module(const HalScratchModule *module);
+void fake_hal_set_lang_pack(const void *pack);
+bool fake_hal_scratch_bed(void);
 int fake_hal_listing_borrow_count(void);
 void fake_hal_set_empty_card(bool empty);
 int fake_hal_dir_open_count(void);
@@ -63,6 +67,7 @@ void fake_hal_audio_set_position(uint32_t position_ms);
 void fake_hal_audio_set_format(HalAudioFormat format);
 void fake_hal_audio_set_token(uint32_t token);
 int fake_hal_audio_seek_count(void);
+int fake_hal_audio_release_count(void);
 uint32_t fake_hal_audio_last_seek(void);
 uint8_t fake_hal_audio_volume(void);
 int fake_hal_audio_state(void);
@@ -82,3 +87,20 @@ const uint8_t *fake_hal_file_bytes(const char *path, uint32_t *size);
 
 bool fake_hal_audio_eq_enabled(void);
 const int8_t *fake_hal_audio_eq_gains(void);
+
+typedef struct FakeScratch {
+    int next_samples;
+    int cues;
+    bool open;
+    bool wheel_held;
+    bool motor;
+    bool motor_off;
+    int motor_changes;
+    uint8_t level;
+    uint8_t cursor;
+} FakeScratch;
+
+void fake_hal_scratch_set_cursor(uint8_t cursor);
+
+FakeScratch fake_hal_scratch(void);
+void fake_hal_scratch_reset(void);

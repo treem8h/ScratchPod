@@ -109,3 +109,13 @@ bool power_policy_update(PowerPolicy *policy, uint32_t now_ms)
     policy->display_on = false;
     return true;
 }
+
+bool power_policy_dim_due(const PowerPolicy *policy, uint32_t lead_ms, uint32_t now_ms)
+{
+    uint32_t timeout_ms = policy->timeout_ms;
+    if (!policy->display_on || timeout_ms == 0 || lead_ms == 0) {
+        return false;
+    }
+    uint32_t start_ms = timeout_ms > 2 * lead_ms ? timeout_ms - lead_ms : timeout_ms / 2;
+    return now_ms - policy->last_activity_ms >= start_ms;
+}

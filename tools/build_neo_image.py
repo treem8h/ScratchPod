@@ -14,6 +14,7 @@ from rknano_fw import Image, rkcrc, TABLE_OFF, ENTRY_FIELDS
 STOCK_IMG = REPO / "assets" / "DP3_V137.img"
 ELF_PATH = REPO / "build" / "neo" / "platform" / "device" / "echo_device.elf"
 OUT_IMG = REPO / "release" / "DP3_V138.IMG"
+NEO_BOOT_DATA_LIMIT = 0x0304A000
 
 sys.path.insert(0, str(TOOLS))
 from make_image import firmware_from_elf, overlay_from_elf, crc32
@@ -30,6 +31,8 @@ def build():
     parser.add_argument('--core1-flac', type=Path)
     parser.add_argument('--core1-aac', type=Path)
     parser.add_argument('--core1-opus', type=Path)
+    parser.add_argument('--scratch', type=Path)
+    parser.add_argument('--games', type=Path, help='folder of game module .bin files, packed into games/')
     args = parser.parse_args()
     ELF_PATH, OUT_IMG = args.elf, args.output
     if not 138 <= args.version <= 599:
@@ -78,8 +81,8 @@ def build():
     values = (mod0['code_load'], 0x03050000, len(code),
               mod0['data_load'], 0x03004000, len(data),
               0x03004000 + len(data), bss_size)
-    if values[6] + bss_size > 0x0304C000:
-        raise ValueError('Firmware BSS exceeds data RAM')
+    if values[6] + bss_size > NEO_BOOT_DATA_LIMIT:
+        raise ValueError(f'Firmware BSS ends at 0x{values[6] + bss_size:08x}, past the boot-proven 0x{NEO_BOOT_DATA_LIMIT:08x}')
     struct.pack_into('<8I', im.d, TABLE_OFF + 8, *values)
     # Auxiliary programs occupy the original trailer padding after the header copy.
     if args.overlay:
@@ -106,6 +109,26 @@ def build():
                 (args.sd_output / name).write_bytes(packed)
             if offset is not None:
                 im.d[offset:offset + len(packed)] = packed
+
+    if args.scratch and args.sd_output:
+        module = args.scratch.read_bytes()
+        if not 16 < len(module) <= 0x12000:
+            raise ValueError('Scratch module exceeds its High RAM allocation')
+        fingerprint = crc32(code)
+        packed = b'ESCR' + struct.pack('<III', len(module), crc32(module[16:]), fingerprint) + module[16:]
+        (args.sd_output / 'neo_scratch.bin').write_bytes(packed)
+
+    if args.games and args.sd_output:
+        games = args.sd_output / 'games'
+        games.mkdir(parents=True, exist_ok=True)
+        for source in sorted(args.games.glob('*.bin')):
+            module = source.read_bytes()
+            if not 0x44 < len(module) <= 0x12000:
+                raise ValueError(f'Game module {source.name} exceeds its High RAM allocation')
+            if struct.unpack_from('<H', module, 0x1C)[0] != 1 or module[0x33] != 0:
+                raise ValueError(f'Game module {source.name} has no valid SDK header')
+            packed = b'EGAM' + struct.pack('<III', len(module), crc32(module[16:]), crc32(code)) + module[16:]
+            (games / source.name).write_bytes(packed)
 
     # Update BCD build date: 2026-11-01
     im.set_date("20261101")

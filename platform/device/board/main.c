@@ -13,6 +13,10 @@
 #include "usb_report.h"
 #include "usb_session.h"
 
+#ifndef NEOPOD_DARK_STEP_MS
+#define NEOPOD_DARK_STEP_MS 4u
+#endif
+
 enum {
     START_CLOCK_MHZ = 96,
     HOST_WAIT_MS = 3000,
@@ -29,6 +33,7 @@ static UsbState usb_state;
 static uint32_t listen_started_ms;
 static HalUsbMode usb_mode;
 static bool dac_session;
+static uint32_t stepped_ms;
 
 void hal_system_set_usb_mode(HalUsbMode mode)
 {
@@ -57,6 +62,10 @@ static void run_usb_session(void)
                         "Recent changes may be lost. Eject the drives before unplugging.");
         board_wait_for_key();
     }
+    if (end == USB_SESSION_EJECTED) {
+        app_show_notice_icon("OK to Disconnect", "", MESSAGE_ICON_DONE);
+        board_delay_ms(2500);
+    }
     if (end == USB_SESSION_EJECTED || end == USB_SESSION_UNPLUGGED) {
         update_after_usb();
     }
@@ -71,6 +80,9 @@ static void run_usb_session(void)
 
 static void run_dac_session(void)
 {
+#ifdef ECHO_BOARD_NEO
+    app_output_taken();
+#endif
     board_stall_pause(true);
     raise_clock_for_usb();
     usb_dac_session_run();
@@ -155,11 +167,20 @@ static void switch_off_when_empty(uint32_t boot_millivolts)
     hal_power_off();
 }
 
-static void sleep_while_dark(void)
+static bool step_due(void)
 {
-    if (!board_display_lit()) {
-        __asm__ volatile("wfi" ::: "memory");
+    uint32_t now_ms = hal_clock_milliseconds();
+    if (board_display_lit() || board_bluetooth_powered() || usb_state == USB_STATE_LISTENING ||
+        now_ms - stepped_ms >= NEOPOD_DARK_STEP_MS) {
+        stepped_ms = now_ms;
+        return true;
     }
+    return false;
+}
+
+static void sleep_until_tick(void)
+{
+    __asm__ volatile("wfi" ::: "memory");
 }
 
 void board_main(void)
@@ -180,10 +201,12 @@ void board_main(void)
     app_show_splash();
     board_stall_pause(false);
     for (;;) {
-        board_stall_beat();
-        app_step();
-        board_display_service();
-        check_usb();
-        sleep_while_dark();
+        if (step_due()) {
+            board_stall_beat();
+            app_step();
+            board_display_service();
+            check_usb();
+        }
+        sleep_until_tick();
     }
 }

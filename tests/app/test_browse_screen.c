@@ -58,8 +58,8 @@ static void portrait_lists_cache_all_twelve_rows_while_scrolling(void)
     BigLibrary big = {0};
     const Library *library = big_library_open(&big, 32, 1);
     const BrowseKind kinds[] = {BROWSE_ALL_SONGS, BROWSE_FOLDER, BROWSE_ALBUMS, BROWSE_ARTISTS};
-    for (uint8_t theme = 0; theme < 2; theme++) {
-        app_theme_select(theme, 0);
+    app_theme_reset();
+    {
         for (size_t kind = 0; kind < sizeof kinds / sizeof kinds[0]; kind++) {
             browse_pool_init(&pool, (BrowsePoolConfig){.library = library, .theme = &APP_THEME});
             Screen *screen = browse_pool_open(&pool, 0, browse_root_query(kinds[kind]));
@@ -82,7 +82,6 @@ static void portrait_lists_cache_all_twelve_rows_while_scrolling(void)
             }
         }
     }
-    app_theme_select(0, 0);
     big_library_close(&big);
 }
 

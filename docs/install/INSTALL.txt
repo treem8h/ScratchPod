@@ -1,0 +1,53 @@
+ScratchPod 1.0 for the Fosi Audio DAP Neo - installation
+=========================================================
+
+USE AT YOUR OWN RISK. Custom firmware can leave the player unable to start
+until it is recovered from a computer. ScratchPod is not affiliated with
+Fosi Audio or Apple. Full guide: README.md (English) / README.it.md.
+
+Before you start: charge the player, use a cable straight into the computer
+(no hub), and copy the card's /.echo folder somewhere safe.
+Check the package:  shasum -a 256 -c SHA256SUMS-FULL.txt   (macOS/Linux)
+
+A. FIRST INSTALL, FROM FOSI'S STOCK FIRMWARE
+1. Player on and connected: copy the WHOLE sd-card/.echo folder to the root
+   of the microSD card. On a Mac: dot_clean -m "/Volumes/<CARD>/.echo"
+2. Copy DP3_V200.IMG to the root of the internal drive ("DAP Sys").
+3. Eject both drives. The stock bootloader installs the image. If nothing
+   happens, restart the player while it is on, or start the stock system
+   update. If it does not restart after the update, press the reset pinhole.
+
+B. UPDATE FROM NEOPOD OR SCRATCHPOD (recovery mode)
+1. Player on, USB Storage mode:
+   - copy sd-card/.echo/neo_scratch.bin, sd-card/.echo/lingua-it.bin (the
+     Italian language) and the whole sd-card/.echo/games folder into /.echo/
+     on the card (game saves are kept); also scratch/ and scratch.txt if the
+     card does not have them;
+   - move the card's old /.echo/neo_scan.bin into your backup;
+   - Mac: dot_clean -m "/Volumes/<CARD>/.echo"; eject both drives.
+2. Recovery: unplug, switch off (hold Power). Hold VOL+, VOL- and OK (not
+   Power) and plug in the cable while holding them; release after 3-5 s.
+   The screen stays black: that is correct.
+3. Flash:
+   Windows: run flash-neo.exe, choose DP3_V200.IMG, follow the three pages.
+   macOS:   brew install libusb   (once), then in this folder:
+            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sd-drive "/Volumes/<CARD>"
+   Never unplug during "Writing".
+4. Black screen after "Trying normal reset": the firmware is written. Unplug,
+   press the reset pinhole, wait, press Power. Reconnect in USB Storage mode:
+            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sync-only --sd-drive "/Volumes/<CARD>"
+   (Windows app: "Finish SD companions only"). Check that /.echo/neo_scratch.bin
+   and /.echo/games on the card match the package, then eject.
+
+neo_scratch.bin and games/*.bin only work with the image from the same
+package ("other build" / "Game is from another build" otherwise).
+Without lingua-it.bin the player stays in English; choose the language in
+Settings > Language (it is also asked on the first start).
+
+RECOVERY AND ROLLBACK
+- Recovery mode (VOL+ VOL- OK + cable) is in the chip's ROM and cannot be
+  erased. If stuck: unplug, reset pinhole, enter recovery, flash again.
+- Back to NeoPod 1.8.2: flash its DP3_V182.IMG the same way with its own
+  sd-card/.echo (https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware).
+- Back to Fosi's firmware: https://github.com/danielNZ27/Fosi-Dap-Neo-firmware-restore-tool
+  (Windows), or the flasher's "Firmware only" mode with the stock image.

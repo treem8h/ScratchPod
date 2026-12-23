@@ -3,7 +3,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "bluetooth_manager.h"
 #include "diagnostics_values.h"
+#include "games_menu.h"
+#include "hal/audio.h"
+#include "hal/clock.h"
 #include "hal/power.h"
 #include "hal/system.h"
 
@@ -63,7 +67,12 @@ Screen *app_screens_build_menu(MenuScreen *menu, const char *title, const MenuIt
 static Screen *browse_screen_for(BrowseEntry *entry)
 {
     if (!entry->store->available) {
-        return entry->unavailable;
+        return entry->shelf != SPOKEN_NONE && entry->empty != NULL ? entry->empty : entry->unavailable;
+    }
+    uint16_t folder = 0;
+    if (entry->shelf != SPOKEN_NONE && entry->empty != NULL &&
+        !spoken_shelf_folder(&entry->store->library, entry->shelf, &folder)) {
+        return entry->empty;
     }
     if (entry->fixed != NULL) {
         return entry->fixed;
@@ -127,7 +136,16 @@ static void build_music(AppScreens *screens, AppScreensContext context)
     for (int index = 0; index < MUSIC_ITEM_COUNT; index++) {
         screens->music_items[index] = music_item(screens, context.store, index);
     }
-    app_screens_build_menu(&screens->music, "Music", screens->music_items, MUSIC_ITEM_COUNT,
+    screens->music_items[MUSIC_ITEM_COUNT] = (MenuItem){
+        .label = "Search",
+        .select = search_screen_open,
+        .context = search_screen_init((SearchConfig){.library = &context.store->library,
+                                                     .browse = &screens->browse,
+                                                     .player = context.player,
+                                                     .now_playing = &screens->now_playing.screen,
+                                                     .theme = context.theme}),
+        .opens = true};
+    app_screens_build_menu(&screens->music, "Music", screens->music_items, MUSIC_ITEM_COUNT + 1,
                            context.theme);
 }
 
@@ -144,31 +162,117 @@ static void build_settings(AppScreens *screens, AppScreensContext context)
     settings_screens_init(&screens->settings, settings, context.theme);
 }
 
-static bool shelf_present(const void *context)
-{
-    const BrowseEntry *entry = context;
-    return entry->present;
-}
-
 static MenuItem shelf_item(AppScreens *screens, AppScreensContext context, SpokenKind shelf)
 {
-    uint16_t folder = 0;
-    BrowseEntry *entry = &screens->shelf_entries[shelf == SPOKEN_PODCAST ? 1 : 0];
+    bool podcasts = shelf == SPOKEN_PODCAST;
+    MessageScreen *empty = &screens->empty_shelves[podcasts ? 1 : 0];
+    message_screen_init(empty, (MessageConfig){
+                                   .title = podcasts ? "Podcasts" : "Audiobooks",
+                                   .message = podcasts ? "No podcasts\n\nCopy shows to /Podcasts"
+                                                       : "No audiobooks\n\nCopy books to /Audiobooks on the card",
+                                   .theme = context.theme,
+                                   .centered = true});
+    BrowseEntry *entry = &screens->shelf_entries[podcasts ? 1 : 0];
     *entry = (BrowseEntry){
         .pool = &screens->browse,
         .store = context.store,
         .unavailable = &screens->no_library.screen,
+        .empty = &empty->screen,
         .shelf = shelf,
-        .present = context.store->available &&
-                   spoken_shelf_folder(&context.store->library, shelf, &folder),
+        .present = true,
     };
-    return (MenuItem){.label = shelf == SPOKEN_PODCAST ? "Podcasts" : "Audiobooks",
+    return (MenuItem){.label = podcasts ? "Podcasts" : "Audiobooks",
                       .select = open_browse,
                       .context = entry,
-                      .opens = true,
-                      .shown = shelf_present,
-                      .shown_context = entry};
+                      .opens = true};
 }
+
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+static bool headphones_shown(const void *context)
+{
+    (void)context;
+    return bluetooth_manager_preferred() >= 0 && hal_audio_jack() == HAL_AUDIO_JACK_NONE;
+}
+
+static const char *headphones_value(const void *context)
+{
+    (void)context;
+    if (!bluetooth_manager_enabled()) {
+        return "Off";
+    }
+    uint32_t now_ms = hal_clock_milliseconds();
+    const char *last = NULL;
+    for (uint8_t position = 0; bluetooth_manager_recent(position) >= 0; position++) {
+        uint8_t index = (uint8_t)bluetooth_manager_recent(position);
+        const char *name = bluetooth_manager_device(index)->name;
+        switch (bluetooth_manager_quick(index, now_ms)) {
+        case BLUETOOTH_QUICK_CONNECTED:
+            return name;
+        case BLUETOOTH_QUICK_TRYING:
+            return "Connecting";
+        case BLUETOOTH_QUICK_RESTARTING:
+            return "Restarting";
+        case BLUETOOTH_QUICK_FAILED:
+            return "Failed";
+        case BLUETOOTH_QUICK_HIDDEN:
+        case BLUETOOTH_QUICK_OFFER:
+            break;
+        }
+        if (last == NULL) {
+            last = name;
+        }
+    }
+    return last;
+}
+
+ScreenAction app_screens_open_module(ScratchEntry *entry, const HalScratchModule *module,
+                                HalScratchProblem problem, const char *const *texts)
+{
+    entry->module = module;
+    if (module == NULL) {
+        const char *text = problem == HAL_SCRATCH_DAMAGED       ? texts[0]
+                           : problem == HAL_SCRATCH_OTHER_BUILD ? texts[1]
+                                                                : texts[2];
+        toast_show(entry->toast, text, hal_clock_milliseconds());
+        return screen_action_none();
+    }
+    entry->screen = module->open(entry->theme, entry->settings);
+    return screen_action_push(entry->screen);
+}
+
+ScreenAction app_screens_open_scratch(void *context)
+{
+    static const char *const TEXTS[3] = {"neo_scratch.bin is damaged",
+                                         "neo_scratch.bin: other build", "No /.echo/neo_scratch.bin"};
+    HalScratchProblem problem = HAL_SCRATCH_READY;
+    const HalScratchModule *module = hal_scratch_module(&problem);
+    return app_screens_open_module(context, module, problem, TEXTS);
+}
+
+static ScreenAction open_games(void *context)
+{
+    AppScreens *screens = context;
+    int count = games_menu_scan(&screens->scratch, app_screens_open_item("Music Quiz", &screens->quiz.screen));
+    return screen_action_push(app_screens_build_menu(&screens->games, "Games", games_menu_items(), count,
+                                                     screens->scratch.theme));
+}
+#endif
+
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+static Screen *build_extras(AppScreens *screens, AppScreensContext context)
+{
+    const Theme *theme = context.theme;
+    MenuItem *items = screens->extras_items;
+    items[0] = app_screens_open_item("Alarms", clock_screen_init(&screens->alarm, theme, context.settings, true));
+    items[1] = app_screens_open_item("Clock", clock_screen_init(&screens->clock_face, theme, context.settings, false));
+    quiz_screen_init(&screens->quiz, &context.store->library, context.player, theme);
+    items[2] = (MenuItem){.label = "Games", .select = open_games, .context = screens, .opens = true};
+    items[3] = screens->settings.power_items[0];
+    items[3].label = "Sleep Timer";
+    items[4] = app_screens_open_item("Stopwatch", stopwatch_screen_init(&screens->stopwatch, theme));
+    return app_screens_build_menu(&screens->extras, "Extras", items, EXTRAS_ITEM_COUNT, theme);
+}
+#endif
 
 static void build_home(AppScreens *screens, AppScreensContext context)
 {
@@ -180,10 +284,22 @@ static void build_home(AppScreens *screens, AppScreensContext context)
     screens->home_items[1] = app_screens_open_item("Music", &screens->music.screen);
     screens->home_items[2] = shelf_item(screens, context, SPOKEN_AUDIOBOOK);
     screens->home_items[3] = shelf_item(screens, context, SPOKEN_PODCAST);
-    screens->home_items[4] = app_screens_open_item("Settings", &screens->settings.menu.screen);
+    screens->home_items[4] = app_screens_open_item("Extras", build_extras(screens, context));
+    screens->home_items[5] = app_screens_open_item("Settings", &screens->settings.menu.screen);
+    screens->scratch = (ScratchEntry){
+        .theme = theme, .settings = context.settings, .toast = context.toast};
+    screens->home_items[6] = (MenuItem){
+        .label = "Scratch", .select = app_screens_open_scratch, .context = &screens->scratch, .opens = true};
 #ifdef ECHO_JACK_DIAGNOSTICS
-    screens->home_items[5] = app_screens_open_item("Diagnostics", &screens->diagnostics.screen);
+    screens->home_items[7] = app_screens_open_item("Diagnostics", &screens->diagnostics.screen);
 #endif
+    screens->home_items[HOME_ITEM_COUNT - 1] =
+        (MenuItem){.label = "Headphones",
+                   .select = bluetooth_screen_open_headphones,
+                   .context = &screens->settings.bluetooth,
+                   .value = headphones_value,
+                   .opens = true,
+                   .shown = headphones_shown};
 #else
     screens->home_items[0] = app_screens_open_item("Music", &screens->music.screen);
     screens->home_items[1] = shelf_item(screens, context, SPOKEN_AUDIOBOOK);
@@ -194,9 +310,8 @@ static void build_home(AppScreens *screens, AppScreensContext context)
     screens->home_items[5].shown = player_has_track;
     screens->home_items[5].shown_context = context.player;
 #endif
-    home_art_init(&screens->home_art, context.covers, context.store, context.player, theme);
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
-    const char *title = "NeoPod";
+    const char *title = "";
 #else
     const char *title = "EchoPod";
 #endif
@@ -204,10 +319,7 @@ static void build_home(AppScreens *screens, AppScreensContext context)
                        .items = screens->home_items,
                        .item_count = HOME_ITEM_COUNT,
                        .theme = theme,
-                       .panel = {.width = HOME_ART_WIDTH,
-                                 .update = home_art_update,
-                                 .draw = home_art_draw,
-                                 .context = &screens->home_art}};
+                       .value_max_width = -1};
     menu_screen_init(&screens->home, home);
 }
 
@@ -222,7 +334,9 @@ Screen *app_screens_init(AppScreens *screens, AppScreensContext context)
                                     .library = &context.store->library,
                                     .theme = theme,
                                     .covers = context.covers,
-                                    .up_next = up_next_screen_init(&screens->up_next, up_next)};
+                                    .up_next = up_next_screen_init(&screens->up_next, up_next),
+                                    .lyrics = lyrics_screen_init(&screens->lyrics, context.player,
+                                                                 context.covers, theme)};
     message_screen_init(&screens->no_library, no_library);
     now_playing_screen_init(&screens->now_playing, now_playing);
     build_music(screens, context);

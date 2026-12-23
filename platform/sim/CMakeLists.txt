@@ -24,6 +24,7 @@ add_executable(echo_sim
     sim_display.c
     sim_input.c
     sim_power.c
+    sim_scratch.c
     sim_system.c
 )
 target_compile_definitions(echo_sim PRIVATE SDL_MAIN_HANDLED)

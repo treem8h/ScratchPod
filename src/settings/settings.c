@@ -5,7 +5,8 @@
 #include "core/hash.h"
 
 enum {
-    VERSION = 8,
+    VERSION = 10,
+    OLD_PRESET_COUNT = 17,
     FIFTH_VERSION = 5,
     FOURTH_VERSION = 4,
     THIRD_VERSION = 3,
@@ -29,17 +30,32 @@ enum {
     EQ_GAINS_FIELD = 19,
     EQ_USER_COUNT_FIELD = 24,
     REPLAY_GAIN_FIELD = 25,
-    BUTTON_COLOR_FIELD = 26,
     SIDE_BUTTONS_FIELD = 27,
     USER_PRESETS_BASE = 28,
     USER_PRESET_RECORD_SIZE = 24,
     THEME_FIELD = 220,
+    WHEEL_LOCK_FIELD = 221,
+    GAPLESS_FIELD = 222,
+    SCRATCH_VOLUME_FIELD = 223,
+    EQ_CUSTOM_SET_FIELD = 224,
+    CLICKER_FIELD = 225,
+    VOLUME_LIMIT_FIELD = 226,
+    ALARM_ON_FIELD = 227,
+    ALARM_MINUTE_FIELD = 228,
+    BLUETOOTH_OFF_FIELD = 230,
+    DIM_FIELD = 231,
+    LANGUAGE_FIELD = 232,
+    RETURN_FIELD = 233,
     LEGACY_CHECKSUM_FIELD = 20,
     CHECKSUM_FIELD = 252,
-    DEFAULT_BRIGHTNESS = 7,
+    DEFAULT_BRIGHTNESS = 5,
     DEFAULT_TIMEOUT_OPTION = 2,
     DEFAULT_VOLUME = 12,
     DEFAULT_AUTO_OFF_OPTION = 2,
+    DEFAULT_BLUETOOTH_OFF_OPTION = 2,
+    DEFAULT_DIM_OPTION = 2,
+    DEFAULT_RETURN_OPTION = 2,
+    DIM_STEP_MS = 5000,
     MILLISECONDS_PER_MINUTE = 60000,
     MILLISECONDS_PER_SECOND = 1000,
     BITS_PER_BYTE = 8
@@ -48,7 +64,10 @@ enum {
 static const uint8_t MAGIC[MAGIC_SIZE] = {'E', 'M', 'S', 'T'};
 static const uint16_t TIMEOUT_SECONDS[SCREEN_TIMEOUT_OPTION_COUNT] = {10, 20, 30, 60, 120, 300, 0};
 static const uint8_t SLEEP_MINUTES[SLEEP_TIMER_OPTION_COUNT] = {0, 15, 30, 45, 60, 90, 120};
+static const uint8_t OLD_PRESET_TO_APPLE[OLD_PRESET_COUNT] = {7, 0, 1, 1, 15, 17, 17, 17, 17,
+                                                             8, 6, 16, 9, 3, 22, 0, 13};
 static const uint8_t AUTO_OFF_MINUTES[AUTO_OFF_OPTION_COUNT] = {0, 1, 5, 10};
+static const uint8_t BLUETOOTH_OFF_MINUTES[BLUETOOTH_OFF_OPTION_COUNT] = {0, 2, 5, 15};
 
 Settings settings_defaults(void)
 {
@@ -65,110 +84,34 @@ Settings settings_defaults(void)
         .usb_mode = USB_MODE_STORAGE,
         .dac_volume = SETTINGS_DEFAULT_DAC_VOLUME,
         .eq_enabled = false,
-        .eq_preset = 0,
-        .eq_gains = {0, 0, 0, 0, 0},
-        .eq_user_preset_count = 0,
+        .eq_preset = EQ_PRESET_FLAT,
         .replay_gain_mode = REPLAY_GAIN_OFF,
+        .wheel_lock = WHEEL_LOCK_40,
+        .gapless = true,
+        .scratch_volume = SETTINGS_DEFAULT_SCRATCH_VOLUME,
+        .clicker = true,
+        .volume_limit = SETTINGS_VOLUME_MAX,
+        .alarm_minute = SETTINGS_DEFAULT_ALARM_MINUTE,
+        .bluetooth_off = DEFAULT_BLUETOOTH_OFF_OPTION,
+        .dim = DEFAULT_DIM_OPTION,
+        .now_playing_return = DEFAULT_RETURN_OPTION,
     };
 }
 
-int settings_find_user_preset_by_id(const Settings *settings, uint8_t id)
+uint8_t settings_wheel_lock_steps(const Settings *settings)
 {
-    for (int index = 0; index < settings->eq_user_preset_count; index++) {
-        if (settings->eq_user_presets[index].id == id) {
-            return index;
-        }
-    }
-    return -1;
+    return settings->wheel_lock == WHEEL_LOCK_OFF ? 0 : settings->wheel_lock == WHEEL_LOCK_20 ? 20 : 40;
 }
 
-int settings_find_user_preset_by_name(const Settings *settings, const char *name)
+const char *settings_eq_name(const Settings *settings)
 {
-    if (name == NULL) {
-        return -1;
-    }
-    for (int index = 0; index < settings->eq_user_preset_count; index++) {
-        const char *preset_name = settings->eq_user_presets[index].name;
-        int char_idx = 0;
-        bool match = true;
-        while (preset_name[char_idx] != '\0' || name[char_idx] != '\0') {
-            if (preset_name[char_idx] != name[char_idx]) {
-                match = false;
-                break;
-            }
-            char_idx++;
-        }
-        if (match) {
-            return index;
-        }
-    }
-    return -1;
+    return settings->eq_enabled ? eq_preset(settings->eq_preset)->name : "Off";
 }
 
-const char *settings_preset_name(const Settings *settings, uint8_t preset_id)
+const int8_t *settings_eq_gains(const Settings *settings)
 {
-    if (preset_id < EQ_PRESET_COUNT) {
-        return eq_preset(preset_id)->name;
-    }
-    if (preset_id == EQ_PRESET_CUSTOM) {
-        return "Custom";
-    }
-    int user_idx = settings_find_user_preset_by_id(settings, preset_id);
-    if (user_idx >= 0) {
-        return settings->eq_user_presets[user_idx].name;
-    }
-    return "Custom";
-}
-
-bool settings_save_user_preset(Settings *settings, const char *name, const int8_t *gains)
-{
-    if (settings == NULL || name == NULL || gains == NULL || name[0] == '\0') {
-        return false;
-    }
-    int existing_idx = settings_find_user_preset_by_name(settings, name);
-    int target_idx = existing_idx;
-    if (target_idx < 0) {
-        if (settings->eq_user_preset_count >= EQ_USER_PRESET_CAPACITY) {
-            return false;
-        }
-        target_idx = settings->eq_user_preset_count;
-        uint8_t next_id = 100;
-        while (settings_find_user_preset_by_id(settings, next_id) >= 0) {
-            next_id = (uint8_t)(next_id + 1);
-        }
-        settings->eq_user_presets[target_idx].id = next_id;
-        settings->eq_user_preset_count++;
-    }
-    int char_idx = 0;
-    while (char_idx < EQ_USER_PRESET_NAME_MAX && name[char_idx] != '\0') {
-        settings->eq_user_presets[target_idx].name[char_idx] = name[char_idx];
-        char_idx++;
-    }
-    settings->eq_user_presets[target_idx].name[char_idx] = '\0';
-    for (int band = 0; band < EQ_BAND_COUNT; band++) {
-        settings->eq_user_presets[target_idx].gains[band] = gains[band];
-    }
-    settings->eq_preset = settings->eq_user_presets[target_idx].id;
-    return true;
-}
-
-bool settings_delete_user_preset(Settings *settings, uint8_t id)
-{
-    if (settings == NULL) {
-        return false;
-    }
-    int idx = settings_find_user_preset_by_id(settings, id);
-    if (idx < 0) {
-        return false;
-    }
-    for (int i = idx; i + 1 < settings->eq_user_preset_count; i++) {
-        settings->eq_user_presets[i] = settings->eq_user_presets[i + 1];
-    }
-    settings->eq_user_preset_count--;
-    if (settings->eq_preset == id) {
-        settings->eq_preset = EQ_PRESET_CUSTOM;
-    }
-    return true;
+    return settings->eq_preset < EQ_PRESET_COUNT ? eq_preset(settings->eq_preset)->gains
+                                                 : settings->eq_gains;
 }
 
 uint32_t settings_timeout_option_seconds(int option)
@@ -194,6 +137,27 @@ uint32_t settings_auto_off_option_minutes(int option)
 uint32_t settings_auto_off_ms(const Settings *settings)
 {
     return settings_auto_off_option_minutes(settings->auto_off) * MILLISECONDS_PER_MINUTE;
+}
+
+uint32_t settings_bluetooth_off_option_minutes(int option)
+{
+    return option >= 0 && option < BLUETOOTH_OFF_OPTION_COUNT ? BLUETOOTH_OFF_MINUTES[option] : 0;
+}
+
+uint32_t settings_bluetooth_off_ms(const Settings *settings)
+{
+    return settings_bluetooth_off_option_minutes(settings->bluetooth_off) * MILLISECONDS_PER_MINUTE;
+}
+
+uint32_t settings_now_playing_return_ms(const Settings *settings)
+{
+    static const uint8_t SECONDS[RETURN_OPTION_COUNT] = {0, 5, 10, 30};
+    return settings->now_playing_return < RETURN_OPTION_COUNT ? SECONDS[settings->now_playing_return] * 1000u : 0;
+}
+
+uint32_t settings_dim_lead_ms(const Settings *settings)
+{
+    return settings->dim < DIM_OPTION_COUNT ? settings->dim * (uint32_t)DIM_STEP_MS : 0;
 }
 
 static uint32_t checksum_of(const uint8_t *bytes, int checksum_offset)
@@ -239,21 +203,22 @@ void settings_encode(const Settings *settings, uint8_t *bytes)
     for (int band = 0; band < EQ_BAND_COUNT; band++) {
         bytes[EQ_GAINS_FIELD + band] = (uint8_t)settings->eq_gains[band];
     }
-    bytes[EQ_USER_COUNT_FIELD] = settings->eq_user_preset_count;
+    bytes[EQ_CUSTOM_SET_FIELD] = settings->eq_custom_set ? 1 : 0;
     bytes[REPLAY_GAIN_FIELD] = (uint8_t)settings->replay_gain_mode;
-    bytes[BUTTON_COLOR_FIELD] = settings->button_color;
     bytes[SIDE_BUTTONS_FIELD] = (uint8_t)settings->side_buttons;
-    bytes[THEME_FIELD] = settings->theme;
-    for (int index = 0; index < settings->eq_user_preset_count; index++) {
-        int offset = USER_PRESETS_BASE + index * USER_PRESET_RECORD_SIZE;
-        bytes[offset] = settings->eq_user_presets[index].id;
-        for (int char_idx = 0; char_idx <= EQ_USER_PRESET_NAME_MAX; char_idx++) {
-            bytes[offset + 1 + char_idx] = (uint8_t)settings->eq_user_presets[index].name[char_idx];
-        }
-        for (int band = 0; band < EQ_BAND_COUNT; band++) {
-            bytes[offset + 17 + band] = (uint8_t)settings->eq_user_presets[index].gains[band];
-        }
-    }
+    bytes[THEME_FIELD] = 1;
+    bytes[WHEEL_LOCK_FIELD] = (uint8_t)settings->wheel_lock;
+    bytes[GAPLESS_FIELD] = settings->gapless ? 0 : 1;
+    bytes[SCRATCH_VOLUME_FIELD] = settings->scratch_volume;
+    bytes[CLICKER_FIELD] = settings->clicker ? 0 : 1;
+    bytes[ALARM_ON_FIELD] = settings->alarm_on ? 1 : 0;
+    bytes[ALARM_MINUTE_FIELD] = (uint8_t)(settings->alarm_minute + 1);
+    bytes[ALARM_MINUTE_FIELD + 1] = (uint8_t)((settings->alarm_minute + 1) >> 8);
+    bytes[BLUETOOTH_OFF_FIELD] = (uint8_t)(settings->bluetooth_off + 1);
+    bytes[DIM_FIELD] = (uint8_t)(settings->dim + 1);
+    bytes[LANGUAGE_FIELD] = settings->language;
+    bytes[RETURN_FIELD] = (uint8_t)(settings->now_playing_return + 1);
+    bytes[VOLUME_LIMIT_FIELD] = settings->volume_limit < SETTINGS_VOLUME_MAX ? settings->volume_limit : 0;
     put_u32(bytes, CHECKSUM_FIELD, checksum_of(bytes, CHECKSUM_FIELD));
 }
 
@@ -298,15 +263,18 @@ static bool values_valid(const uint8_t *bytes)
             return false;
         }
     }
-    if (version >= 8 && bytes[THEME_FIELD] >= THEME_COUNT) return false;
-    if (version >= 7 && (bytes[BUTTON_COLOR_FIELD] >= BUTTON_COLOR_COUNT ||
-                        bytes[SIDE_BUTTONS_FIELD] >= SIDE_BUTTONS_COUNT)) return false;
+    if (version >= 9 && (bytes[WHEEL_LOCK_FIELD] >= WHEEL_LOCK_MODE_COUNT || bytes[GAPLESS_FIELD] > 1 ||
+                         bytes[SCRATCH_VOLUME_FIELD] > 100)) return false;
+    if (version >= 10 && ((bytes[EQ_PRESET_FIELD] >= EQ_PRESET_COUNT &&
+                           bytes[EQ_PRESET_FIELD] != EQ_PRESET_CUSTOM) ||
+                          bytes[EQ_CUSTOM_SET_FIELD] > 1)) return false;
+    if (version >= 7 && bytes[SIDE_BUTTONS_FIELD] >= SIDE_BUTTONS_COUNT) return false;
     if (version >= 6) {
         if (bytes[EQ_USER_COUNT_FIELD] > EQ_USER_PRESET_CAPACITY ||
             bytes[REPLAY_GAIN_FIELD] >= REPLAY_GAIN_MODE_COUNT) return false;
         for (int index = 0; index < bytes[EQ_USER_COUNT_FIELD]; index++) {
             int offset = USER_PRESETS_BASE + index * USER_PRESET_RECORD_SIZE;
-            if (bytes[offset + 1 + EQ_USER_PRESET_NAME_MAX] != 0) return false;
+            if (bytes[offset + 16] != 0) return false;
             for (int band = 0; band < EQ_BAND_COUNT; band++) {
                 int8_t gain = (int8_t)bytes[offset + 17 + band];
                 if (gain < EQ_GAIN_MIN || gain > EQ_GAIN_MAX) return false;
@@ -343,29 +311,43 @@ bool settings_decode(const uint8_t *bytes, uint32_t length, Settings *settings)
         .usb_mode = version < 3 ? USB_MODE_STORAGE : (UsbMode)bytes[USB_MODE_FIELD],
         .dac_volume = version < 4 ? (uint8_t)SETTINGS_DEFAULT_DAC_VOLUME : bytes[DAC_VOLUME_FIELD],
         .eq_enabled = version >= 5 ? (bytes[EQ_ENABLED_FIELD] != 0) : false,
-        .eq_preset = version >= 5 ? bytes[EQ_PRESET_FIELD] : 0,
-        .eq_user_preset_count = version >= 6 ? bytes[EQ_USER_COUNT_FIELD] : 0,
+        .eq_preset = version >= 10 ? bytes[EQ_PRESET_FIELD] : (uint8_t)EQ_PRESET_FLAT,
+        .eq_custom_set = version >= 10 && bytes[EQ_CUSTOM_SET_FIELD] != 0,
         .replay_gain_mode = version >= 6 ? (ReplayGainMode)bytes[REPLAY_GAIN_FIELD] : REPLAY_GAIN_OFF,
-        .button_color = version >= 7 ? bytes[BUTTON_COLOR_FIELD] : 0,
         .side_buttons = version >= 7 ? (SideButtons)bytes[SIDE_BUTTONS_FIELD] : SIDE_BUTTONS_VOLUME,
-        .theme = version >= 8 ? bytes[THEME_FIELD] : 0,
+        .wheel_lock = version >= 9 ? (WheelLockMode)bytes[WHEEL_LOCK_FIELD] : WHEEL_LOCK_40,
+        .gapless = version < 9 || bytes[GAPLESS_FIELD] == 0,
+        .scratch_volume = version >= 9 ? bytes[SCRATCH_VOLUME_FIELD] : (uint8_t)SETTINGS_DEFAULT_SCRATCH_VOLUME,
+        .clicker = version < 9 || bytes[CLICKER_FIELD] == 0,
+        .volume_limit = version >= 9 && bytes[VOLUME_LIMIT_FIELD] != 0 && bytes[VOLUME_LIMIT_FIELD] < SETTINGS_VOLUME_MAX
+                            ? bytes[VOLUME_LIMIT_FIELD] : (uint8_t)SETTINGS_VOLUME_MAX,
+        .alarm_on = version >= 9 && bytes[ALARM_ON_FIELD] == 1,
+        .alarm_minute = SETTINGS_DEFAULT_ALARM_MINUTE,
+        .bluetooth_off = version >= 10 && bytes[BLUETOOTH_OFF_FIELD] > 0 && bytes[BLUETOOTH_OFF_FIELD] <= BLUETOOTH_OFF_OPTION_COUNT
+                             ? (uint8_t)(bytes[BLUETOOTH_OFF_FIELD] - 1) : (uint8_t)DEFAULT_BLUETOOTH_OFF_OPTION,
+        .dim = version >= 10 && bytes[DIM_FIELD] > 0 && bytes[DIM_FIELD] <= DIM_OPTION_COUNT
+                   ? (uint8_t)(bytes[DIM_FIELD] - 1) : (uint8_t)DEFAULT_DIM_OPTION,
+        .language = bytes[LANGUAGE_FIELD] <= 2 ? bytes[LANGUAGE_FIELD] : 0,
+        .now_playing_return = bytes[RETURN_FIELD] > 0 && bytes[RETURN_FIELD] <= RETURN_OPTION_COUNT
+                                  ? (uint8_t)(bytes[RETURN_FIELD] - 1) : (uint8_t)DEFAULT_RETURN_OPTION,
     };
     if (version >= 5) {
         for (int band = 0; band < EQ_BAND_COUNT; band++) {
             settings->eq_gains[band] = (int8_t)bytes[EQ_GAINS_FIELD + band];
         }
     }
-    if (version >= 6) {
-        uint8_t count = settings->eq_user_preset_count;
-        if (count > EQ_USER_PRESET_CAPACITY) count = EQ_USER_PRESET_CAPACITY;
-        for (int index = 0; index < count; index++) {
-            int offset = USER_PRESETS_BASE + index * USER_PRESET_RECORD_SIZE;
-            settings->eq_user_presets[index].id = bytes[offset];
-            for (int char_idx = 0; char_idx <= EQ_USER_PRESET_NAME_MAX; char_idx++) {
-                settings->eq_user_presets[index].name[char_idx] = (char)bytes[offset + 1 + char_idx];
-            }
+    uint32_t alarm = (uint32_t)bytes[ALARM_MINUTE_FIELD] | (uint32_t)bytes[ALARM_MINUTE_FIELD + 1] << 8;
+    if (version >= 9 && alarm > 0 && alarm <= SETTINGS_MINUTES_PER_DAY) {
+        settings->alarm_minute = (uint16_t)(alarm - 1);
+    }
+    if (version >= 5 && version < 10) {
+        uint8_t old = bytes[EQ_PRESET_FIELD];
+        int user_count = version >= 6 ? bytes[EQ_USER_COUNT_FIELD] : 0;
+        settings->eq_custom_set = old >= OLD_PRESET_COUNT || user_count > 0;
+        settings->eq_preset = old < OLD_PRESET_COUNT ? OLD_PRESET_TO_APPLE[old] : (uint8_t)EQ_PRESET_CUSTOM;
+        if (old < OLD_PRESET_COUNT && user_count > 0) {
             for (int band = 0; band < EQ_BAND_COUNT; band++) {
-                settings->eq_user_presets[index].gains[band] = (int8_t)bytes[offset + 17 + band];
+                settings->eq_gains[band] = (int8_t)bytes[USER_PRESETS_BASE + 17 + band];
             }
         }
     }

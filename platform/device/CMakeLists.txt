@@ -21,6 +21,7 @@ add_executable(echo_device
     board/panic.c
     board/power.c
     board/sd.c
+    board/scratch_host.c
     board/start_info.c
     board/watchdog.c
     board/startup.c
@@ -127,6 +128,13 @@ add_custom_command(
     VERBATIM
 )
 
+option(NEOPOD_CORE1_IDLE_WFI "Core 1 sleeps (WFI, woken by its own 0.5 ms SysTick) while both output slots are full; on in every release since 1.9.3" ON)
+if(NEOPOD_CORE1_IDLE_WFI)
+    foreach(core1_target echo_core1 echo_core1_mp3 echo_core1_aac echo_core1_opus)
+        target_compile_definitions(${core1_target} PRIVATE NEOPOD_CORE1_IDLE_WFI=1)
+    endforeach()
+endif()
+
 set(ECHO_CORE1_BINARY ${CMAKE_CURRENT_BINARY_DIR}/core1.bin)
 add_custom_command(
     OUTPUT ${ECHO_CORE1_BINARY}
@@ -149,6 +157,7 @@ if(CMAKE_CROSSCOMPILING)
         board/high_ram.c
         board/overlay.c
         board/panic.c
+        board/scratch_host.c
         board/start_info.c
         board/system.c
         board/update.c
@@ -162,6 +171,7 @@ target_link_libraries(echo_device PRIVATE echo_app echo_device_logic echo_option
 target_link_options(echo_device PRIVATE
     -T${ECHO_DEVICE_LINKER_SCRIPT}
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/echo_device.map
+    -Wl,--require-defined=board_display_lit
 )
 
 set(ECHO_OVERLAY_LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/overlay/rescan_overlay.ld)
@@ -178,6 +188,65 @@ target_link_options(echo_rescan_overlay PRIVATE
     -Wl,--allow-multiple-definition
     -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/echo_rescan_overlay.map
 )
+
+set(ECHO_SCRATCH_LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/scratch/scratch_module.ld)
+add_executable(echo_scratch_module
+    scratch/scratch_module.c
+    ${PROJECT_SOURCE_DIR}/src/app/screens/scratch_screen.c
+    logic/scratch_mixer.c
+    logic/scratch_wav.c
+)
+set_target_properties(echo_scratch_module PROPERTIES
+    SUFFIX .elf
+    LINK_DEPENDS "${ECHO_SCRATCH_LINKER_SCRIPT};$<TARGET_FILE:echo_device>"
+)
+add_dependencies(echo_scratch_module echo_device)
+target_include_directories(echo_scratch_module PRIVATE board ${PROJECT_SOURCE_DIR}/src/app)
+target_link_libraries(echo_scratch_module PRIVATE echo_app echo_device_logic echo_options gcc)
+target_compile_options(echo_scratch_module PRIVATE -O2)
+target_link_options(echo_scratch_module PRIVATE
+    -T${ECHO_SCRATCH_LINKER_SCRIPT}
+    -Wl,--just-symbols=$<TARGET_FILE:echo_device>
+    -Wl,--allow-multiple-definition
+    -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/echo_scratch_module.map
+)
+
+set(ECHO_GAME_LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/games/runtime/game_module.ld)
+file(GLOB ECHO_GAME_MODULES CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/games/*_module.c)
+set(ECHO_GAME_TEMPLATES hello CACHE STRING "game ids kept as SDK templates, not built for the device")
+option(ECHO_BUILD_TEMPLATE_GAMES "also build the template games (Hello Game) for the device" OFF)
+set(ECHO_GAME_TARGETS)
+foreach(module ${ECHO_GAME_MODULES})
+    get_filename_component(game_id ${module} NAME_WE)
+    string(REGEX REPLACE "_module$" "" game_id ${game_id})
+    if(NOT ECHO_BUILD_TEMPLATE_GAMES AND game_id IN_LIST ECHO_GAME_TEMPLATES)
+        continue()
+    endif()
+    file(GLOB game_sources CONFIGURE_DEPENDS ${PROJECT_SOURCE_DIR}/src/games/${game_id}/*.c)
+    set(target echo_game_${game_id})
+    add_executable(${target} ${module} games/runtime/gs_core.c games/runtime/gs_device.c ${game_sources})
+    set_target_properties(${target} PROPERTIES
+        SUFFIX .elf
+        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/games
+        LINK_DEPENDS "${ECHO_GAME_LINKER_SCRIPT};$<TARGET_FILE:echo_device>"
+    )
+    add_dependencies(${target} echo_device)
+    target_include_directories(${target} PRIVATE board games/runtime games/runtime/include
+        ${PROJECT_SOURCE_DIR}/src/app ${PROJECT_SOURCE_DIR}/src/games/${game_id})
+    if(game_id STREQUAL "groove")
+        target_link_libraries(${target} PRIVATE echo_game)
+    endif()
+    target_link_libraries(${target} PRIVATE echo_app echo_device_logic echo_options gcc)
+    target_compile_options(${target} PRIVATE -Os -fno-tree-loop-distribute-patterns)
+    target_link_options(${target} PRIVATE
+        -T${ECHO_GAME_LINKER_SCRIPT}
+        -Wl,--just-symbols=$<TARGET_FILE:echo_device>
+        -Wl,--allow-multiple-definition
+        -Wl,-Map=${CMAKE_CURRENT_BINARY_DIR}/games/${target}.map
+    )
+    list(APPEND ECHO_GAME_TARGETS ${target})
+endforeach()
+add_custom_target(echo_games DEPENDS ${ECHO_GAME_TARGETS})
 
 set(ECHO_FIRMWARE_VERSION "0.3.0" CACHE STRING "major.minor.patch written to the image header")
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

@@ -68,6 +68,7 @@ Screen *choice_screen_init(ChoiceScreen *choice, ChoiceConfig config)
         .context = choice, .count = option_count, .label = option_label, .detail = option_mark};
     list_view_init(&choice->list, &choice->model, config.theme, 0);
     choice->screen = (Screen){
+        .calm = true,
         .title = config.title,
         .context = choice,
         .enter = enter,

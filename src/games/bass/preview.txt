@@ -1,0 +1,47 @@
+gif bass.gif 2
+wait 20
+png title.png
+wheel -8
+wait 10
+wheel 8
+wait 10
+tap ok
+wait 80
+wheel -10
+wait 30
+tap ok
+wait 6
+tap ok
+wait 6
+tap ok
+wait 30
+wheel 16
+wait 10
+hold ok 60
+wheel -24
+wait 4
+hold ok 60
+png play.png
+wheel 12
+wait 20
+hold ok 140
+png overheat.png
+wait 20
+tap down
+wait 30
+png shield.png
+wait 60
+tap up
+wait 8
+png bass_drop.png
+wait 40
+wheel -14
+hold ok 90
+wheel 20
+hold ok 90
+wait 300
+png stack.png
+wait 900
+png over.png
+gif stop
+wait 10

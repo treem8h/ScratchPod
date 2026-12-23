@@ -199,14 +199,10 @@ uint16_t spoken_store_resume_chapter(const SpokenStore *store, uint16_t folder)
     return 0;
 }
 
-static void append_count(StringBuilder *builder, uint32_t count, const char *noun)
+static void append_count(StringBuilder *builder, uint32_t count, const char *one, const char *many)
 {
     string_builder_append_unsigned(builder, count);
-    string_builder_append_char(builder, ' ');
-    string_builder_append(builder, noun);
-    if (count != 1) {
-        string_builder_append_char(builder, 's');
-    }
+    string_builder_append(builder, count == 1 ? one : many);
 }
 
 static bool describe_folder(const SpokenStore *store, SpokenRow row, StringBuilder *builder)
@@ -216,9 +212,10 @@ static bool describe_folder(const SpokenStore *store, SpokenRow row, StringBuild
     if (!library_read_folder(store->library, row.item.index, &folder) || folder.track_count == 0) {
         return false;
     }
-    const char *noun = row.shelf == SPOKEN_PODCAST ? "episode" : "chapter";
+    bool podcast = row.shelf == SPOKEN_PODCAST;
     if (row.shelf != SPOKEN_AUDIOBOOK || !spoken_store_book(store, row.item.index, &bookmark)) {
-        append_count(builder, folder.track_count, noun);
+        append_count(builder, folder.track_count, podcast ? " episode" : " chapter",
+                     podcast ? " episodes" : " chapters");
     } else if (bookmark_finished(bookmark)) {
         string_builder_append(builder, "Finished");
     } else {

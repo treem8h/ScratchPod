@@ -2,20 +2,24 @@
 
 #include "hal/system.h"
 
+#include "core/lang.h"
+
 #include "hal/audio.h"
 #include "hal/bluetooth.h"
 #include "hal/clock.h"
 #include "hal/display.h"
 #include "hal/input.h"
 #include "hal/power.h"
+#include "hal/scratch.h"
 #include "hal/storage.h"
 #include "library/library_scan.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 enum {
     TRANSITION_CAPACITY = 16,
-    FILE_CAPACITY = 12,
+    FILE_CAPACITY = 32,
     WRITTEN_CAPACITY = 1100,
     PATH_CAPACITY = 260
 };
@@ -30,6 +34,7 @@ typedef struct FakeAudio {
     bool has_queued;
     uint32_t queued_token;
     int seek_count;
+    int release_count;
     uint32_t last_seek_ms;
     uint8_t volume;
     HalAudioGain gain;
@@ -87,6 +92,8 @@ typedef struct FakeHal {
     int stall_test_count;
     int watchdog_test_count;
     bool scratch_refused;
+    bool scratch_bed;
+    const HalScratchModule *scratch_module;
     int listing_borrows;
     int keep_alive_count;
     bool restart_pending;
@@ -456,6 +463,17 @@ void hal_audio_pause(void)
 void hal_audio_resume(void)
 {
     fake.audio.status.state = HAL_AUDIO_PLAYING;
+}
+
+void hal_audio_release(void)
+{
+    fake.audio.release_count++;
+    fake.audio.status.state = HAL_AUDIO_STOPPED;
+}
+
+int fake_hal_audio_release_count(void)
+{
+    return fake.audio.release_count;
 }
 
 void hal_audio_seek(uint32_t position_ms)
@@ -843,9 +861,29 @@ const HalBluetoothStatus *hal_bluetooth_status(void)
     return &fake.bluetooth;
 }
 
+enum {
+    GAMES_DIR_HANDLE = 1000
+};
+
+static const char GAMES_DIR[] = "/.echo/games/";
+
+static bool in_games_dir(const char *path)
+{
+    size_t length = strlen(GAMES_DIR);
+    return strncmp(path, GAMES_DIR, length) == 0 && strchr(path + length, '/') == NULL;
+}
+
 bool hal_dir_open(HalDir *dir, const char *path)
 {
-    (void)path;
+    if (strcmp(path, "/.echo/games") == 0) {
+        dir->handle = GAMES_DIR_HANDLE;
+        for (int index = 0; index < fake.file_count; index++) {
+            if (in_games_dir(fake.files[index].path)) {
+                return true;
+            }
+        }
+        return false;
+    }
     fake.dir_opens++;
     fake.presents_at_dir_open = fake.present_count;
     dir->handle = fake.empty_card ? 0 : -1;
@@ -879,8 +917,14 @@ int fake_hal_library_writes(void)
 
 bool hal_dir_next(HalDir *dir, HalDirEntry *entry)
 {
-    (void)dir;
-    (void)entry;
+    while (dir->handle >= GAMES_DIR_HANDLE && dir->handle - GAMES_DIR_HANDLE < fake.file_count) {
+        const FakeFile *file = &fake.files[dir->handle++ - GAMES_DIR_HANDLE];
+        if (in_games_dir(file->path)) {
+            *entry = (HalDirEntry){.size = file->size};
+            snprintf(entry->name, sizeof entry->name, "%s", file->path + strlen(GAMES_DIR));
+            return true;
+        }
+    }
     return false;
 }
 
@@ -1086,6 +1130,15 @@ ReplayGainMode hal_audio_replay_gain_mode(void)
 
 static bool fake_dsp_bypass;
 
+void hal_audio_click(void)
+{
+}
+
+void hal_audio_set_gapless(bool gapless)
+{
+    (void)gapless;
+}
+
 void hal_audio_set_dsp_bypass(bool bypass)
 {
     fake_dsp_bypass = bypass;
@@ -1104,4 +1157,129 @@ bool fake_hal_audio_eq_enabled(void)
 const int8_t *fake_hal_audio_eq_gains(void)
 {
     return fake.audio.eq_gains;
+}
+
+uint8_t hal_scratch_load(void)
+{
+    return 5;
+}
+
+void hal_scratch_enable(bool enabled)
+{
+    (void)enabled;
+}
+
+static FakeScratch fake_scratch;
+
+FakeScratch fake_hal_scratch(void)
+{
+    return fake_scratch;
+}
+
+void fake_hal_scratch_set_cursor(uint8_t cursor)
+{
+    fake_scratch.cursor = cursor;
+}
+
+void fake_hal_scratch_reset(void)
+{
+    fake_scratch = (FakeScratch){0};
+}
+
+void hal_scratch_next_sample(void)
+{
+    fake_scratch.next_samples++;
+}
+
+void hal_scratch_cue(void)
+{
+    fake_scratch.cues++;
+}
+
+void hal_scratch_cut(bool open)
+{
+    fake_scratch.open = open;
+}
+
+void hal_scratch_set_level(uint8_t percent)
+{
+    fake_scratch.level = percent;
+}
+
+void hal_scratch_set_motor(bool on)
+{
+    fake_scratch.motor = on;
+    fake_scratch.motor_changes++;
+}
+
+void hal_scratch_hold_wheel(bool held)
+{
+    fake_scratch.wheel_held = held;
+}
+
+const HalScratchModule *hal_scratch_module(HalScratchProblem *problem)
+{
+    *problem = fake.scratch_module != NULL ? HAL_SCRATCH_READY : HAL_SCRATCH_MISSING;
+    return fake.scratch_module;
+}
+
+const HalScratchModule *hal_game_module(const char *path, HalScratchProblem *problem)
+{
+    (void)path;
+    *problem = HAL_SCRATCH_MISSING;
+    return NULL;
+}
+
+void *hal_games_memory(void)
+{
+    static uint64_t memory[1024];
+    return memory;
+}
+
+static const void *fake_lang_pack;
+
+void fake_hal_set_lang_pack(const void *pack)
+{
+    fake_lang_pack = pack;
+}
+
+bool hal_lang_load(bool italian)
+{
+    const void *pack = italian ? fake_lang_pack : NULL;
+    lang_use(pack, 0, UINTPTR_MAX);
+    return pack != NULL;
+}
+
+void fake_hal_set_scratch_module(const HalScratchModule *module)
+{
+    fake.scratch_module = module;
+}
+
+void hal_audio_set_scratch_bed(bool on)
+{
+    fake.scratch_bed = on;
+}
+
+bool fake_hal_scratch_bed(void)
+{
+    return fake.scratch_bed;
+}
+
+HalScratchStatus hal_scratch_status(void)
+{
+    static uint8_t peaks[HAL_SCRATCH_PEAKS];
+    for (int i = 0; i < HAL_SCRATCH_PEAKS; i++) {
+        peaks[i] = (uint8_t)((i * 37 + 40) % 256 * (64 - i / 2) / 64);
+    }
+    return (HalScratchStatus){.loaded = 5,
+                              .slot = 0,
+                              .enabled = true,
+                              .open = fake_scratch.open,
+                              .motor = !fake_scratch.motor_off,
+                              .level = fake_scratch.level,
+                              .angle = 10,
+                              .cursor = fake_scratch.cursor,
+                              .load_ms = 85,
+                              .peaks = peaks,
+                              .name = "it's fresh"};
 }

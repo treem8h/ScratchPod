@@ -1,0 +1,23 @@
+gif hello.gif 2
+wait 10
+png title.png
+tap ok
+wait 20
+wheel 6
+wait 15
+wheel -10
+wait 15
+press ok
+wait 20
+release ok
+tap up
+wait 30
+png play.png
+power
+wait 10
+png paused.png
+tap ok
+wait 300
+png over.png
+tap ok
+wait 10

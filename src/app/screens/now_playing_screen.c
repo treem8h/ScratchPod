@@ -5,8 +5,10 @@
 #include "core/format.h"
 #include "core/string_builder.h"
 #include "gfx/image.h"
+#include "ratings_store.h"
 #include "settings/settings.h"
 #include "ui/header.h"
+#include "ui/glyphs.h"
 #include "ui/icons.h"
 #include "ui/label.h"
 #include "ui/marquee.h"
@@ -44,10 +46,40 @@ enum {
     PORTRAIT_MODES_TOP = 258,
     PORTRAIT_PROGRESS_TOP = 288,
     PORTRAIT_TIMES_TOP = 296,
-    MODE_CONTROL = 4,
-    SEEK_CONTROL = 5,
-    CONTROL_COUNT = 6
+    IPOD_COVER_LEFT = 58,
+    IPOD_COVER_WIDTH = 124,
+    IPOD_COVER_TOP = 30,
+    IPOD_COVER_SIZE = COVER_FULL_SIZE,
+    IPOD_COVER_DROP = 9,
+    IPOD_COVER_RISE = 7,
+    IPOD_REFLECTION = 22,
+    IPOD_MODE_WIDTH = 20,
+    IPOD_MODE_GAP = 6,
+    IPOD_MODE_MARGIN = 11,
+    IPOD_TITLE_TOP = 180,
+    IPOD_COUNT_TOP = 244,
+    IPOD_BAR_GAP = 14,
+    IPOD_BAR_TOP = 279,
+    IPOD_BAR_HEIGHT = 17,
+    IPOD_BAR_MIRROR = 10,
+    IPOD_TIMES_TOP = 285,
+    IPOD_HOUR_MS = 3600000,
+    IPOD_LINE_STEP = 20,
+    VOLUME_GAP = 7,
+    VOLUME_HUD_HEIGHT = 34,
+    MODE_CONTROL = 3,
+    RATING_CONTROL = 4,
+    LYRICS_CONTROL = 5,
+    CONTROL_COUNT = 6,
+    STAR_SIZE = 9,
+    STAR_STEP = 15
 };
+
+static const uint8_t STAR_ALPHA[] = {0x00, 0x00, 0x40, 0x00, 0x00, 0x00, 0x0D, 0x00, 0x00, 0x00, 0x05,
+                                     0xF5, 0x00, 0x03, 0x8B, 0xDF, 0xDB, 0x83, 0x08, 0xFF, 0xFF, 0xF8,
+                                     0x00, 0x08, 0xFF, 0xF8, 0x00, 0x00, 0x9F, 0xDF, 0x90, 0x00, 0x0C,
+                                     0x70, 0x7C, 0x00, 0x01, 0x20, 0x00, 0x21, 0x00};
+static const GlyphMask GLYPH_STAR = {STAR_SIZE, STAR_SIZE, STAR_ALPHA};
 
 static inline bool theme_is_portrait(const Theme *theme)
 {
@@ -59,69 +91,7 @@ static inline bool theme_is_portrait(const Theme *theme)
 #endif
 }
 
-static void draw_outline(Canvas *canvas, Rect area, Color color);
-
-static const char SEPARATOR[] = " \xC2\xB7 ";
-
 static const char NOTHING_PLAYING[] = "Nothing playing";
-static const char *const SHUFFLE_TEXT[SHUFFLE_MODE_COUNT] = {"", "Shuffle Songs", "Shuffle Albums"};
-static const char *const REPEAT_TEXT[REPEAT_MODE_COUNT] = {"", "Repeat One", "Repeat All"};
-
-const char *now_playing_codec_name(HalAudioCodec codec)
-{
-    switch (codec) {
-    case HAL_AUDIO_CODEC_FLAC:
-        return "FLAC";
-    case HAL_AUDIO_CODEC_MP3:
-        return "MP3";
-    case HAL_AUDIO_CODEC_AAC:
-        return "AAC";
-    case HAL_AUDIO_CODEC_OPUS:
-        return "OPUS";
-    case HAL_AUDIO_CODEC_WAV:
-        return "WAV";
-    case HAL_AUDIO_CODEC_UNKNOWN:
-        return "";
-    }
-    return "";
-}
-
-void now_playing_stream_text(HalAudioFormat format, char *buffer, size_t capacity)
-{
-    StringBuilder builder = string_builder_make(buffer, capacity);
-    if (format.codec == HAL_AUDIO_CODEC_UNKNOWN || format.sample_rate == 0) {
-        return;
-    }
-    if (format.bits_per_sample > 0) {
-        string_builder_append_unsigned(&builder, format.bits_per_sample);
-        string_builder_append(&builder, "-bit");
-        string_builder_append(&builder, SEPARATOR);
-    }
-    char rate[RATE_CAPACITY];
-    format_sample_rate(format.sample_rate, rate, sizeof rate);
-    string_builder_append(&builder, rate);
-}
-
-void now_playing_detail_text(const PlayerStatus *status, char *buffer, size_t capacity)
-{
-    StringBuilder builder = string_builder_make(buffer, capacity);
-    bool has_bitrate =
-        status->format.codec != HAL_AUDIO_CODEC_UNKNOWN && status->format.bitrate_kbps > 0;
-    if (has_bitrate) {
-        char bitrate[BITRATE_CAPACITY];
-        format_bitrate(status->format.bitrate_kbps, bitrate, sizeof bitrate);
-        string_builder_append(&builder, bitrate);
-    }
-    if (status->place.total == 0) {
-        return;
-    }
-    if (has_bitrate) {
-        string_builder_append(&builder, SEPARATOR);
-    }
-    string_builder_append_unsigned(&builder, status->place.number);
-    string_builder_append(&builder, " of ");
-    string_builder_append_unsigned(&builder, status->place.total);
-}
 
 static NowPlayingCommand by_gesture(KeyGesture gesture, NowPlayingCommand press,
                                     NowPlayingCommand hold)
@@ -247,12 +217,14 @@ static void start_scrub(NowPlayingScreen *now_playing)
     now_playing->feedback = NOW_PLAYING_FEEDBACK_NONE;
     now_playing->volume_mode = false;
     now_playing->scrub_position_ms = now_playing->status.position_ms;
+    now_playing->scrub_commit_ms = 0;
 }
 
 static void commit_scrub(NowPlayingScreen *now_playing)
 {
     player_seek(now_playing->config.player, now_playing->scrub_position_ms);
     now_playing->scrubbing = false;
+    now_playing->scrub_commit_ms = 0;
 }
 
 static ScreenAction run_scrub_command(NowPlayingScreen *now_playing, NowPlayingCommand command)
@@ -356,10 +328,33 @@ static void refresh(NowPlayingScreen *now_playing, uint32_t now_ms)
     }
     if (now_playing->status.has_track && changed) {
         load_texts(now_playing, now_playing->status.track);
+        now_playing->rating_key = ratings_track_key(now_playing->config.library, now_playing->status.track);
+        now_playing->rating = ratings_store_get(now_playing->rating_key);
+        now_playing->rating_mode = false;
         now_playing->has_text = true;
         now_playing->text_track = now_playing->status.track;
         now_playing->text_changed_ms = now_ms;
     }
+}
+
+void now_playing_show_volume(NowPlayingScreen *now_playing, uint32_t now_ms)
+{
+    now_playing->scrubbing = false;
+    now_playing->scrub_commit_ms = 0;
+    now_playing->feedback = NOW_PLAYING_FEEDBACK_VOLUME;
+    now_playing->feedback_started_ms = now_ms;
+    refresh(now_playing, now_ms);
+}
+
+static ScreenAction wheel_scrub(NowPlayingScreen *now_playing, KeyEvent event, uint32_t now_ms)
+{
+    if (!now_playing->scrubbing) {
+        start_scrub(now_playing);
+    }
+    run_scrub_command(now_playing, now_playing_command_for(event, true));
+    now_playing->scrub_commit_ms = now_playing->scrubbing ? now_ms + NOW_PLAYING_SCRUB_IDLE_MS : 0;
+    refresh(now_playing, now_ms);
+    return screen_action_none();
 }
 
 static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
@@ -368,57 +363,53 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
     refresh(now_playing, now_ms);
     const Theme *theme = now_playing->config.theme;
     bool is_portrait = theme_is_portrait(theme);
+    bool controls_visible =
+        now_playing->controls_active && (now_ms < now_playing->controls_active_until_ms);
+    bool wheel = event.key == KEY_WHEEL_DOWN || event.key == KEY_WHEEL_UP;
+    bool volume_key = event.key == KEY_VOLUME_UP || event.key == KEY_VOLUME_DOWN;
+    if (now_playing->rating_mode && event.gesture != KEY_GESTURE_LONG_PRESS && !volume_key) {
+        int stars = now_playing->rating + (event.key == KEY_WHEEL_DOWN) - (event.key == KEY_WHEEL_UP);
+        now_playing->rating = (uint8_t)(stars < 0 ? 0 : stars > RATINGS_MAX ? RATINGS_MAX : stars);
+        if (event.key == KEY_PLAY) {
+            (void)ratings_store_set(now_playing->rating_key, now_playing->rating);
+        }
+        if (event.key == KEY_PLAY || event.key == KEY_BACK) {
+            now_playing->rating = ratings_store_get(now_playing->rating_key);
+            now_playing->rating_mode = false;
+        }
+        now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
+        return screen_action_none();
+    }
+    bool free_wheel = now_playing->scrubbing ? now_playing->scrub_commit_ms != 0
+                                             : !controls_visible && !now_playing->volume_mode;
+    if (is_portrait && wheel && free_wheel) {
+        return wheel_scrub(now_playing, event, now_ms);
+    }
 
     if (is_portrait && !now_playing->scrubbing) {
-        bool controls_visible = now_playing->controls_active && (now_ms < now_playing->controls_active_until_ms);
 
-        if (now_playing->volume_mode) {
-            if (event.key == KEY_WHEEL_DOWN || event.key == KEY_VOLUME_UP) {
-                player_change_volume(now_playing->config.player, 1);
-                now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
-                now_playing->feedback = NOW_PLAYING_FEEDBACK_VOLUME;
-                now_playing->feedback_started_ms = now_ms;
-                refresh(now_playing, now_ms);
-                return screen_action_none();
-            }
-            if (event.key == KEY_WHEEL_UP || event.key == KEY_VOLUME_DOWN) {
-                player_change_volume(now_playing->config.player, -1);
-                now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
-                now_playing->feedback = NOW_PLAYING_FEEDBACK_VOLUME;
-                now_playing->feedback_started_ms = now_ms;
-                refresh(now_playing, now_ms);
-                return screen_action_none();
-            }
-            if (event.key == KEY_PLAY) {
-                now_playing->volume_mode = false;
-                now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
-                refresh(now_playing, now_ms);
-                return screen_action_none();
-            }
-            if (event.key == KEY_BACK) {
-                now_playing->volume_mode = false;
-                now_playing->controls_active = false;
-                refresh(now_playing, now_ms);
-                return screen_action_none();
-            }
-        }
-
-        if (event.key == KEY_WHEEL_DOWN || event.key == KEY_VOLUME_UP) {
-            if (!controls_visible) {
-                now_playing->controls_active = true;
-            } else {
-                now_playing->selected_button = (uint8_t)((now_playing->selected_button + 1) % CONTROL_COUNT);
-            }
-            now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
+        if (event.key == KEY_BACK && event.gesture == KEY_GESTURE_PRESS && controls_visible) {
+            now_playing->controls_active = false;
             refresh(now_playing, now_ms);
             return screen_action_none();
         }
-        if (event.key == KEY_WHEEL_UP || event.key == KEY_VOLUME_DOWN) {
-            if (!controls_visible) {
-                now_playing->controls_active = true;
-            } else {
-                now_playing->selected_button = (uint8_t)((now_playing->selected_button + CONTROL_COUNT - 1) % CONTROL_COUNT);
+        if (event.key == KEY_VOLUME_UP || event.key == KEY_VOLUME_DOWN) {
+            player_change_volume(now_playing->config.player, event.key == KEY_VOLUME_UP ? 1 : -1);
+            now_playing_show_volume(now_playing, now_ms);
+            return screen_action_none();
+        }
+        bool tap = event.key == KEY_PLAY && event.gesture == KEY_GESTURE_PRESS;
+        bool open = (event.key == KEY_MENU && event.gesture == KEY_GESTURE_LONG_PRESS) ||
+                    (tap && !controls_visible);
+        if (wheel || open) {
+            int step = event.key == KEY_WHEEL_DOWN ? 1 : event.key == KEY_WHEEL_UP ? -1 : 0;
+            if (tap) {
+                now_playing->selected_button = 1;
+                player_toggle_pause(now_playing->config.player);
             }
+            now_playing->controls_active = true;
+            now_playing->selected_button =
+                (uint8_t)((now_playing->selected_button + CONTROL_COUNT + step) % CONTROL_COUNT);
             now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
             refresh(now_playing, now_ms);
             return screen_action_none();
@@ -430,7 +421,7 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
                 refresh(now_playing, now_ms);
                 return screen_action_none();
             }
-            if (controls_visible) {
+            {
                 switch (now_playing->selected_button) {
                 case 0:
                     player_skip(now_playing->config.player, -1);
@@ -456,23 +447,18 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
                     player_set_repeat(now_playing->config.player, repeat);
                     break;
                 }
-                case SEEK_CONTROL:
-                    start_scrub(now_playing);
+                case RATING_CONTROL:
+                    now_playing->rating_mode = true;
                     break;
-                case 3:
-                    now_playing->volume_mode = true;
-                    now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
-                    now_playing->feedback = NOW_PLAYING_FEEDBACK_VOLUME;
-                    now_playing->feedback_started_ms = now_ms;
+                case LYRICS_CONTROL:
+                    if (now_playing->config.lyrics != NULL) {
+                        return screen_action_push(now_playing->config.lyrics);
+                    }
                     break;
                 default:
                     break;
                 }
                 now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
-                refresh(now_playing, now_ms);
-                return screen_action_none();
-            } else {
-                player_toggle_pause(now_playing->config.player);
                 refresh(now_playing, now_ms);
                 return screen_action_none();
             }
@@ -483,6 +469,7 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
     ScreenAction action = run_command(now_playing, command);
     if (command == NOW_PLAYING_SCRUB_COMMIT || command == NOW_PLAYING_SCRUB_CANCEL) {
         now_playing->controls_active_until_ms = now_ms + NOW_PLAYING_CONTROLS_MS;
+        now_playing->scrub_commit_ms = 0;
     }
     refresh(now_playing, now_ms);
     NowPlayingFeedback feedback = now_playing_feedback_for(command, now_playing->status.state);
@@ -500,6 +487,7 @@ static void enter(void *context, uint32_t now_ms)
     now_playing->scrubbing = false;
     now_playing->controls_active = false;
     now_playing->volume_mode = false;
+    now_playing->rating_mode = false;
     now_playing->controls_active_until_ms = 0;
     now_playing->feedback = NOW_PLAYING_FEEDBACK_NONE;
     refresh(now_playing, now_ms);
@@ -516,7 +504,12 @@ static void update(void *context, uint32_t now_ms)
 {
     NowPlayingScreen *now_playing = context;
     refresh(now_playing, now_ms);
-    if ((now_playing->controls_active || now_playing->volume_mode) &&
+    if (now_playing->scrubbing && now_playing->scrub_commit_ms != 0 &&
+        (int32_t)(now_ms - now_playing->scrub_commit_ms) >= 0) {
+        now_playing->scrubbing = false;
+        now_playing->scrub_commit_ms = 0;
+    }
+    if ((now_playing->controls_active || now_playing->volume_mode) && !now_playing->rating_mode &&
         now_ms >= now_playing->controls_active_until_ms) {
         now_playing->controls_active = false;
         now_playing->volume_mode = false;
@@ -533,40 +526,19 @@ static bool current_cover(const NowPlayingScreen *now_playing, Image *image)
            cover_cache_full(covers, now_playing->album_index, image) == COVER_LOADED;
 }
 
-static int text_left(const NowPlayingScreen *now_playing)
-{
-    Image ignored;
-    int padding = now_playing->config.theme->metrics.padding;
-    return current_cover(now_playing, &ignored) ? padding + COVER_FULL_SIZE + COVER_GAP : padding;
-}
-
-static Rect column_area(const NowPlayingScreen *now_playing, int top, int height)
-{
-    const Theme *theme = now_playing->config.theme;
-    int left = text_left(now_playing);
-    return (Rect){left, top, theme->metrics.screen_width - left - theme->metrics.padding, height};
-}
-
 static void draw_cover(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
-    const Theme *theme = now_playing->config.theme;
-    bool is_portrait = theme_is_portrait(theme);
-    int size = is_portrait ? (theme->ipod ? 184 : PORTRAIT_COVER_SIZE) : COVER_FULL_SIZE;
-    int left = is_portrait ? (theme->metrics.screen_width - size) / 2
-                           : theme->metrics.padding;
-    int top = is_portrait ? PORTRAIT_COVER_TOP : COVER_TOP;
+    static const Color BLANK[4] = {COLOR_RGB(222, 225, 230), COLOR_RGB(222, 225, 230),
+                                   COLOR_RGB(206, 210, 216), COLOR_RGB(206, 210, 216)};
     Image cover;
     if (!current_cover(now_playing, &cover)) {
-        if (is_portrait) {
-            Rect box = {left, top, size, size};
-            canvas_fill_rect(canvas, box, theme->colors.header_background);
-            draw_outline(canvas, box, theme->colors.divider);
-        }
-        return;
+        cover = (Image){BLANK, 2, 2};
     }
-    image_draw_quad(
-        canvas, cover,
-        (Quad){left, size, top, size, top, size});
+    image_draw_tilted(canvas, cover,
+                      (Quad){IPOD_COVER_LEFT, IPOD_COVER_WIDTH, IPOD_COVER_TOP, IPOD_COVER_SIZE,
+                             IPOD_COVER_TOP + IPOD_COVER_DROP,
+                             IPOD_COVER_SIZE - IPOD_COVER_DROP - IPOD_COVER_RISE},
+                      now_playing->config.theme->colors.background, IPOD_REFLECTION);
 }
 
 static Rect line_area(const Theme *theme, int top, int height)
@@ -576,14 +548,12 @@ static Rect line_area(const Theme *theme, int top, int height)
 }
 
 static void draw_text_line(const NowPlayingScreen *now_playing, Canvas *canvas, Label label,
-                           TextStyle style, bool center)
+                           TextStyle style)
 {
     int width = text_width(style.font, label.text);
     if (width <= label.area.width) {
-        if (center) {
-            label.area.x += (label.area.width - width) / 2;
-            label.area.width = width;
-        }
+        label.area.x += (label.area.width - width) / 2;
+        label.area.width = width;
         label_draw(canvas, style, label);
         return;
     }
@@ -596,45 +566,12 @@ static void draw_text_line(const NowPlayingScreen *now_playing, Canvas *canvas, 
 static void draw_track_text(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
-    bool is_portrait = theme_is_portrait(theme);
     TextStyle title = {.font = theme->fonts.title, .color = theme->colors.text};
     TextStyle artist = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
-    TextStyle album = {.font = theme->fonts.body, .color = theme->colors.text_tertiary};
-    if (is_portrait && theme->ipod) {
-        draw_text_line(now_playing, canvas,
-                       (Label){line_area(theme, 214, TEXT_LINE_HEIGHT), now_playing->title},
-                       title, true);
-        draw_text_line(now_playing, canvas,
-                       (Label){line_area(theme, 236, TEXT_LINE_HEIGHT), now_playing->artist},
-                       artist, true);
-        return;
-    }
-    if (is_portrait) {
-        draw_text_line(
-            now_playing, canvas,
-            (Label){line_area(theme, PORTRAIT_TITLE_TOP, TEXT_LINE_HEIGHT), now_playing->title},
-            title, true);
-        draw_text_line(
-            now_playing, canvas,
-            (Label){line_area(theme, PORTRAIT_ARTIST_TOP, TEXT_LINE_HEIGHT), now_playing->artist},
-            artist, true);
-        draw_text_line(
-            now_playing, canvas,
-            (Label){line_area(theme, PORTRAIT_ALBUM_TOP, TEXT_LINE_HEIGHT), now_playing->album},
-            album, true);
-    } else {
-        draw_text_line(
-            now_playing, canvas,
-            (Label){column_area(now_playing, TITLE_TOP, TEXT_LINE_HEIGHT), now_playing->title},
-            title, false);
-        draw_text_line(
-            now_playing, canvas,
-            (Label){column_area(now_playing, ARTIST_TOP, TEXT_LINE_HEIGHT), now_playing->artist},
-            artist, false);
-        draw_text_line(
-            now_playing, canvas,
-            (Label){column_area(now_playing, ALBUM_TOP, TEXT_LINE_HEIGHT), now_playing->album},
-            album, false);
+    const char *lines[] = {now_playing->title, now_playing->artist, now_playing->album};
+    for (int line = 0; line < 3; line++) {
+        Rect area = line_area(theme, IPOD_TITLE_TOP + line * IPOD_LINE_STEP, TEXT_LINE_HEIGHT);
+        draw_text_line(now_playing, canvas, (Label){area, lines[line]}, line ? artist : title);
     }
 }
 
@@ -644,29 +581,79 @@ static uint32_t shown_position(const NowPlayingScreen *now_playing)
                                   : now_playing->status.position_ms;
 }
 
-static void draw_progress(const NowPlayingScreen *now_playing, Canvas *canvas)
+const BarBand IPOD_BAR_BANDS[2][6] = {
+    {{1, COLOR_RGB(237, 237, 237), COLOR_RGB(237, 237, 237)},
+     {7, COLOR_RGB(252, 252, 252), COLOR_RGB(232, 232, 232)},
+     {7, COLOR_RGB(229, 229, 229), COLOR_RGB(238, 238, 238)},
+     {1, COLOR_RGB(224, 224, 224), COLOR_RGB(224, 224, 224)},
+     {1, COLOR_RGB(209, 209, 209), COLOR_RGB(209, 209, 209)},
+     {IPOD_BAR_MIRROR, COLOR_RGB(248, 248, 248), COLOR_RGB(255, 255, 255)}},
+    {{1, COLOR_RGB(213, 227, 245), COLOR_RGB(213, 227, 245)},
+     {7, COLOR_RGB(144, 173, 225), COLOR_RGB(88, 162, 245)},
+     {7, COLOR_RGB(66, 156, 241), COLOR_RGB(80, 199, 252)},
+     {1, COLOR_RGB(83, 191, 229), COLOR_RGB(83, 191, 229)},
+     {1, COLOR_RGB(123, 199, 227), COLOR_RGB(123, 199, 227)},
+     {IPOD_BAR_MIRROR, COLOR_RGB(190, 236, 252), COLOR_RGB(255, 255, 255)}},
+};
+
+static void draw_ipod_bar(Canvas *canvas, Rect bar, int filled, bool scrubbing)
 {
-    const Theme *theme = now_playing->config.theme;
-    bool is_portrait = theme_is_portrait(theme);
-    int top = is_portrait ? PORTRAIT_PROGRESS_TOP : PROGRESS_TOP;
-    Rect bar = line_area(theme, top, theme->ipod ? 5 : PROGRESS_HEIGHT);
-    bool focused = is_portrait && now_playing->controls_active &&
-                   now_playing->now_ms < now_playing->controls_active_until_ms &&
-                   now_playing->selected_button == SEEK_CONTROL;
-    bool volume = !now_playing->scrubbing && !focused &&
-                  (now_playing->volume_mode || showing(now_playing, NOW_PLAYING_FEEDBACK_VOLUME));
-    int filled = volume ? now_playing_volume_width(now_playing->status.volume, bar.width)
-                        : now_playing_progress_width(shown_position(now_playing),
-                                                     now_playing->status.duration_ms, bar.width);
-    Color fill =
-        now_playing->scrubbing || volume ? theme->colors.selection_background : theme->colors.text;
-    if (theme->ipod) fill = theme->colors.selection_background;
-    if (focused || now_playing->scrubbing) {
-        draw_outline(canvas, (Rect){bar.x - 3, bar.y - 3, bar.width + 6, bar.height + 6},
-                     theme->colors.selection_background);
+    Color white = COLOR_RGB(255, 255, 255);
+    for (int part = 0; part < 2; part++) {
+        int y = bar.y;
+        for (int band = 0; band < 6; band++) {
+            const BarBand *b = &IPOD_BAR_BANDS[part][band];
+            canvas_fill_gradient(canvas, (Rect){bar.x, y, part ? filled : bar.width, b->rows},
+                                 b->from, b->to);
+            y += b->rows;
+        }
     }
-    canvas_fill_rect(canvas, bar, theme->colors.divider);
-    canvas_fill_rect(canvas, (Rect){bar.x, bar.y, filled, bar.height}, fill);
+    glyph_draw(canvas, &GLYPH_BAR_LEFT, (Point){bar.x, bar.y}, white, white, white);
+    glyph_draw(canvas, &GLYPH_BAR_RIGHT, (Point){bar.x + bar.width - 2, bar.y}, white, white, white);
+    if (scrubbing) {
+        glyph_draw(canvas, &GLYPH_SCRUBBER,
+                   (Point){bar.x + filled - 5, bar.y + (IPOD_BAR_HEIGHT - 11) / 2},
+                   COLOR_RGB(80, 88, 100), COLOR_RGB(52, 58, 68), COLOR_RGB(24, 28, 36));
+    }
+}
+
+void now_playing_draw_volume_row(Canvas *canvas, Rect row, uint8_t volume)
+{
+    Color top = COLOR_RGB(80, 88, 100);
+    Color middle = COLOR_RGB(52, 58, 68);
+    Color bottom = COLOR_RGB(24, 28, 36);
+    int icon_y = row.y + (IPOD_BAR_HEIGHT - GLYPH_VOLUME_LOW.height) / 2;
+    int right = row.x + row.width - GLYPH_VOLUME_HIGH.width;
+    glyph_draw(canvas, &GLYPH_VOLUME_LOW, (Point){row.x, icon_y}, top, middle, bottom);
+    glyph_draw(canvas, &GLYPH_VOLUME_HIGH, (Point){right, icon_y}, top, middle, bottom);
+    int left = row.x + GLYPH_VOLUME_LOW.width + VOLUME_GAP;
+    Rect bar = {left, row.y, right - VOLUME_GAP - left, IPOD_BAR_HEIGHT};
+    draw_ipod_bar(canvas, bar, now_playing_volume_width(volume, bar.width), false);
+}
+
+void now_playing_draw_volume_hud(Canvas *canvas, const Theme *theme, uint8_t volume)
+{
+    int width = theme->metrics.screen_width;
+    int top = theme->metrics.screen_height - VOLUME_HUD_HEIGHT;
+    canvas_fill_rect(canvas, (Rect){0, top, width, VOLUME_HUD_HEIGHT}, COLOR_RGB(255, 255, 255));
+    canvas_fill_rect(canvas, (Rect){0, top, width, OUTLINE}, theme->colors.divider);
+    int padding = theme->metrics.padding;
+    now_playing_draw_volume_row(canvas, (Rect){padding, top + 7, width - 2 * padding, IPOD_BAR_HEIGHT},
+                    volume);
+}
+
+static bool controls_showing(const NowPlayingScreen *now_playing)
+{
+    return now_playing->controls_active &&
+           now_playing->now_ms < now_playing->controls_active_until_ms;
+}
+
+static bool volume_showing(const NowPlayingScreen *now_playing)
+{
+    bool focused = controls_showing(now_playing) && now_playing->selected_button >= RATING_CONTROL &&
+                   !now_playing->rating_mode;
+    return !now_playing->scrubbing && !focused &&
+           (now_playing->volume_mode || showing(now_playing, NOW_PLAYING_FEEDBACK_VOLUME));
 }
 
 static void draw_right_aligned(Canvas *canvas, TextStyle style, Rect area, const char *text)
@@ -679,6 +666,11 @@ static void draw_right_aligned(Canvas *canvas, TextStyle style, Rect area, const
 static void draw_times(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
+    if (volume_showing(now_playing)) {
+        Rect row = line_area(theme, IPOD_BAR_TOP, IPOD_BAR_HEIGHT);
+        now_playing_draw_volume_row(canvas, row, now_playing->status.volume);
+        return;
+    }
     uint32_t position_ms = shown_position(now_playing);
     uint32_t duration_ms = now_playing->status.duration_ms;
     uint32_t remaining_ms = duration_ms > position_ms ? duration_ms - position_ms : 0;
@@ -686,135 +678,73 @@ static void draw_times(const NowPlayingScreen *now_playing, Canvas *canvas)
     char remaining[TIME_CAPACITY] = "-";
     format_duration(position_ms, elapsed, sizeof elapsed);
     format_duration(remaining_ms, remaining + 1, sizeof remaining - 1);
-    if (!now_playing->scrubbing &&
-        !(theme_is_portrait(theme) && now_playing->controls_active &&
-          now_playing->selected_button == SEEK_CONTROL) &&
-        (now_playing->volume_mode || showing(now_playing, NOW_PLAYING_FEEDBACK_VOLUME))) {
-        StringBuilder label = string_builder_make(elapsed, sizeof elapsed);
-        string_builder_append(&label, "Volume");
-        StringBuilder level = string_builder_make(remaining, sizeof remaining);
-        string_builder_append_unsigned(&level, now_playing->status.volume);
+    Rect area = line_area(theme, IPOD_TIMES_TOP, SMALL_LINE_HEIGHT);
+    TextStyle style = {.font = theme->fonts.small, .color = theme->colors.text};
+    if (duration_ms < IPOD_HOUR_MS) {
+        style.font = theme->fonts.title;
+        area.y -= 3;
     }
-    bool is_portrait = theme_is_portrait(theme);
-    int top = is_portrait ? PORTRAIT_TIMES_TOP : TIMES_TOP;
-    Rect area = line_area(theme, top, SMALL_LINE_HEIGHT);
-    TextStyle style = {.font = theme->fonts.small, .color = theme->colors.text_secondary};
+    int left = area.x + text_width(style.font, elapsed) + IPOD_BAR_GAP;
+    int right = area.x + area.width - text_width(style.font, remaining) - IPOD_BAR_GAP;
+    Rect bar = {left, IPOD_BAR_TOP, right - left, IPOD_BAR_HEIGHT};
+    draw_ipod_bar(canvas, bar, now_playing_progress_width(position_ms, duration_ms, bar.width),
+                  now_playing->scrubbing);
     label_draw(canvas, style, (Label){.area = area, .text = elapsed});
     draw_right_aligned(canvas, style, area, remaining);
 }
 
-static void modes_text(const PlayerStatus *status, char *buffer, size_t capacity)
+static void draw_stars(Canvas *canvas, int x, int y, int step, uint8_t stars, bool dots, Color color)
 {
-    StringBuilder builder = string_builder_make(buffer, capacity);
-    string_builder_append(&builder, SHUFFLE_TEXT[status->shuffle]);
-    if (status->shuffle != SHUFFLE_OFF && status->repeat != REPEAT_OFF) {
-        string_builder_append(&builder, SEPARATOR);
-    }
-    string_builder_append(&builder, REPEAT_TEXT[status->repeat]);
-}
-
-static void draw_outline(Canvas *canvas, Rect area, Color color)
-{
-    canvas_fill_rect(canvas, (Rect){area.x, area.y, area.width, OUTLINE}, color);
-    canvas_fill_rect(canvas, (Rect){area.x, area.y + area.height - OUTLINE, area.width, OUTLINE},
-                     color);
-    canvas_fill_rect(canvas, (Rect){area.x, area.y, OUTLINE, area.height}, color);
-    canvas_fill_rect(canvas, (Rect){area.x + area.width - OUTLINE, area.y, OUTLINE, area.height},
-                     color);
-}
-
-static void draw_format(const NowPlayingScreen *now_playing, Canvas *canvas)
-{
-    const Theme *theme = now_playing->config.theme;
-    if (theme->ipod) return;
-    HalAudioFormat format = now_playing->status.format;
-    const char *codec = now_playing_codec_name(format.codec);
-    if (codec[0] == '\0') {
-        return;
-    }
-    bool is_portrait = theme_is_portrait(theme);
-    TextStyle style = {.font = theme->fonts.small, .color = theme->colors.text_secondary};
-    Rect row = is_portrait ? line_area(theme, PORTRAIT_FORMAT_TOP, SMALL_LINE_HEIGHT)
-                           : column_area(now_playing, FORMAT_TOP, SMALL_LINE_HEIGHT);
-    int codec_width = text_width(style.font, codec) + 2 * CODEC_PADDING;
-    char stream[STATUS_CAPACITY];
-    now_playing_stream_text(format, stream, sizeof stream);
-
-    int start_x = row.x;
-    if (is_portrait) {
-        int stream_width = stream[0] != '\0' ? CODEC_GAP + text_width(style.font, stream) : 0;
-        int total_width = codec_width + stream_width;
-        if (total_width < row.width) {
-            start_x = row.x + (row.width - total_width) / 2;
+    for (int star = 0; star < (dots ? RATINGS_MAX : stars); star++, x += step) {
+        if (star < stars) {
+            glyph_draw(canvas, &GLYPH_STAR, (Point){x, y}, color, color, color);
+        } else {
+            canvas_fill_rect(canvas, (Rect){x + 3, y + 4, 3, 3}, color);
         }
-    }
-
-    Rect badge = {start_x, row.y, codec_width, row.height};
-    draw_outline(canvas, badge, theme->colors.text_secondary);
-    Rect codec_text = label_centered_area(style.font, badge, codec);
-    label_draw(canvas, style, (Label){.area = codec_text, .text = codec});
-    if (stream[0] != '\0') {
-        int stream_left = badge.x + badge.width + CODEC_GAP;
-        Rect stream_area = {stream_left, row.y, row.x + row.width - stream_left, row.height};
-        label_draw(canvas, style, (Label){.area = stream_area, .text = stream});
     }
 }
 
 static void draw_details(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
-    if (theme->ipod) {
-        bool seeking = now_playing->scrubbing ||
-            (now_playing->controls_active && now_playing->now_ms < now_playing->controls_active_until_ms &&
-             now_playing->selected_button == SEEK_CONTROL);
-        if (seeking) {
-            TextStyle hint = {.font = theme->fonts.small, .color = theme->colors.text_secondary};
-            const char *text = now_playing->scrubbing ? "Wheel: Seek | OK: Jump" : "OK: Seek track";
-            Rect area = label_centered_area(hint.font, line_area(theme, 262, 18), text);
-            label_draw(canvas, hint, (Label){area, text});
-        }
-        return;
+    const PlayerStatus *status = &now_playing->status;
+    bool active = controls_showing(now_playing);
+    bool seeking = (now_playing->scrubbing && now_playing->scrub_commit_ms == 0) ||
+                   (active && now_playing->selected_button == LYRICS_CONTROL);
+    TextStyle hint = {.font = theme->fonts.title, .color = theme->colors.text};
+    char count[STATUS_CAPACITY];
+    StringBuilder builder = string_builder_make(count, sizeof count);
+    if (seeking) {
+        hint = (TextStyle){.font = theme->fonts.small, .color = theme->colors.text_secondary};
+        string_builder_append(&builder, now_playing->scrubbing ? "Wheel: Seek | OK: Jump" : "OK: Show lyrics");
+    } else if (!active && !now_playing->volume_mode && status->place.total > 0) {
+        string_builder_append_unsigned(&builder, status->place.number);
+        string_builder_append(&builder, " of ");
+        string_builder_append_unsigned(&builder, status->place.total);
     }
-    bool is_portrait = theme_is_portrait(theme);
-    TextStyle style = {.font = theme->fonts.small, .color = theme->colors.text_tertiary};
-    char detail[STATUS_CAPACITY];
-    now_playing_detail_text(&now_playing->status, detail, sizeof detail);
-    if (is_portrait && now_playing->controls_active && !now_playing->scrubbing &&
-        now_playing->now_ms < now_playing->controls_active_until_ms &&
-        now_playing->selected_button == MODE_CONTROL) {
-        StringBuilder b = string_builder_make(detail, sizeof detail);
-        string_builder_append(&b, now_playing->status.repeat != REPEAT_OFF
-            ? REPEAT_TEXT[now_playing->status.repeat]
-            : now_playing->status.shuffle != SHUFFLE_OFF
-                ? SHUFFLE_TEXT[now_playing->status.shuffle] : "Normal");
+    Color grey = COLOR_RGB(40, 42, 46);
+    if (now_playing->rating_mode || (active && now_playing->selected_button == RATING_CONTROL)) {
+        int left = (theme->metrics.screen_width - STAR_STEP * (RATINGS_MAX - 1) - STAR_SIZE) / 2;
+        draw_stars(canvas, left, IPOD_COUNT_TOP + 5, STAR_STEP, now_playing->rating, true,
+                   now_playing->rating_mode ? theme->colors.selection_background : grey);
+        builder = string_builder_make(count, sizeof count);
+        string_builder_append(&builder, now_playing->rating_mode ? "Wheel: Rate | OK: Save" : "OK: Rate song");
+        hint = (TextStyle){.font = theme->fonts.small, .color = theme->colors.text_secondary};
+        label_draw(canvas, hint, (Label){label_centered_area(hint.font, line_area(theme, 258, 16), count), count});
+    } else {
+        Rect area = label_centered_area(hint.font, line_area(theme, IPOD_COUNT_TOP, 20), count);
+        label_draw(canvas, hint, (Label){area, count});
+        draw_stars(canvas, IPOD_MODE_MARGIN, IPOD_COVER_TOP, STAR_SIZE, now_playing->rating, false, grey);
     }
-    if (detail[0] != '\0') {
-        Rect area = is_portrait ? line_area(theme, PORTRAIT_DETAIL_TOP, SMALL_LINE_HEIGHT)
-                                : column_area(now_playing, DETAIL_TOP, SMALL_LINE_HEIGHT);
-        if (is_portrait) {
-            area = label_centered_area(style.font, area, detail);
-        }
-        label_draw(canvas, style, (Label){area, detail});
+    Point at = {theme->metrics.screen_width - IPOD_MODE_MARGIN - IPOD_MODE_WIDTH, IPOD_COVER_TOP};
+    if (status->repeat != REPEAT_OFF) {
+        glyph_draw(canvas,
+                   status->repeat == REPEAT_ONE ? &GLYPH_MODE_REPEAT_ONE : &GLYPH_MODE_REPEAT, at,
+                   grey, grey, grey);
+        at.x -= IPOD_MODE_WIDTH + IPOD_MODE_GAP;
     }
-    char modes[STATUS_CAPACITY];
-    modes_text(&now_playing->status, modes, sizeof modes);
-    if (now_playing->scrubbing) {
-        StringBuilder seeking = string_builder_make(modes, sizeof modes);
-        string_builder_append(&seeking, "Wheel: Seek | OK: Jump");
-    }
-    if (!now_playing->scrubbing && is_portrait && now_playing->controls_active &&
-        now_playing->now_ms < now_playing->controls_active_until_ms &&
-        now_playing->selected_button == SEEK_CONTROL) {
-        StringBuilder hint = string_builder_make(modes, sizeof modes);
-        string_builder_append(&hint, "OK: Seek track");
-    }
-    if (modes[0] != '\0') {
-        Rect modes_area = is_portrait ? line_area(theme, PORTRAIT_MODES_TOP, SMALL_LINE_HEIGHT)
-                                      : column_area(now_playing, MODES_TOP, SMALL_LINE_HEIGHT);
-        if (is_portrait) {
-            modes_area = label_centered_area(style.font, modes_area, modes);
-        }
-        label_draw(canvas, style, (Label){modes_area, modes});
+    if (status->shuffle != SHUFFLE_OFF) {
+        glyph_draw(canvas, &GLYPH_MODE_SHUFFLE, at, grey, grey, grey);
     }
 }
 
@@ -840,20 +770,13 @@ static void draw_badge_icon(Canvas *canvas, NowPlayingFeedback feedback, Rect ar
 
 static void draw_badge(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
-    Image cover;
     NowPlayingFeedback feedback = now_playing->feedback;
     if (feedback == NOW_PLAYING_FEEDBACK_VOLUME || !showing(now_playing, feedback)) {
         return;
     }
     const Theme *theme = now_playing->config.theme;
-    bool is_portrait = theme_is_portrait(theme);
-    if (!is_portrait && !current_cover(now_playing, &cover)) {
-        return;
-    }
-    int cover_size = is_portrait ? (theme->ipod ? 184 : PORTRAIT_COVER_SIZE) : COVER_FULL_SIZE;
-    int center_x = is_portrait ? theme->metrics.screen_width / 2
-                               : theme->metrics.padding + cover_size / 2;
-    int center_y = (is_portrait ? PORTRAIT_COVER_TOP : COVER_TOP) + cover_size / 2;
+    int center_x = theme->metrics.screen_width / 2;
+    int center_y = IPOD_COVER_TOP + IPOD_COVER_SIZE / 2;
     Rect badge = {center_x - BADGE_SIZE / 2, center_y - BADGE_SIZE / 2, BADGE_SIZE, BADGE_SIZE};
     Rect icon = {center_x - BADGE_ICON_SIZE / 2, center_y - BADGE_ICON_SIZE / 2, BADGE_ICON_SIZE,
                  BADGE_ICON_SIZE};
@@ -889,32 +812,15 @@ static void draw_rounded_pill(Canvas *canvas, Rect r, Color fill, Color border, 
     }
 }
 
-static void draw_mode_icon(Canvas *canvas, int x, int y, int mode, Color color)
-{
-    static const uint16_t PIXELS[5][12] = {
-    {0x0000u, 0x0000u, 0x0200u, 0x0400u, 0x0800u, 0x1FFFu, 0x0800u, 0x0400u, 0x0200u, 0x0000u, 0x0000u, 0x0000u},
-    {0x0400u, 0x0800u, 0x1E0Fu, 0x0910u, 0x04A0u, 0x0240u, 0x0240u, 0x04A0u, 0x0910u, 0x1E0Fu, 0x0800u, 0x0400u},
-    {0x0400u, 0x0800u, 0x1FFCu, 0x0802u, 0x0401u, 0x1201u, 0x1009u, 0x1004u, 0x0802u, 0x07FFu, 0x0002u, 0x0004u},
-    {0x0400u, 0x0800u, 0x1FFCu, 0x0802u, 0x0441u, 0x1261u, 0x1049u, 0x1044u, 0x08E2u, 0x07FFu, 0x0002u, 0x0004u},
-    {0x0430u, 0x0838u, 0x08BFu, 0x093Fu, 0x093Fu, 0x093Fu, 0x093Fu, 0x08BFu, 0x0838u, 0x0430u, 0x0000u, 0x0000u}
-    };
-    for (int row = 0; row < 12; row++) {
-        for (int col = 0; col < 14; col++) {
-            if ((PIXELS[mode][row] & (1u << col)) != 0)
-                canvas_fill_rect(canvas, (Rect){x + col, y + row, 1, 1}, color);
-        }
-    }
-}
+static const GlyphMask *const CONTROL_GLYPHS[] = {&GLYPH_PREVIOUS, &GLYPH_PLAY, &GLYPH_NEXT,
+                                                  &GLYPH_REPEAT};
 
 static void draw_controls(const NowPlayingScreen *now_playing, Canvas *canvas)
 {
     const Theme *theme = now_playing->config.theme;
-    if (!theme_is_portrait(theme)) {
-        return;
-    }
-    bool active = now_playing->controls_active && (now_playing->now_ms < now_playing->controls_active_until_ms);
-    if (now_playing->scrubbing || (active && now_playing->selected_button == SEEK_CONTROL) ||
-        (!active && !now_playing->volume_mode)) {
+    bool active = controls_showing(now_playing);
+    if (now_playing->scrubbing || now_playing->rating_mode ||
+        (active && now_playing->selected_button >= RATING_CONTROL) || (!active && !now_playing->volume_mode)) {
         return;
     }
 
@@ -923,99 +829,65 @@ static void draw_controls(const NowPlayingScreen *now_playing, Canvas *canvas)
         BTN_HEIGHT = 22,
         BTN_SMALL_W = 34,
         BTN_GAP = 10,
-        BTN_START_X = 15,
-        BTN_COUNT = 5
+        BTN_COUNT = 4,
+        BTN_START_X = (240 - BTN_COUNT * BTN_SMALL_W - (BTN_COUNT - 1) * BTN_GAP) / 2
     };
 
-    canvas_fill_rect(canvas, (Rect){0, BTN_TOP, theme->metrics.screen_width, BTN_HEIGHT},
+    int top = BTN_TOP - 6;
+    canvas_fill_rect(canvas, (Rect){0, top - 6, theme->metrics.screen_width, BTN_HEIGHT + 8},
                      theme->colors.background);
     int x = BTN_START_X;
     for (int i = 0; i < BTN_COUNT; i++) {
         int w = BTN_SMALL_W;
         int control = i;
-        Rect btn = {x, BTN_TOP, w, BTN_HEIGHT};
+        Rect btn = {x, top, w, BTN_HEIGHT};
         x += w + BTN_GAP;
 
         bool is_sel = (now_playing->selected_button == control);
-        Color fill = is_sel ? theme->colors.selection_background : COLOR_RGB(24, 25, 31);
-        Color border = is_sel ? theme->colors.selection_top : COLOR_RGB(42, 44, 52);
-        Color shine = is_sel ? theme->colors.selection_shine : COLOR_RGB(58, 62, 74);
-        Color icon_color = is_sel ? COLOR_RGB(255, 255, 255) : COLOR_RGB(175, 180, 192);
-
-        draw_rounded_pill(canvas, btn, fill, border, shine);
-
-        switch (control) {
-        case MODE_CONTROL: {
-            int mode = now_playing->status.repeat == REPEAT_ONE ? 3
-                       : now_playing->status.repeat == REPEAT_ALL ? 2
-                       : now_playing->status.shuffle != SHUFFLE_OFF ? 1 : 0;
-            Color color = !is_sel && mode != 0 ? theme->colors.selection_background : icon_color;
-            draw_mode_icon(canvas, btn.x + (btn.width - 14) / 2, btn.y + 5, mode, color);
-            break;
+        Color icon_color = is_sel ? COLOR_RGB(255, 255, 255) : COLOR_RGB(68, 76, 86);
+        if (is_sel) {
+            draw_rounded_pill(canvas, btn, theme->colors.selection_background,
+                              theme->colors.selection_top, theme->colors.selection_shine);
         }
-        case 0: {
-            Rect icon_area = {btn.x + (btn.width - 12) / 2, btn.y + (btn.height - 10) / 2, 12, 10};
-            icon_draw_previous(canvas, icon_area, icon_color);
-            break;
+        const PlayerStatus *status = &now_playing->status;
+        const GlyphMask *glyph = CONTROL_GLYPHS[control];
+        if (control == 1 && status->state == PLAYER_PLAYING) {
+            glyph = &GLYPH_PAUSE;
         }
-        case 1: {
-            if (now_playing->status.state == PLAYER_PLAYING) {
-                Rect icon_area = {btn.x + (btn.width - 10) / 2, btn.y + (btn.height - 10) / 2, 10, 10};
-                icon_draw_pause(canvas, icon_area, icon_color);
-            } else {
-                Rect icon_area = {btn.x + (btn.width - 10) / 2, btn.y + (btn.height - 10) / 2, 10, 10};
-                icon_draw_play(canvas, icon_area, icon_color);
+        if (control == MODE_CONTROL) {
+            glyph = status->repeat == REPEAT_ONE   ? &GLYPH_REPEAT_ONE
+                    : status->repeat == REPEAT_ALL ? &GLYPH_REPEAT
+                    : status->shuffle != SHUFFLE_OFF ? &GLYPH_SHUFFLE
+                                                     : &GLYPH_REPEAT;
+            if (!is_sel) {
+                icon_color = status->repeat != REPEAT_OFF || status->shuffle != SHUFFLE_OFF
+                                 ? theme->colors.selection_background
+                                 : COLOR_RGB(184, 190, 200);
             }
-            break;
         }
-        case 2: {
-            Rect icon_area = {btn.x + (btn.width - 12) / 2, btn.y + (btn.height - 10) / 2, 12, 10};
-            icon_draw_next(canvas, icon_area, icon_color);
-            break;
-        }
-        case 3: {
-            draw_mode_icon(canvas, btn.x + (btn.width - 13) / 2,
-                           btn.y + (btn.height - 10) / 2, 4, icon_color);
-            break;
-        }
-        }
+        glyph_draw(canvas, glyph, (Point){btn.x + 10, btn.y + 5}, icon_color, icon_color,
+                   icon_color);
     }
 }
 
 static void draw(void *context, Canvas *canvas)
 {
-    const NowPlayingScreen *now_playing = context;
-    const Theme *theme = now_playing->config.theme;
-    /* Keep the classic dark playback face local to this screen. Menus and
-       the shared status bar retain the silver theme, and input is unchanged. */
-    Theme playback_theme;
-    NowPlayingScreen playback;
-    if (theme->ipod) {
-        playback_theme = *theme;
-        playback_theme.colors.background = COLOR_RGB(16, 20, 27);
-        playback_theme.colors.text = COLOR_RGB(255, 255, 255);
-        playback_theme.colors.text_secondary = COLOR_RGB(193, 202, 214);
-        playback_theme.colors.text_tertiary = COLOR_RGB(153, 166, 183);
-        playback_theme.colors.divider = COLOR_RGB(75, 87, 104);
-        playback = *now_playing;
-        playback.config.theme = &playback_theme;
-        now_playing = &playback;
-        theme = &playback_theme;
-    }
-    canvas_fill_rect(canvas, theme_content_area(theme), theme->colors.background);
-    header_draw(canvas, theme, now_playing->screen.title);
-    if (!now_playing->status.has_track) {
-        draw_nothing_playing(theme, canvas);
+    NowPlayingScreen playback = *(const NowPlayingScreen *)context;
+    Theme theme = *playback.config.theme;
+    theme.colors.background = COLOR_RGB(255, 255, 255);
+    playback.config.theme = &theme;
+    canvas_fill_rect(canvas, theme_content_area(&theme), theme.colors.background);
+    header_draw(canvas, &theme, playback.screen.title);
+    if (!playback.status.has_track) {
+        draw_nothing_playing(&theme, canvas);
         return;
     }
-    draw_cover(now_playing, canvas);
-    draw_badge(now_playing, canvas);
-    draw_track_text(now_playing, canvas);
-    draw_progress(now_playing, canvas);
-    draw_format(now_playing, canvas);
-    draw_details(now_playing, canvas);
-    draw_controls(now_playing, canvas);
-    draw_times(now_playing, canvas);
+    draw_cover(&playback, canvas);
+    draw_badge(&playback, canvas);
+    draw_track_text(&playback, canvas);
+    draw_details(&playback, canvas);
+    draw_controls(&playback, canvas);
+    draw_times(&playback, canvas);
 }
 
 Screen *now_playing_screen_init(NowPlayingScreen *now_playing, NowPlayingConfig config)
@@ -1024,21 +896,37 @@ Screen *now_playing_screen_init(NowPlayingScreen *now_playing, NowPlayingConfig 
     now_playing->has_text = false;
     now_playing->scrubbing = false;
     now_playing->scrub_position_ms = 0;
+    now_playing->scrub_commit_ms = 0;
     now_playing->feedback = NOW_PLAYING_FEEDBACK_NONE;
     now_playing->feedback_started_ms = 0;
     now_playing->selected_button = 1;
     now_playing->controls_active = false;
     now_playing->volume_mode = false;
+    now_playing->rating_mode = false;
+    now_playing->rating = 0;
     now_playing->controls_active_until_ms = 0;
     now_playing->status = (PlayerStatus){.state = PLAYER_IDLE};
     now_playing->screen = (Screen){
         .title = "Now Playing",
         .context = now_playing,
         .hold_volume_keys = true,
+        .calm = true,
         .enter = enter,
         .handle_key = handle_key,
         .update = update,
         .draw = draw,
     };
     return &now_playing->screen;
+}
+
+uint32_t now_playing_frame_key(const NowPlayingScreen *now_playing)
+{
+    const CoverCache *covers = now_playing->config.covers;
+    uint32_t key = now_playing->scrubbing * 2u + now_playing->controls_active;
+    key = key * 31u + now_playing->volume_mode * 2u + now_playing->rating_mode;
+    key = key * 31u + now_playing->rating * 16u + now_playing->selected_button;
+    key = key * 31u + now_playing->scrub_position_ms / 1000u + now_playing->text_track;
+    key = key * 31u + now_playing_feedback_visible(now_playing->feedback, now_playing->feedback_started_ms,
+                                                    now_playing->now_ms);
+    return key * 31u + (covers != NULL ? (uint32_t)covers->full_state * 65536u + covers->full_album : 0u);
 }

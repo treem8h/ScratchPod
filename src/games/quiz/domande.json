@@ -1,0 +1,7202 @@
+[
+ {
+  "id": "c1-001",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi vinse Sanremo 1958 con \"Nel blu dipinto di blu\"?",
+  "a": [
+   "Domenico Modugno",
+   "Claudio Villa",
+   "Adriano Celentano",
+   "Gino Paoli"
+  ]
+ },
+ {
+  "id": "c1-002",
+  "cat": 1,
+  "diff": "facile",
+  "q": "In quale città si svolge il Festival della canzone italiana?",
+  "a": [
+   "Sanremo",
+   "Genova",
+   "Venezia",
+   "Milano"
+  ]
+ },
+ {
+  "id": "c1-003",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Quale band vinse Sanremo 2021 e poi l'Eurovision?",
+  "a": [
+   "Måneskin",
+   "Negramaro",
+   "Pinguini Tattici Nucleari",
+   "Modà"
+  ]
+ },
+ {
+  "id": "c1-004",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Albachiara\"?",
+  "a": [
+   "Vasco Rossi",
+   "Luciano Ligabue",
+   "Zucchero",
+   "Gianna Nannini"
+  ]
+ },
+ {
+  "id": "c1-005",
+  "cat": 1,
+  "diff": "facile",
+  "q": "\"La donna cannone\" è un brano di:",
+  "a": [
+   "Francesco De Gregori",
+   "Lucio Dalla",
+   "Antonello Venditti",
+   "Fabrizio De André"
+  ]
+ },
+ {
+  "id": "c1-006",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi portò al successo \"Azzurro\" nel 1968?",
+  "a": [
+   "Adriano Celentano",
+   "Gianni Morandi",
+   "Little Tony",
+   "Bobby Solo"
+  ]
+ },
+ {
+  "id": "c1-007",
+  "cat": 1,
+  "diff": "facile",
+  "q": "In quale città nacque Fabrizio De André?",
+  "a": [
+   "Genova",
+   "Torino",
+   "Napoli",
+   "Bologna"
+  ]
+ },
+ {
+  "id": "c1-008",
+  "cat": 1,
+  "diff": "facile",
+  "q": "\"Caruso\" è una canzone di:",
+  "a": [
+   "Lucio Dalla",
+   "Lucio Battisti",
+   "Pino Daniele",
+   "Ron"
+  ]
+ },
+ {
+  "id": "c1-009",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Quale cantante è soprannominato \"il Molleggiato\"?",
+  "a": [
+   "Adriano Celentano",
+   "Gianni Morandi",
+   "Rocky Roberts",
+   "Renato Zero"
+  ]
+ },
+ {
+  "id": "c1-010",
+  "cat": 1,
+  "diff": "facile",
+  "q": "\"Il cielo in una stanza\" (1960) fu un successo di:",
+  "a": [
+   "Mina",
+   "Ornella Vanoni",
+   "Milva",
+   "Patty Pravo"
+  ]
+ },
+ {
+  "id": "c1-011",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Sarà perché ti amo\"?",
+  "a": [
+   "Ricchi e Poveri",
+   "Pooh",
+   "Matia Bazar",
+   "Homo Sapiens"
+  ]
+ },
+ {
+  "id": "c1-012",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi ha cantato \"Gloria\" nel 1979?",
+  "a": [
+   "Umberto Tozzi",
+   "Raf",
+   "Riccardo Fogli",
+   "Toto Cutugno"
+  ]
+ },
+ {
+  "id": "c1-013",
+  "cat": 1,
+  "diff": "facile",
+  "q": "\"L'italiano\" (\"Lasciatemi cantare\") è di:",
+  "a": [
+   "Toto Cutugno",
+   "Al Bano",
+   "Pupo",
+   "Umberto Tozzi"
+  ]
+ },
+ {
+  "id": "c1-014",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Con chi cantava Al Bano in \"Felicità\"?",
+  "a": [
+   "Romina Power",
+   "Raffaella Carrà",
+   "Loretta Goggi",
+   "Iva Zanicchi"
+  ]
+ },
+ {
+  "id": "c1-015",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Quale cantautore napoletano ha scritto \"Napule è\"?",
+  "a": [
+   "Pino Daniele",
+   "Massimo Ranieri",
+   "Renato Carosone",
+   "Edoardo Bennato"
+  ]
+ },
+ {
+  "id": "c1-016",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi incise \"Tu vuo' fa' l'americano\" nel 1956?",
+  "a": [
+   "Renato Carosone",
+   "Domenico Modugno",
+   "Peppino di Capri",
+   "Fred Buscaglione"
+  ]
+ },
+ {
+  "id": "c1-017",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Con quale brano Pausini vinse la sezione Novità di Sanremo 1993?",
+  "a": [
+   "La solitudine",
+   "Strani amori",
+   "Incancellabile",
+   "Non c'è"
+  ]
+ },
+ {
+  "id": "c1-018",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Il mio canto libero\"?",
+  "a": [
+   "Lucio Battisti",
+   "Mina",
+   "Lucio Dalla",
+   "Claudio Baglioni"
+  ]
+ },
+ {
+  "id": "c1-019",
+  "cat": 1,
+  "diff": "facile",
+  "q": "\"Questo piccolo grande amore\" è un brano di:",
+  "a": [
+   "Claudio Baglioni",
+   "Antonello Venditti",
+   "Riccardo Cocciante",
+   "Gianni Togni"
+  ]
+ },
+ {
+  "id": "c1-020",
+  "cat": 1,
+  "diff": "facile",
+  "q": "\"Notte prima degli esami\" è una canzone di:",
+  "a": [
+   "Antonello Venditti",
+   "Claudio Baglioni",
+   "Luca Carboni",
+   "Eros Ramazzotti"
+  ]
+ },
+ {
+  "id": "c1-021",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Che legame di parentela c'era tra Mia Martini e Loredana Bertè?",
+  "a": [
+   "Sorelle",
+   "Cugine",
+   "Madre e figlia",
+   "Zia e nipote"
+  ]
+ },
+ {
+  "id": "c1-022",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Qual è il vero nome di Jovanotti?",
+  "a": [
+   "Lorenzo Cherubini",
+   "Lorenzo Fragola",
+   "Luca Carboni",
+   "Lorenzo Baglioni"
+  ]
+ },
+ {
+  "id": "c1-023",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Centro di gravità permanente\"?",
+  "a": [
+   "Franco Battiato",
+   "Lucio Dalla",
+   "Ivan Graziani",
+   "Alice"
+  ]
+ },
+ {
+  "id": "c1-024",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi vinse Sanremo 2019 con \"Soldi\"?",
+  "a": [
+   "Mahmood",
+   "Ultimo",
+   "Il Volo",
+   "Loredana Bertè"
+  ]
+ },
+ {
+  "id": "c1-025",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Con quale brano Mahmood e Blanco vinsero Sanremo 2022?",
+  "a": [
+   "Brividi",
+   "Soldi",
+   "Zitti e buoni",
+   "Fai rumore"
+  ]
+ },
+ {
+  "id": "c1-026",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi vinse Sanremo 2017 con \"Occidentali's Karma\"?",
+  "a": [
+   "Francesco Gabbani",
+   "Ermal Meta",
+   "Fiorella Mannoia",
+   "Michele Bravi"
+  ]
+ },
+ {
+  "id": "c1-027",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Quanti cantanti formano il gruppo Il Volo?",
+  "a": [
+   "3",
+   "2",
+   "4",
+   "5"
+  ]
+ },
+ {
+  "id": "c1-028",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Fuori dal tunnel\"?",
+  "a": [
+   "Caparezza",
+   "Articolo 31",
+   "Frankie hi-nrg mc",
+   "Neffa"
+  ]
+ },
+ {
+  "id": "c1-029",
+  "cat": 1,
+  "diff": "facile",
+  "q": "J-Ax e DJ Jad hanno formato il duo:",
+  "a": [
+   "Articolo 31",
+   "Sottotono",
+   "Gemelli DiVersi",
+   "Otierre"
+  ]
+ },
+ {
+  "id": "c1-030",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Quale cantante interpretava \"Tanti auguri\" (1978)?",
+  "a": [
+   "Raffaella Carrà",
+   "Loretta Goggi",
+   "Heather Parisi",
+   "Lorella Cuccarini"
+  ]
+ },
+ {
+  "id": "c1-031",
+  "cat": 1,
+  "diff": "facile",
+  "q": "In quale teatro si tiene Sanremo dal 1977?",
+  "a": [
+   "Teatro Ariston",
+   "Teatro Carlo Felice",
+   "Teatro Regio",
+   "Teatro Verdi"
+  ]
+ },
+ {
+  "id": "c1-032",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Il duo 883 era formato da Max Pezzali e:",
+  "a": [
+   "Mauro Repetto",
+   "Mauro Pagani",
+   "Max Gazzè",
+   "Marco Masini"
+  ]
+ },
+ {
+  "id": "c1-033",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Laura non c'è\"?",
+  "a": [
+   "Nek",
+   "Raf",
+   "Gianluca Grignani",
+   "Paolo Meneguzzi"
+  ]
+ },
+ {
+  "id": "c1-034",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi incise \"L'amour toujours\" (1999)?",
+  "a": [
+   "Gigi D'Agostino",
+   "Gabry Ponte",
+   "Benny Benassi",
+   "Alex Gaudino"
+  ]
+ },
+ {
+  "id": "c1-035",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Quale gruppo italiano incise \"Blue (Da Ba Dee)\"?",
+  "a": [
+   "Eiffel 65",
+   "Datura",
+   "Black Box",
+   "Planet Funk"
+  ]
+ },
+ {
+  "id": "c1-036",
+  "cat": 1,
+  "diff": "facile",
+  "q": "In quale città nacque Lucio Dalla?",
+  "a": [
+   "Bologna",
+   "Modena",
+   "Ferrara",
+   "Rimini"
+  ]
+ },
+ {
+  "id": "c1-037",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Di quale città sono originari i Måneskin?",
+  "a": [
+   "Roma",
+   "Milano",
+   "Torino",
+   "Napoli"
+  ]
+ },
+ {
+  "id": "c1-038",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Ragazzo fortunato\"?",
+  "a": [
+   "Jovanotti",
+   "Ligabue",
+   "Eros Ramazzotti",
+   "Max Pezzali"
+  ]
+ },
+ {
+  "id": "c1-039",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Io vagabondo\"?",
+  "a": [
+   "Nomadi",
+   "Pooh",
+   "Dik Dik",
+   "Camaleonti"
+  ]
+ },
+ {
+  "id": "c1-040",
+  "cat": 1,
+  "diff": "facile",
+  "q": "Chi canta \"Vamos a la playa\" (1983)?",
+  "a": [
+   "Righeira",
+   "Gazebo",
+   "Ryan Paris",
+   "Den Harrow"
+  ]
+ },
+ {
+  "id": "c1-041",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi ha scritto i testi di molti successi di Lucio Battisti?",
+  "a": [
+   "Mogol",
+   "Franco Califano",
+   "Sergio Bardotti",
+   "Vito Pallavicini"
+  ]
+ },
+ {
+  "id": "c1-042",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale cantautore è nato a Correggio?",
+  "a": [
+   "Luciano Ligabue",
+   "Vasco Rossi",
+   "Francesco Guccini",
+   "Zucchero"
+  ]
+ },
+ {
+  "id": "c1-043",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi è il cantante dei Negramaro?",
+  "a": [
+   "Giuliano Sangiorgi",
+   "Francesco Renga",
+   "Federico Zampaglione",
+   "Piero Pelù"
+  ]
+ },
+ {
+  "id": "c1-044",
+  "cat": 1,
+  "diff": "media",
+  "q": "Piero Pelù è stato il frontman di quale band?",
+  "a": [
+   "Litfiba",
+   "Timoria",
+   "Afterhours",
+   "Subsonica"
+  ]
+ },
+ {
+  "id": "c1-045",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi vinse Sanremo 1964 con \"Non ho l'età\"?",
+  "a": [
+   "Gigliola Cinquetti",
+   "Rita Pavone",
+   "Caterina Caselli",
+   "Orietta Berti"
+  ]
+ },
+ {
+  "id": "c1-046",
+  "cat": 1,
+  "diff": "media",
+  "q": "Con quale brano Eros Ramazzotti vinse Sanremo 1986?",
+  "a": [
+   "Adesso tu",
+   "Terra promessa",
+   "Più bella cosa",
+   "Cose della vita"
+  ]
+ },
+ {
+  "id": "c1-047",
+  "cat": 1,
+  "diff": "media",
+  "q": "Qual è il nome di battesimo di Zucchero?",
+  "a": [
+   "Adelmo",
+   "Adriano",
+   "Alberto",
+   "Amedeo"
+  ]
+ },
+ {
+  "id": "c1-048",
+  "cat": 1,
+  "diff": "media",
+  "q": "\"La bambola\" (1968) fu un grande successo di:",
+  "a": [
+   "Patty Pravo",
+   "Mina",
+   "Milva",
+   "Iva Zanicchi"
+  ]
+ },
+ {
+  "id": "c1-049",
+  "cat": 1,
+  "diff": "media",
+  "q": "Con quale band esordì Cesare Cremonini?",
+  "a": [
+   "Lùnapop",
+   "Gemelli DiVersi",
+   "Finley",
+   "Zero Assoluto"
+  ]
+ },
+ {
+  "id": "c1-050",
+  "cat": 1,
+  "diff": "media",
+  "q": "Da quale provincia vengono i Pinguini Tattici Nucleari?",
+  "a": [
+   "Bergamo",
+   "Brescia",
+   "Como",
+   "Verona"
+  ]
+ },
+ {
+  "id": "c1-051",
+  "cat": 1,
+  "diff": "media",
+  "q": "Con quale brano Elisa vinse Sanremo 2001?",
+  "a": [
+   "Luce (tramonti a nord est)",
+   "Gli ostacoli del cuore",
+   "Dancing",
+   "Anche fragile"
+  ]
+ },
+ {
+  "id": "c1-052",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città pugliese è nato Caparezza?",
+  "a": [
+   "Molfetta",
+   "Bari",
+   "Lecce",
+   "Taranto"
+  ]
+ },
+ {
+  "id": "c1-053",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi ha inciso \"Quelli che benpensano\" (1997)?",
+  "a": [
+   "Frankie hi-nrg mc",
+   "Neffa",
+   "Kaos",
+   "Esa"
+  ]
+ },
+ {
+  "id": "c1-054",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città è nato Sfera Ebbasta?",
+  "a": [
+   "Sesto San Giovanni",
+   "Rozzano",
+   "Monza",
+   "Bergamo"
+  ]
+ },
+ {
+  "id": "c1-055",
+  "cat": 1,
+  "diff": "media",
+  "q": "Diodato vinse Sanremo 2020 con:",
+  "a": [
+   "Fai rumore",
+   "Brividi",
+   "Soldi",
+   "Musica leggerissima"
+  ]
+ },
+ {
+  "id": "c1-056",
+  "cat": 1,
+  "diff": "media",
+  "q": "Con quale brano Marco Mengoni vinse Sanremo 2013?",
+  "a": [
+   "L'essenziale",
+   "Due vite",
+   "Guerriero",
+   "Esseri umani"
+  ]
+ },
+ {
+  "id": "c1-057",
+  "cat": 1,
+  "diff": "media",
+  "q": "Con quale brano Vasco Rossi partecipò a Sanremo 1983?",
+  "a": [
+   "Vita spericolata",
+   "Albachiara",
+   "Sally",
+   "Bollicine"
+  ]
+ },
+ {
+  "id": "c1-058",
+  "cat": 1,
+  "diff": "media",
+  "q": "In che lingua è cantato l'album \"Crêuza de mä\" di De André?",
+  "a": [
+   "Genovese",
+   "Napoletano",
+   "Sardo",
+   "Siciliano"
+  ]
+ },
+ {
+  "id": "c1-059",
+  "cat": 1,
+  "diff": "media",
+  "q": "Come si chiama il gruppo di cantautori di Paoli, Tenco e Lauzi?",
+  "a": [
+   "Scuola genovese",
+   "Scuola romana",
+   "Clan Celentano",
+   "Scuola milanese"
+  ]
+ },
+ {
+  "id": "c1-060",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale di questi cantautori è nato a Genova?",
+  "a": [
+   "Ivano Fossati",
+   "Lucio Dalla",
+   "Franco Battiato",
+   "Paolo Conte"
+  ]
+ },
+ {
+  "id": "c1-061",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città è nato Paolo Conte?",
+  "a": [
+   "Asti",
+   "Alba",
+   "Cuneo",
+   "Novara"
+  ]
+ },
+ {
+  "id": "c1-062",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi ha scritto \"La locomotiva\"?",
+  "a": [
+   "Francesco Guccini",
+   "Claudio Lolli",
+   "Pierangelo Bertoli",
+   "Roberto Vecchioni"
+  ]
+ },
+ {
+  "id": "c1-063",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi vinse Sanremo 2011 con \"Chiamami ancora amore\"?",
+  "a": [
+   "Roberto Vecchioni",
+   "Al Bano",
+   "Modà ed Emma",
+   "Patty Pravo"
+  ]
+ },
+ {
+  "id": "c1-064",
+  "cat": 1,
+  "diff": "media",
+  "q": "Con quale soprannome è nota Mina?",
+  "a": [
+   "La Tigre di Cremona",
+   "La Pantera di Goro",
+   "L'Aquila di Ligonchio",
+   "La Ragazza del Piper"
+  ]
+ },
+ {
+  "id": "c1-065",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città è nata Gianna Nannini?",
+  "a": [
+   "Siena",
+   "Firenze",
+   "Pisa",
+   "Arezzo"
+  ]
+ },
+ {
+  "id": "c1-066",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale brano presentò Andrea Bocelli a Sanremo 1995?",
+  "a": [
+   "Con te partirò",
+   "Il mare calmo della sera",
+   "Vivo per lei",
+   "Canto della terra"
+  ]
+ },
+ {
+  "id": "c1-067",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi compose le musiche di \"C'era una volta il West\"?",
+  "a": [
+   "Ennio Morricone",
+   "Nino Rota",
+   "Riz Ortolani",
+   "Armando Trovajoli"
+  ]
+ },
+ {
+  "id": "c1-068",
+  "cat": 1,
+  "diff": "media",
+  "q": "Di quale città sono i Subsonica?",
+  "a": [
+   "Torino",
+   "Milano",
+   "Bologna",
+   "Roma"
+  ]
+ },
+ {
+  "id": "c1-069",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale gruppo portò \"La terra dei cachi\" a Sanremo 1996?",
+  "a": [
+   "Elio e le Storie Tese",
+   "Pitura Freska",
+   "Statuto",
+   "Skiantos"
+  ]
+ },
+ {
+  "id": "c1-070",
+  "cat": 1,
+  "diff": "media",
+  "q": "Da quale città provenivano gli 883?",
+  "a": [
+   "Pavia",
+   "Brescia",
+   "Pesaro",
+   "Varese"
+  ]
+ },
+ {
+  "id": "c1-071",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale cantante era soprannominata \"Casco d'oro\"?",
+  "a": [
+   "Caterina Caselli",
+   "Rita Pavone",
+   "Patty Pravo",
+   "Nada"
+  ]
+ },
+ {
+  "id": "c1-072",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi cantava \"Viva la pappa col pomodoro\"?",
+  "a": [
+   "Rita Pavone",
+   "Gigliola Cinquetti",
+   "Caterina Caselli",
+   "Orietta Berti"
+  ]
+ },
+ {
+  "id": "c1-073",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale musical ha composto Riccardo Cocciante?",
+  "a": [
+   "Notre-Dame de Paris",
+   "Les Misérables",
+   "Cats",
+   "Evita"
+  ]
+ },
+ {
+  "id": "c1-074",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città pugliese è nato Domenico Modugno?",
+  "a": [
+   "Polignano a Mare",
+   "Monopoli",
+   "Bari",
+   "Brindisi"
+  ]
+ },
+ {
+  "id": "c1-075",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città si assegna il Premio Tenco?",
+  "a": [
+   "Sanremo",
+   "Genova",
+   "Recanati",
+   "Milano"
+  ]
+ },
+ {
+  "id": "c1-076",
+  "cat": 1,
+  "diff": "media",
+  "q": "In quale città sarda è nato il rapper Salmo?",
+  "a": [
+   "Olbia",
+   "Cagliari",
+   "Sassari",
+   "Nuoro"
+  ]
+ },
+ {
+  "id": "c1-077",
+  "cat": 1,
+  "diff": "media",
+  "q": "Quale film ha diretto Luciano Ligabue nel 1998?",
+  "a": [
+   "Radiofreccia",
+   "Ovosodo",
+   "Come te nessuno mai",
+   "Jack Frusciante"
+  ]
+ },
+ {
+  "id": "c1-078",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi compose \"Romagna mia\"?",
+  "a": [
+   "Secondo Casadei",
+   "Raoul Casadei",
+   "Henghel Gualdi",
+   "Mirko Casadei"
+  ]
+ },
+ {
+  "id": "c1-079",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi canta \"Vengo anch'io. No, tu no\"?",
+  "a": [
+   "Enzo Jannacci",
+   "Giorgio Gaber",
+   "Cochi e Renato",
+   "Bruno Lauzi"
+  ]
+ },
+ {
+  "id": "c1-080",
+  "cat": 1,
+  "diff": "media",
+  "q": "Chi fu il primo italiano a vincere l'Eurovision?",
+  "a": [
+   "Gigliola Cinquetti",
+   "Toto Cutugno",
+   "Domenico Modugno",
+   "Måneskin"
+  ]
+ },
+ {
+  "id": "c1-081",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Quante volte Domenico Modugno vinse Sanremo?",
+  "a": [
+   "4",
+   "2",
+   "3",
+   "5"
+  ]
+ },
+ {
+  "id": "c1-082",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "In quale paese nacque Lucio Battisti?",
+  "a": [
+   "Poggio Bustone",
+   "Leonessa",
+   "Amatrice",
+   "Cittaducale"
+  ]
+ },
+ {
+  "id": "c1-083",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "L'album \"La buona novella\" di De André si ispira ai:",
+  "a": [
+   "Vangeli apocrifi",
+   "Promessi sposi",
+   "Divina Commedia",
+   "Poemi omerici"
+  ]
+ },
+ {
+  "id": "c1-084",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Neffa fu membro di quale storico gruppo hip hop?",
+  "a": [
+   "Sangue Misto",
+   "Colle der Fomento",
+   "Assalti Frontali",
+   "Otierre"
+  ]
+ },
+ {
+  "id": "c1-085",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "In quale città marchigiana è cresciuto Fabri Fibra?",
+  "a": [
+   "Senigallia",
+   "Ancona",
+   "Pesaro",
+   "Macerata"
+  ]
+ },
+ {
+  "id": "c1-086",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Chi vinse la prima edizione di Sanremo (1951)?",
+  "a": [
+   "Nilla Pizzi",
+   "Claudio Villa",
+   "Achille Togliani",
+   "Carla Boni"
+  ]
+ },
+ {
+  "id": "c1-087",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Con quale brano Massimo Ranieri vinse Sanremo 1988?",
+  "a": [
+   "Perdere l'amore",
+   "Rose rosse",
+   "Erba di casa mia",
+   "Vent'anni"
+  ]
+ },
+ {
+  "id": "c1-088",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Con quale brano i Ricchi e Poveri vinsero Sanremo 1985?",
+  "a": [
+   "Se m'innamoro",
+   "Sarà perché ti amo",
+   "Mamma Maria",
+   "Che sarà"
+  ]
+ },
+ {
+  "id": "c1-089",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Chi inventò il \"teatro canzone\" con Sandro Luporini?",
+  "a": [
+   "Giorgio Gaber",
+   "Enzo Jannacci",
+   "Dario Fo",
+   "Paolo Rossi"
+  ]
+ },
+ {
+  "id": "c1-090",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "In quale città si tenne l'Eurovision vinto dai Måneskin?",
+  "a": [
+   "Rotterdam",
+   "Torino",
+   "Liverpool",
+   "Tel Aviv"
+  ]
+ },
+ {
+  "id": "c1-091",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Con quale brano Toto Cutugno vinse l'Eurovision 1990?",
+  "a": [
+   "Insieme: 1992",
+   "L'italiano",
+   "Solo noi",
+   "Le mamme"
+  ]
+ },
+ {
+  "id": "c1-092",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Chi vinse Sanremo 1989 con Anna Oxa (\"Ti lascerò\")?",
+  "a": [
+   "Fausto Leali",
+   "Fausto Papetti",
+   "Mango",
+   "Gino Paoli"
+  ]
+ },
+ {
+  "id": "c1-093",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Chi vinse Sanremo 1987 con \"Si può dare di più\"?",
+  "a": [
+   "Morandi, Ruggeri e Tozzi",
+   "Pooh",
+   "Ricchi e Poveri",
+   "Al Bano e Romina"
+  ]
+ },
+ {
+  "id": "c1-094",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Giovanni Lindo Ferretti è stato la voce dei:",
+  "a": [
+   "CCCP Fedeli alla linea",
+   "Litfiba",
+   "Diaframma",
+   "Gang"
+  ]
+ },
+ {
+  "id": "c1-095",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "In che anno si tenne la prima edizione di Sanremo?",
+  "a": [
+   "1951",
+   "1946",
+   "1955",
+   "1960"
+  ]
+ },
+ {
+  "id": "c1-096",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Quale gruppo romano pubblicò \"Odio pieno\" (1996)?",
+  "a": [
+   "Colle der Fomento",
+   "Assalti Frontali",
+   "Cor Veleno",
+   "Truceklan"
+  ]
+ },
+ {
+  "id": "c1-097",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "In quale città si formarono i Pooh nel 1966?",
+  "a": [
+   "Bologna",
+   "Milano",
+   "Roma",
+   "Verona"
+  ]
+ },
+ {
+  "id": "c1-098",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Chi scrisse \"Il cielo in una stanza\"?",
+  "a": [
+   "Gino Paoli",
+   "Luigi Tenco",
+   "Umberto Bindi",
+   "Bruno Lauzi"
+  ]
+ },
+ {
+  "id": "c1-099",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Chi era il tastierista degli Eiffel 65?",
+  "a": [
+   "Maurizio Lobina",
+   "Gabry Ponte",
+   "Jeffrey Jey",
+   "Gigi D'Agostino"
+  ]
+ },
+ {
+  "id": "c1-100",
+  "cat": 1,
+  "diff": "difficile",
+  "q": "Con chi Lucio Dalla fece il tour \"Banana Republic\" (1979)?",
+  "a": [
+   "Francesco De Gregori",
+   "Antonello Venditti",
+   "Gianni Morandi",
+   "Francesco Guccini"
+  ]
+ },
+ {
+  "id": "c2-001",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quale band ha pubblicato l'album \"Abbey Road\"?",
+  "a": [
+   "The Beatles",
+   "The Rolling Stones",
+   "The Who",
+   "Pink Floyd"
+  ]
+ },
+ {
+  "id": "c2-002",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi è soprannominato \"il Re del Pop\"?",
+  "a": [
+   "Michael Jackson",
+   "Prince",
+   "Elvis Presley",
+   "Stevie Wonder"
+  ]
+ },
+ {
+  "id": "c2-003",
+  "cat": 2,
+  "diff": "facile",
+  "q": "\"Thriller\" (1982) è un album di:",
+  "a": [
+   "Michael Jackson",
+   "Prince",
+   "Madonna",
+   "Whitney Houston"
+  ]
+ },
+ {
+  "id": "c2-004",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Freddie Mercury era il cantante dei:",
+  "a": [
+   "Queen",
+   "Genesis",
+   "Deep Purple",
+   "Def Leppard"
+  ]
+ },
+ {
+  "id": "c2-005",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quale band ha pubblicato \"The Dark Side of the Moon\"?",
+  "a": [
+   "Pink Floyd",
+   "Led Zeppelin",
+   "Yes",
+   "Genesis"
+  ]
+ },
+ {
+  "id": "c2-006",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quante corde ha una chitarra classica standard?",
+  "a": [
+   "6",
+   "4",
+   "5",
+   "7"
+  ]
+ },
+ {
+  "id": "c2-007",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quale strumento ha reso celebre Jimi Hendrix?",
+  "a": [
+   "Chitarra elettrica",
+   "Batteria",
+   "Basso",
+   "Organo Hammond"
+  ]
+ },
+ {
+  "id": "c2-008",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Louis Armstrong era famoso soprattutto come suonatore di:",
+  "a": [
+   "Tromba",
+   "Sassofono",
+   "Clarinetto",
+   "Trombone"
+  ]
+ },
+ {
+  "id": "c2-009",
+  "cat": 2,
+  "diff": "facile",
+  "q": "In quale città americana è nato il jazz?",
+  "a": [
+   "New Orleans",
+   "Chicago",
+   "New York",
+   "Memphis"
+  ]
+ },
+ {
+  "id": "c2-010",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi ha composto \"Le quattro stagioni\"?",
+  "a": [
+   "Antonio Vivaldi",
+   "Johann Sebastian Bach",
+   "Arcangelo Corelli",
+   "Georg F. Händel"
+  ]
+ },
+ {
+  "id": "c2-011",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quale sinfonia contiene l'\"Inno alla gioia\"?",
+  "a": [
+   "La Nona di Beethoven",
+   "La Quinta di Beethoven",
+   "La 40 di Mozart",
+   "La Jupiter di Mozart"
+  ]
+ },
+ {
+  "id": "c2-012",
+  "cat": 2,
+  "diff": "facile",
+  "q": "In quale città nacque Wolfgang Amadeus Mozart?",
+  "a": [
+   "Salisburgo",
+   "Vienna",
+   "Praga",
+   "Monaco di Baviera"
+  ]
+ },
+ {
+  "id": "c2-013",
+  "cat": 2,
+  "diff": "facile",
+  "q": "\"Il flauto magico\" è un'opera di:",
+  "a": [
+   "Mozart",
+   "Verdi",
+   "Wagner",
+   "Rossini"
+  ]
+ },
+ {
+  "id": "c2-014",
+  "cat": 2,
+  "diff": "facile",
+  "q": "A quale genere musicale è legato Bob Marley?",
+  "a": [
+   "Reggae",
+   "Ska",
+   "Calypso",
+   "Soul"
+  ]
+ },
+ {
+  "id": "c2-015",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi canta \"Like a Virgin\"?",
+  "a": [
+   "Madonna",
+   "Cyndi Lauper",
+   "Kylie Minogue",
+   "Whitney Houston"
+  ]
+ },
+ {
+  "id": "c2-016",
+  "cat": 2,
+  "diff": "facile",
+  "q": "\"Smells Like Teen Spirit\" è un brano dei:",
+  "a": [
+   "Nirvana",
+   "Pearl Jam",
+   "Soundgarden",
+   "Alice in Chains"
+  ]
+ },
+ {
+  "id": "c2-017",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi ha inciso \"(I Can't Get No) Satisfaction\"?",
+  "a": [
+   "The Rolling Stones",
+   "The Beatles",
+   "The Kinks",
+   "The Doors"
+  ]
+ },
+ {
+  "id": "c2-018",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Di quale nazionalità erano i Daft Punk?",
+  "a": [
+   "Francesi",
+   "Belgi",
+   "Tedeschi",
+   "Svedesi"
+  ]
+ },
+ {
+  "id": "c2-019",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Di quale paese sono gli ABBA?",
+  "a": [
+   "Svezia",
+   "Norvegia",
+   "Danimarca",
+   "Paesi Bassi"
+  ]
+ },
+ {
+  "id": "c2-020",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Da quale paese vengono gli U2?",
+  "a": [
+   "Irlanda",
+   "Scozia",
+   "Galles",
+   "Inghilterra"
+  ]
+ },
+ {
+  "id": "c2-021",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Che cosa significa la sigla DJ?",
+  "a": [
+   "Disc jockey",
+   "Digital juke",
+   "Dance jockey",
+   "Disco jam"
+  ]
+ },
+ {
+  "id": "c2-022",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Lo \"scratch\" del DJ si ottiene muovendo avanti e indietro:",
+  "a": [
+   "Il disco sul piatto",
+   "Il cavo delle cuffie",
+   "Il cono della cassa",
+   "Il microfono"
+  ]
+ },
+ {
+  "id": "c2-023",
+  "cat": 2,
+  "diff": "facile",
+  "q": "In quale quartiere di New York è nato l'hip hop?",
+  "a": [
+   "Bronx",
+   "Brooklyn",
+   "Harlem",
+   "Queens"
+  ]
+ },
+ {
+  "id": "c2-024",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi era il batterista dei Beatles?",
+  "a": [
+   "Ringo Starr",
+   "Paul McCartney",
+   "George Harrison",
+   "John Lennon"
+  ]
+ },
+ {
+  "id": "c2-025",
+  "cat": 2,
+  "diff": "facile",
+  "q": "La Stratocaster è una chitarra prodotta da:",
+  "a": [
+   "Fender",
+   "Gibson",
+   "Gretsch",
+   "Ibanez"
+  ]
+ },
+ {
+  "id": "c2-026",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi era chiamata \"la Regina del soul\"?",
+  "a": [
+   "Aretha Franklin",
+   "Diana Ross",
+   "Tina Turner",
+   "Donna Summer"
+  ]
+ },
+ {
+  "id": "c2-027",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi canta \"Purple Rain\"?",
+  "a": [
+   "Prince",
+   "Michael Jackson",
+   "Lenny Kravitz",
+   "Stevie Wonder"
+  ]
+ },
+ {
+  "id": "c2-028",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Di quale paese è la cantante Björk?",
+  "a": [
+   "Islanda",
+   "Norvegia",
+   "Finlandia",
+   "Danimarca"
+  ]
+ },
+ {
+  "id": "c2-029",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Di quale paese è la cantante Shakira?",
+  "a": [
+   "Colombia",
+   "Messico",
+   "Spagna",
+   "Argentina"
+  ]
+ },
+ {
+  "id": "c2-030",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Céline Dion canta \"My Heart Will Go On\", tema del film:",
+  "a": [
+   "Titanic",
+   "Guardia del corpo",
+   "Ghost",
+   "Pretty Woman"
+  ]
+ },
+ {
+  "id": "c2-031",
+  "cat": 2,
+  "diff": "facile",
+  "q": "I fratelli Liam e Noel Gallagher hanno fondato gli:",
+  "a": [
+   "Oasis",
+   "Blur",
+   "Pulp",
+   "The Verve"
+  ]
+ },
+ {
+  "id": "c2-032",
+  "cat": 2,
+  "diff": "facile",
+  "q": "A quale famiglia di strumenti appartiene il violoncello?",
+  "a": [
+   "Archi",
+   "Legni",
+   "Ottoni",
+   "Percussioni"
+  ]
+ },
+ {
+  "id": "c2-033",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Qual è lo strumento più grave della famiglia degli archi?",
+  "a": [
+   "Contrabbasso",
+   "Violoncello",
+   "Viola",
+   "Violino"
+  ]
+ },
+ {
+  "id": "c2-034",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quante note ha la scala musicale diatonica?",
+  "a": [
+   "7",
+   "5",
+   "8",
+   "12"
+  ]
+ },
+ {
+  "id": "c2-035",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Nella musica elettronica, BPM significa:",
+  "a": [
+   "Battiti per minuto",
+   "Bassi per misura",
+   "Bit per musica",
+   "Battute per minuto"
+  ]
+ },
+ {
+  "id": "c2-036",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Di quale nazionalità è il DJ David Guetta?",
+  "a": [
+   "Francese",
+   "Belga",
+   "Olandese",
+   "Svedese"
+  ]
+ },
+ {
+  "id": "c2-037",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Chi canta \"Imagine\" (1971)?",
+  "a": [
+   "John Lennon",
+   "Paul McCartney",
+   "Elton John",
+   "George Harrison"
+  ]
+ },
+ {
+  "id": "c2-038",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Lo ukulele è tipico di quale arcipelago?",
+  "a": [
+   "Hawaii",
+   "Canarie",
+   "Filippine",
+   "Azzorre"
+  ]
+ },
+ {
+  "id": "c2-039",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Antonio Stradivari è famoso per aver costruito:",
+  "a": [
+   "Violini",
+   "Pianoforti",
+   "Organi",
+   "Flauti"
+  ]
+ },
+ {
+  "id": "c2-040",
+  "cat": 2,
+  "diff": "facile",
+  "q": "Quale azienda lanciò il Walkman nel 1979?",
+  "a": [
+   "Sony",
+   "Panasonic",
+   "Philips",
+   "Toshiba"
+  ]
+ },
+ {
+  "id": "c2-041",
+  "cat": 2,
+  "diff": "media",
+  "q": "Chi ha scritto \"Bohemian Rhapsody\"?",
+  "a": [
+   "Freddie Mercury",
+   "Brian May",
+   "Roger Taylor",
+   "John Deacon"
+  ]
+ },
+ {
+  "id": "c2-042",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quanti tasti ha un pianoforte moderno standard?",
+  "a": [
+   "88",
+   "76",
+   "92",
+   "100"
+  ]
+ },
+ {
+  "id": "c2-043",
+  "cat": 2,
+  "diff": "media",
+  "q": "Con quale brano gli ABBA vinsero l'Eurovision 1974?",
+  "a": [
+   "Waterloo",
+   "Mamma Mia",
+   "Dancing Queen",
+   "Fernando"
+  ]
+ },
+ {
+  "id": "c2-044",
+  "cat": 2,
+  "diff": "media",
+  "q": "Da quale paese vengono gli AC/DC?",
+  "a": [
+   "Australia",
+   "Regno Unito",
+   "Canada",
+   "Stati Uniti"
+  ]
+ },
+ {
+  "id": "c2-045",
+  "cat": 2,
+  "diff": "media",
+  "q": "Di quale paese sono i Kraftwerk, pionieri dell'elettronica?",
+  "a": [
+   "Germania",
+   "Francia",
+   "Regno Unito",
+   "Giappone"
+  ]
+ },
+ {
+  "id": "c2-046",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale marca ha prodotto lo storico giradischi da DJ SL-1200?",
+  "a": [
+   "Technics",
+   "Pioneer",
+   "Numark",
+   "Vestax"
+  ]
+ },
+ {
+  "id": "c2-047",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale azienda giapponese ha creato i campionatori MPC?",
+  "a": [
+   "Akai",
+   "Roland",
+   "Korg",
+   "Yamaha"
+  ]
+ },
+ {
+  "id": "c2-048",
+  "cat": 2,
+  "diff": "media",
+  "q": "La drum machine TR-808 è prodotta da:",
+  "a": [
+   "Roland",
+   "Korg",
+   "Akai",
+   "Moog"
+  ]
+ },
+ {
+  "id": "c2-049",
+  "cat": 2,
+  "diff": "media",
+  "q": "In quale città americana è nata la house music?",
+  "a": [
+   "Chicago",
+   "Detroit",
+   "New York",
+   "Miami"
+  ]
+ },
+ {
+  "id": "c2-050",
+  "cat": 2,
+  "diff": "media",
+  "q": "In quale città americana è nata la techno?",
+  "a": [
+   "Detroit",
+   "Chicago",
+   "Seattle",
+   "Atlanta"
+  ]
+ },
+ {
+  "id": "c2-051",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale inventore americano ha dato il nome a celebri sintetizzatori?",
+  "a": [
+   "Robert Moog",
+   "Leo Fender",
+   "Les Paul",
+   "Laurens Hammond"
+  ]
+ },
+ {
+  "id": "c2-052",
+  "cat": 2,
+  "diff": "media",
+  "q": "In che decennio è nato lo standard MIDI?",
+  "a": [
+   "Anni '80",
+   "Anni '60",
+   "Anni '70",
+   "Anni '90"
+  ]
+ },
+ {
+  "id": "c2-053",
+  "cat": 2,
+  "diff": "media",
+  "q": "\"Kind of Blue\" (1959) è un album di:",
+  "a": [
+   "Miles Davis",
+   "John Coltrane",
+   "Charlie Parker",
+   "Thelonious Monk"
+  ]
+ },
+ {
+  "id": "c2-054",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale strumento suonava John Coltrane?",
+  "a": [
+   "Sassofono",
+   "Tromba",
+   "Pianoforte",
+   "Contrabbasso"
+  ]
+ },
+ {
+  "id": "c2-055",
+  "cat": 2,
+  "diff": "media",
+  "q": "In che anno si tenne il festival di Woodstock?",
+  "a": [
+   "1969",
+   "1967",
+   "1971",
+   "1965"
+  ]
+ },
+ {
+  "id": "c2-056",
+  "cat": 2,
+  "diff": "media",
+  "q": "In quale città si trova Graceland, la casa di Elvis?",
+  "a": [
+   "Memphis",
+   "Nashville",
+   "Las Vegas",
+   "Tupelo"
+  ]
+ },
+ {
+  "id": "c2-057",
+  "cat": 2,
+  "diff": "media",
+  "q": "Qual è l'alter ego più famoso di Eminem?",
+  "a": [
+   "Slim Shady",
+   "Sasha Fierce",
+   "Chris Gaines",
+   "Roman Zolanski"
+  ]
+ },
+ {
+  "id": "c2-058",
+  "cat": 2,
+  "diff": "media",
+  "q": "\"Ziggy Stardust\" è l'alter ego di:",
+  "a": [
+   "David Bowie",
+   "Elton John",
+   "Marc Bolan",
+   "Iggy Pop"
+  ]
+ },
+ {
+  "id": "c2-059",
+  "cat": 2,
+  "diff": "media",
+  "q": "Dr. Dre e Ice Cube facevano parte dei:",
+  "a": [
+   "N.W.A",
+   "Public Enemy",
+   "Run-D.M.C.",
+   "Wu-Tang Clan"
+  ]
+ },
+ {
+  "id": "c2-060",
+  "cat": 2,
+  "diff": "media",
+  "q": "Chi produsse \"Thriller\" di Michael Jackson?",
+  "a": [
+   "Quincy Jones",
+   "Rick Rubin",
+   "Nile Rodgers",
+   "Phil Spector"
+  ]
+ },
+ {
+  "id": "c2-061",
+  "cat": 2,
+  "diff": "media",
+  "q": "Chi è il chitarrista dei Led Zeppelin?",
+  "a": [
+   "Jimmy Page",
+   "Jeff Beck",
+   "Eric Clapton",
+   "Ritchie Blackmore"
+  ]
+ },
+ {
+  "id": "c2-062",
+  "cat": 2,
+  "diff": "media",
+  "q": "\"Master of Puppets\" (1986) è un album dei:",
+  "a": [
+   "Metallica",
+   "Iron Maiden",
+   "Megadeth",
+   "Slayer"
+  ]
+ },
+ {
+  "id": "c2-063",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale città americana è considerata la capitale del grunge?",
+  "a": [
+   "Seattle",
+   "Portland",
+   "Los Angeles",
+   "Austin"
+  ]
+ },
+ {
+  "id": "c2-064",
+  "cat": 2,
+  "diff": "media",
+  "q": "\"OK Computer\" (1997) è un album dei:",
+  "a": [
+   "Radiohead",
+   "Muse",
+   "Placebo",
+   "Travis"
+  ]
+ },
+ {
+  "id": "c2-065",
+  "cat": 2,
+  "diff": "media",
+  "q": "Chi vinse il Nobel per la letteratura nel 2016?",
+  "a": [
+   "Bob Dylan",
+   "Leonard Cohen",
+   "Paul Simon",
+   "Bruce Springsteen"
+  ]
+ },
+ {
+  "id": "c2-066",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale musicista era detto \"the Man in Black\"?",
+  "a": [
+   "Johnny Cash",
+   "Roy Orbison",
+   "Hank Williams",
+   "Willie Nelson"
+  ]
+ },
+ {
+  "id": "c2-067",
+  "cat": 2,
+  "diff": "media",
+  "q": "Johann Sebastian Bach è il massimo esponente del periodo:",
+  "a": [
+   "Barocco",
+   "Classico",
+   "Romantico",
+   "Rinascimentale"
+  ]
+ },
+ {
+  "id": "c2-068",
+  "cat": 2,
+  "diff": "media",
+  "q": "Fryderyk Chopin compose soprattutto per:",
+  "a": [
+   "Pianoforte",
+   "Violino",
+   "Organo",
+   "Orchestra d'archi"
+  ]
+ },
+ {
+  "id": "c2-069",
+  "cat": 2,
+  "diff": "media",
+  "q": "\"Boléro\" (1928) è una composizione di:",
+  "a": [
+   "Maurice Ravel",
+   "Claude Debussy",
+   "Erik Satie",
+   "Georges Bizet"
+  ]
+ },
+ {
+  "id": "c2-070",
+  "cat": 2,
+  "diff": "media",
+  "q": "\"La cavalcata delle valchirie\" è di:",
+  "a": [
+   "Richard Wagner",
+   "Johann Strauss",
+   "Gustav Mahler",
+   "Franz Liszt"
+  ]
+ },
+ {
+  "id": "c2-071",
+  "cat": 2,
+  "diff": "media",
+  "q": "A quale famiglia di strumenti appartiene l'oboe?",
+  "a": [
+   "Legni",
+   "Ottoni",
+   "Archi",
+   "Percussioni"
+  ]
+ },
+ {
+  "id": "c2-072",
+  "cat": 2,
+  "diff": "media",
+  "q": "Di quale nazionalità era il DJ Avicii?",
+  "a": [
+   "Svedese",
+   "Norvegese",
+   "Olandese",
+   "Danese"
+  ]
+ },
+ {
+  "id": "c2-073",
+  "cat": 2,
+  "diff": "media",
+  "q": "A quale genere elettronico è legato Skrillex?",
+  "a": [
+   "Dubstep",
+   "Trance",
+   "Drum and bass",
+   "Techno minimal"
+  ]
+ },
+ {
+  "id": "c2-074",
+  "cat": 2,
+  "diff": "media",
+  "q": "In quale città fu fondata l'etichetta Motown?",
+  "a": [
+   "Detroit",
+   "Chicago",
+   "Memphis",
+   "Philadelphia"
+  ]
+ },
+ {
+  "id": "c2-075",
+  "cat": 2,
+  "diff": "media",
+  "q": "Chi scrisse \"Yesterday\" dei Beatles?",
+  "a": [
+   "Paul McCartney",
+   "John Lennon",
+   "George Harrison",
+   "Ringo Starr"
+  ]
+ },
+ {
+  "id": "c2-076",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale gruppo firmò gran parte delle canzoni de \"La febbre del sabato sera\"?",
+  "a": [
+   "Bee Gees",
+   "ABBA",
+   "Village People",
+   "Chic"
+  ]
+ },
+ {
+  "id": "c2-077",
+  "cat": 2,
+  "diff": "media",
+  "q": "Ravi Shankar era un maestro di quale strumento?",
+  "a": [
+   "Sitar",
+   "Tabla",
+   "Sarod",
+   "Veena"
+  ]
+ },
+ {
+  "id": "c2-078",
+  "cat": 2,
+  "diff": "media",
+  "q": "Quale strumento si suona senza toccarlo?",
+  "a": [
+   "Theremin",
+   "Mellotron",
+   "Clavicembalo",
+   "Celesta"
+  ]
+ },
+ {
+  "id": "c2-079",
+  "cat": 2,
+  "diff": "media",
+  "q": "A quanti giri al minuto gira un LP in vinile standard?",
+  "a": [
+   "33 e 1/3",
+   "45",
+   "78",
+   "16"
+  ]
+ },
+ {
+  "id": "c2-080",
+  "cat": 2,
+  "diff": "media",
+  "q": "In quale città nacque il violinista Niccolò Paganini?",
+  "a": [
+   "Genova",
+   "Cremona",
+   "Venezia",
+   "Parma"
+  ]
+ },
+ {
+  "id": "c2-081",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi è considerato l'inventore dello scratch?",
+  "a": [
+   "Grand Wizzard Theodore",
+   "Grandmaster Flash",
+   "DJ Kool Herc",
+   "Afrika Bambaataa"
+  ]
+ },
+ {
+  "id": "c2-082",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "In quale paese è nato DJ Kool Herc?",
+  "a": [
+   "Giamaica",
+   "Stati Uniti",
+   "Porto Rico",
+   "Trinidad e Tobago"
+  ]
+ },
+ {
+  "id": "c2-083",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Il suono \"acid\" della house nasce da quale strumento?",
+  "a": [
+   "Roland TB-303",
+   "Minimoog",
+   "Yamaha DX7",
+   "Korg M1"
+  ]
+ },
+ {
+  "id": "c2-084",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Il nome \"house\" deriva da quale club di Chicago?",
+  "a": [
+   "The Warehouse",
+   "Paradise Garage",
+   "Studio 54",
+   "The Haçienda"
+  ]
+ },
+ {
+  "id": "c2-085",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi è soprannominato \"il padrino della house music\"?",
+  "a": [
+   "Frankie Knuckles",
+   "Larry Levan",
+   "Carl Cox",
+   "David Morales"
+  ]
+ },
+ {
+  "id": "c2-086",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi produsse \"I Feel Love\" (1977) di Donna Summer?",
+  "a": [
+   "Giorgio Moroder",
+   "Quincy Jones",
+   "Nile Rodgers",
+   "Phil Spector"
+  ]
+ },
+ {
+  "id": "c2-087",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi scrisse \"I Will Always Love You\"?",
+  "a": [
+   "Dolly Parton",
+   "Whitney Houston",
+   "Carole King",
+   "Diane Warren"
+  ]
+ },
+ {
+  "id": "c2-088",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi scrive i testi di gran parte delle canzoni di Elton John?",
+  "a": [
+   "Bernie Taupin",
+   "Tim Rice",
+   "Gary Osborne",
+   "Paul Simon"
+  ]
+ },
+ {
+  "id": "c2-089",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Qual era il soprannome del sassofonista Charlie Parker?",
+  "a": [
+   "Bird",
+   "Satchmo",
+   "Duke",
+   "Count"
+  ]
+ },
+ {
+  "id": "c2-090",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "\"A Love Supreme\" (1965) è un album di:",
+  "a": [
+   "John Coltrane",
+   "Miles Davis",
+   "Sonny Rollins",
+   "Charles Mingus"
+  ]
+ },
+ {
+  "id": "c2-091",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi era chiamata \"la First Lady of Song\"?",
+  "a": [
+   "Ella Fitzgerald",
+   "Billie Holiday",
+   "Nina Simone",
+   "Sarah Vaughan"
+  ]
+ },
+ {
+  "id": "c2-092",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Quale gruppo incise \"Rapper's Delight\" (1979)?",
+  "a": [
+   "The Sugarhill Gang",
+   "Run-D.M.C.",
+   "Public Enemy",
+   "Beastie Boys"
+  ]
+ },
+ {
+  "id": "c2-093",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Da quale distretto di New York viene il Wu-Tang Clan?",
+  "a": [
+   "Staten Island",
+   "Bronx",
+   "Queens",
+   "Brooklyn"
+  ]
+ },
+ {
+  "id": "c2-094",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "\"La sagra della primavera\" (1913) è di:",
+  "a": [
+   "Igor Stravinskij",
+   "Sergej Prokof'ev",
+   "Maurice Ravel",
+   "Claude Debussy"
+  ]
+ },
+ {
+  "id": "c2-095",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Il sassofono, pur essendo di metallo, appartiene ai:",
+  "a": [
+   "Legni",
+   "Ottoni",
+   "Archi",
+   "Percussioni"
+  ]
+ },
+ {
+  "id": "c2-096",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi inventò il pianoforte intorno al 1700?",
+  "a": [
+   "Bartolomeo Cristofori",
+   "Antonio Stradivari",
+   "Giuseppe Guarneri",
+   "Johann Stein"
+  ]
+ },
+ {
+  "id": "c2-097",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Fatboy Slim è lo pseudonimo di:",
+  "a": [
+   "Norman Cook",
+   "Richard D. James",
+   "Liam Howlett",
+   "Tom Rowlands"
+  ]
+ },
+ {
+  "id": "c2-098",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Chi fondò l'etichetta Def Jam con Russell Simmons?",
+  "a": [
+   "Rick Rubin",
+   "Dr. Dre",
+   "Jay-Z",
+   "Sean Combs"
+  ]
+ },
+ {
+  "id": "c2-099",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Quale album di Moby (1999) usava campioni di blues e gospel?",
+  "a": [
+   "Play",
+   "Everything Is Wrong",
+   "18",
+   "Hotel"
+  ]
+ },
+ {
+  "id": "c2-100",
+  "cat": 2,
+  "diff": "difficile",
+  "q": "Quale chitarrista suonava una Stratocaster soprannominata \"Blackie\"?",
+  "a": [
+   "Eric Clapton",
+   "Jimi Hendrix",
+   "Stevie Ray Vaughan",
+   "Mark Knopfler"
+  ]
+ },
+ {
+  "id": "c3-001",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale fiume attraversa Roma?",
+  "a": [
+   "Tevere",
+   "Arno",
+   "Po",
+   "Adige"
+  ]
+ },
+ {
+  "id": "c3-002",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è il fiume più lungo d'Italia?",
+  "a": [
+   "Po",
+   "Adige",
+   "Tevere",
+   "Arno"
+  ]
+ },
+ {
+  "id": "c3-003",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è il lago più grande d'Italia?",
+  "a": [
+   "Lago di Garda",
+   "Lago Maggiore",
+   "Lago di Como",
+   "Lago Trasimeno"
+  ]
+ },
+ {
+  "id": "c3-004",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è l'isola più grande d'Italia?",
+  "a": [
+   "Sicilia",
+   "Sardegna",
+   "Elba",
+   "Ischia"
+  ]
+ },
+ {
+  "id": "c3-005",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quante regioni ha l'Italia?",
+  "a": [
+   "20",
+   "18",
+   "21",
+   "25"
+  ]
+ },
+ {
+  "id": "c3-006",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è il capoluogo della Liguria?",
+  "a": [
+   "Genova",
+   "La Spezia",
+   "Savona",
+   "Imperia"
+  ]
+ },
+ {
+  "id": "c3-007",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è il capoluogo della Puglia?",
+  "a": [
+   "Bari",
+   "Lecce",
+   "Foggia",
+   "Taranto"
+  ]
+ },
+ {
+  "id": "c3-008",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è il vulcano attivo più alto d'Europa?",
+  "a": [
+   "Etna",
+   "Vesuvio",
+   "Stromboli",
+   "Vulcano"
+  ]
+ },
+ {
+  "id": "c3-009",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Secondo la tradizione, in che anno fu fondata Roma?",
+  "a": [
+   "753 a.C.",
+   "509 a.C.",
+   "476 a.C.",
+   "1000 a.C."
+  ]
+ },
+ {
+  "id": "c3-010",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Chi fu, secondo la leggenda, il primo re di Roma?",
+  "a": [
+   "Romolo",
+   "Remo",
+   "Numa Pompilio",
+   "Tarquinio"
+  ]
+ },
+ {
+  "id": "c3-011",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Chi fu il primo imperatore romano?",
+  "a": [
+   "Augusto",
+   "Giulio Cesare",
+   "Nerone",
+   "Traiano"
+  ]
+ },
+ {
+  "id": "c3-012",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In che anno fu proclamato il Regno d'Italia?",
+  "a": [
+   "1861",
+   "1848",
+   "1870",
+   "1946"
+  ]
+ },
+ {
+  "id": "c3-013",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Chi fu il primo re d'Italia?",
+  "a": [
+   "Vittorio Emanuele II",
+   "Umberto I",
+   "Carlo Alberto",
+   "Vittorio Emanuele III"
+  ]
+ },
+ {
+  "id": "c3-014",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In che giorno si celebra la Festa della Repubblica?",
+  "a": [
+   "2 giugno",
+   "25 aprile",
+   "4 novembre",
+   "1° maggio"
+  ]
+ },
+ {
+  "id": "c3-015",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Di quale città era Marco Polo?",
+  "a": [
+   "Venezia",
+   "Genova",
+   "Pisa",
+   "Amalfi"
+  ]
+ },
+ {
+  "id": "c3-016",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale città nacque Cristoforo Colombo?",
+  "a": [
+   "Genova",
+   "Savona",
+   "Venezia",
+   "Lisbona"
+  ]
+ },
+ {
+  "id": "c3-017",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Come si chiama il faro simbolo di Genova?",
+  "a": [
+   "Lanterna",
+   "Torrazzo",
+   "Ghirlandina",
+   "Mole"
+  ]
+ },
+ {
+  "id": "c3-018",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale di questi borghi fa parte delle Cinque Terre?",
+  "a": [
+   "Vernazza",
+   "Portofino",
+   "Camogli",
+   "Lerici"
+  ]
+ },
+ {
+  "id": "c3-019",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Su quale golfo si affacciano Chiavari e Lavagna?",
+  "a": [
+   "Golfo del Tigullio",
+   "Golfo dei Poeti",
+   "Golfo Paradiso",
+   "Golfo di Policastro"
+  ]
+ },
+ {
+  "id": "c3-020",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale città è detta \"la Serenissima\"?",
+  "a": [
+   "Venezia",
+   "Genova",
+   "Firenze",
+   "Siena"
+  ]
+ },
+ {
+  "id": "c3-021",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale città si trova la torre pendente più famosa?",
+  "a": [
+   "Pisa",
+   "Bologna",
+   "Firenze",
+   "Siena"
+  ]
+ },
+ {
+  "id": "c3-022",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale stato indipendente è circondato dall'Italia, oltre al Vaticano?",
+  "a": [
+   "San Marino",
+   "Monaco",
+   "Liechtenstein",
+   "Andorra"
+  ]
+ },
+ {
+  "id": "c3-023",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale stretto separa la Sicilia dalla Calabria?",
+  "a": [
+   "Stretto di Messina",
+   "Stretto di Bonifacio",
+   "Canale di Sicilia",
+   "Canale d'Otranto"
+  ]
+ },
+ {
+  "id": "c3-024",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale mare bagna Venezia e Trieste?",
+  "a": [
+   "Adriatico",
+   "Tirreno",
+   "Ionio",
+   "Ligure"
+  ]
+ },
+ {
+  "id": "c3-025",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale catena montuosa percorre la penisola da nord a sud?",
+  "a": [
+   "Appennini",
+   "Alpi",
+   "Dolomiti",
+   "Prealpi"
+  ]
+ },
+ {
+  "id": "c3-026",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Qual è la regione più piccola d'Italia?",
+  "a": [
+   "Valle d'Aosta",
+   "Molise",
+   "Liguria",
+   "Umbria"
+  ]
+ },
+ {
+  "id": "c3-027",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale condottiero cartaginese attraversò le Alpi con gli elefanti?",
+  "a": [
+   "Annibale",
+   "Asdrubale",
+   "Amilcare",
+   "Scipione"
+  ]
+ },
+ {
+  "id": "c3-028",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Contro quale città Roma combatté le guerre puniche?",
+  "a": [
+   "Cartagine",
+   "Atene",
+   "Sparta",
+   "Alessandria"
+  ]
+ },
+ {
+  "id": "c3-029",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale città è nato il Rinascimento?",
+  "a": [
+   "Firenze",
+   "Roma",
+   "Venezia",
+   "Milano"
+  ]
+ },
+ {
+  "id": "c3-030",
+  "cat": 3,
+  "diff": "facile",
+  "q": "A quale famiglia apparteneva Lorenzo il Magnifico?",
+  "a": [
+   "Medici",
+   "Sforza",
+   "Este",
+   "Gonzaga"
+  ]
+ },
+ {
+  "id": "c3-031",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale moneta usava l'Italia prima dell'euro?",
+  "a": [
+   "Lira",
+   "Scudo",
+   "Fiorino",
+   "Ducato"
+  ]
+ },
+ {
+  "id": "c3-032",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale città si trova l'Arena, anfiteatro romano?",
+  "a": [
+   "Verona",
+   "Vicenza",
+   "Brescia",
+   "Mantova"
+  ]
+ },
+ {
+  "id": "c3-033",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale città si trova la Mole Antonelliana?",
+  "a": [
+   "Torino",
+   "Milano",
+   "Genova",
+   "Novara"
+  ]
+ },
+ {
+  "id": "c3-034",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Dove si trovano i celebri trulli?",
+  "a": [
+   "Alberobello",
+   "Matera",
+   "Lecce",
+   "Ostuni"
+  ]
+ },
+ {
+  "id": "c3-035",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale regione si trovano i nuraghi?",
+  "a": [
+   "Sardegna",
+   "Sicilia",
+   "Calabria",
+   "Puglia"
+  ]
+ },
+ {
+  "id": "c3-036",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale paese NON confina con l'Italia?",
+  "a": [
+   "Croazia",
+   "Slovenia",
+   "Austria",
+   "Svizzera"
+  ]
+ },
+ {
+  "id": "c3-037",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Ventimiglia è la città di confine con quale paese?",
+  "a": [
+   "Francia",
+   "Svizzera",
+   "Monaco",
+   "Slovenia"
+  ]
+ },
+ {
+  "id": "c3-038",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Quale città ligure ospita un grande acquario al Porto Antico?",
+  "a": [
+   "Genova",
+   "La Spezia",
+   "Savona",
+   "Sanremo"
+  ]
+ },
+ {
+  "id": "c3-039",
+  "cat": 3,
+  "diff": "facile",
+  "q": "Su quale isola fu esiliato Napoleone nel 1814?",
+  "a": [
+   "Elba",
+   "Capraia",
+   "Giglio",
+   "Corsica"
+  ]
+ },
+ {
+  "id": "c3-040",
+  "cat": 3,
+  "diff": "facile",
+  "q": "In quale regione si trova la Costa Smeralda?",
+  "a": [
+   "Sardegna",
+   "Sicilia",
+   "Calabria",
+   "Puglia"
+  ]
+ },
+ {
+  "id": "c3-041",
+  "cat": 3,
+  "diff": "media",
+  "q": "Qual è il capoluogo della Calabria?",
+  "a": [
+   "Catanzaro",
+   "Reggio Calabria",
+   "Cosenza",
+   "Crotone"
+  ]
+ },
+ {
+  "id": "c3-042",
+  "cat": 3,
+  "diff": "media",
+  "q": "Qual è il capoluogo della Basilicata?",
+  "a": [
+   "Potenza",
+   "Matera",
+   "Melfi",
+   "Policoro"
+  ]
+ },
+ {
+  "id": "c3-043",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quante sono le regioni a statuto speciale?",
+  "a": [
+   "5",
+   "3",
+   "4",
+   "6"
+  ]
+ },
+ {
+  "id": "c3-044",
+  "cat": 3,
+  "diff": "media",
+  "q": "In che anno l'eruzione del Vesuvio distrusse Pompei?",
+  "a": [
+   "79 d.C.",
+   "44 a.C.",
+   "64 d.C.",
+   "410 d.C."
+  ]
+ },
+ {
+  "id": "c3-045",
+  "cat": 3,
+  "diff": "media",
+  "q": "Chi fu l'ultimo re di Roma?",
+  "a": [
+   "Tarquinio il Superbo",
+   "Servio Tullio",
+   "Anco Marzio",
+   "Tullo Ostilio"
+  ]
+ },
+ {
+  "id": "c3-046",
+  "cat": 3,
+  "diff": "media",
+  "q": "Da dove partì la Spedizione dei Mille nel 1860?",
+  "a": [
+   "Quarto (Genova)",
+   "Marsala",
+   "Livorno",
+   "La Spezia"
+  ]
+ },
+ {
+  "id": "c3-047",
+  "cat": 3,
+  "diff": "media",
+  "q": "Dove sbarcarono i Mille in Sicilia?",
+  "a": [
+   "Marsala",
+   "Palermo",
+   "Messina",
+   "Trapani"
+  ]
+ },
+ {
+  "id": "c3-048",
+  "cat": 3,
+  "diff": "media",
+  "q": "In quale città nacque Giuseppe Garibaldi?",
+  "a": [
+   "Nizza",
+   "Genova",
+   "Torino",
+   "Caprera"
+  ]
+ },
+ {
+  "id": "c3-049",
+  "cat": 3,
+  "diff": "media",
+  "q": "In quale città nacque Giuseppe Mazzini?",
+  "a": [
+   "Genova",
+   "Pisa",
+   "Torino",
+   "Milano"
+  ]
+ },
+ {
+  "id": "c3-050",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale città fu la prima capitale del Regno d'Italia?",
+  "a": [
+   "Torino",
+   "Firenze",
+   "Roma",
+   "Milano"
+  ]
+ },
+ {
+  "id": "c3-051",
+  "cat": 3,
+  "diff": "media",
+  "q": "In che anno avvenne la breccia di Porta Pia?",
+  "a": [
+   "1870",
+   "1861",
+   "1866",
+   "1848"
+  ]
+ },
+ {
+  "id": "c3-052",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quando entrò in vigore la Costituzione italiana?",
+  "a": [
+   "1° gennaio 1948",
+   "2 giugno 1946",
+   "25 aprile 1945",
+   "1° gennaio 1950"
+  ]
+ },
+ {
+  "id": "c3-053",
+  "cat": 3,
+  "diff": "media",
+  "q": "Chi scrisse il testo dell'inno nazionale italiano?",
+  "a": [
+   "Goffredo Mameli",
+   "Michele Novaro",
+   "Giuseppe Verdi",
+   "Ugo Foscolo"
+  ]
+ },
+ {
+  "id": "c3-054",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale di queste città NON fu una repubblica marinara?",
+  "a": [
+   "Napoli",
+   "Pisa",
+   "Amalfi",
+   "Genova"
+  ]
+ },
+ {
+  "id": "c3-055",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale ammiraglio genovese del '500 servì Carlo V?",
+  "a": [
+   "Andrea Doria",
+   "Cristoforo Colombo",
+   "Giovanni da Verrazzano",
+   "Francesco Morosini"
+  ]
+ },
+ {
+  "id": "c3-056",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale borgo NON fa parte delle Cinque Terre?",
+  "a": [
+   "Portovenere",
+   "Riomaggiore",
+   "Manarola",
+   "Corniglia"
+  ]
+ },
+ {
+  "id": "c3-057",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale fiume sfocia tra Chiavari e Lavagna?",
+  "a": [
+   "Entella",
+   "Magra",
+   "Vara",
+   "Bisagno"
+  ]
+ },
+ {
+  "id": "c3-058",
+  "cat": 3,
+  "diff": "media",
+  "q": "La parola \"lavagna\" deriva dalla città ligure famosa per:",
+  "a": [
+   "L'ardesia",
+   "Il marmo",
+   "Il corallo",
+   "Il sale"
+  ]
+ },
+ {
+  "id": "c3-059",
+  "cat": 3,
+  "diff": "media",
+  "q": "La \"chiavarina\", tipica di Chiavari, è un tipo di:",
+  "a": [
+   "Sedia",
+   "Barca",
+   "Focaccia",
+   "Merletto"
+  ]
+ },
+ {
+  "id": "c3-060",
+  "cat": 3,
+  "diff": "media",
+  "q": "Il Golfo dei Poeti si trova presso:",
+  "a": [
+   "La Spezia",
+   "Genova",
+   "Savona",
+   "Imperia"
+  ]
+ },
+ {
+  "id": "c3-061",
+  "cat": 3,
+  "diff": "media",
+  "q": "Dove si trova la \"Baia del Silenzio\"?",
+  "a": [
+   "Sestri Levante",
+   "Camogli",
+   "Lerici",
+   "Varazze"
+  ]
+ },
+ {
+  "id": "c3-062",
+  "cat": 3,
+  "diff": "media",
+  "q": "Dove si trova il \"Cristo degli Abissi\"?",
+  "a": [
+   "San Fruttuoso",
+   "Portovenere",
+   "Capri",
+   "Lampedusa"
+  ]
+ },
+ {
+  "id": "c3-063",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quante province ha la Liguria, contando Genova?",
+  "a": [
+   "4",
+   "3",
+   "5",
+   "6"
+  ]
+ },
+ {
+  "id": "c3-064",
+  "cat": 3,
+  "diff": "media",
+  "q": "In quale provincia si trova Sanremo?",
+  "a": [
+   "Imperia",
+   "Savona",
+   "Genova",
+   "Cuneo"
+  ]
+ },
+ {
+  "id": "c3-065",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale città è soprannominata \"la Superba\"?",
+  "a": [
+   "Genova",
+   "Venezia",
+   "Bologna",
+   "Torino"
+  ]
+ },
+ {
+  "id": "c3-066",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale città vanta l'università più antica d'Occidente (1088)?",
+  "a": [
+   "Bologna",
+   "Padova",
+   "Pavia",
+   "Salerno"
+  ]
+ },
+ {
+  "id": "c3-067",
+  "cat": 3,
+  "diff": "media",
+  "q": "Qual è il nome ufficiale del Colosseo?",
+  "a": [
+   "Anfiteatro Flavio",
+   "Circo Massimo",
+   "Teatro di Marcello",
+   "Foro di Traiano"
+  ]
+ },
+ {
+  "id": "c3-068",
+  "cat": 3,
+  "diff": "media",
+  "q": "Qual è la regione più estesa d'Italia?",
+  "a": [
+   "Sicilia",
+   "Piemonte",
+   "Sardegna",
+   "Lombardia"
+  ]
+ },
+ {
+  "id": "c3-069",
+  "cat": 3,
+  "diff": "media",
+  "q": "Lipari e Stromboli fanno parte delle isole:",
+  "a": [
+   "Eolie",
+   "Egadi",
+   "Pelagie",
+   "Tremiti"
+  ]
+ },
+ {
+  "id": "c3-070",
+  "cat": 3,
+  "diff": "media",
+  "q": "In quale città si trovano i Sassi?",
+  "a": [
+   "Matera",
+   "Potenza",
+   "Altamura",
+   "Gravina"
+  ]
+ },
+ {
+  "id": "c3-071",
+  "cat": 3,
+  "diff": "media",
+  "q": "In che anno cadde l'Impero romano d'Occidente?",
+  "a": [
+   "476 d.C.",
+   "410 d.C.",
+   "395 d.C.",
+   "1453"
+  ]
+ },
+ {
+  "id": "c3-072",
+  "cat": 3,
+  "diff": "media",
+  "q": "Contro chi si sollevò Milano nelle Cinque Giornate del 1848?",
+  "a": [
+   "Austriaci",
+   "Francesi",
+   "Spagnoli",
+   "Piemontesi"
+  ]
+ },
+ {
+  "id": "c3-073",
+  "cat": 3,
+  "diff": "media",
+  "q": "In che anno le donne votarono per la prima volta in un'elezione nazionale?",
+  "a": [
+   "1946",
+   "1919",
+   "1924",
+   "1958"
+  ]
+ },
+ {
+  "id": "c3-074",
+  "cat": 3,
+  "diff": "media",
+  "q": "In quale città si trova la Valle dei Templi?",
+  "a": [
+   "Agrigento",
+   "Siracusa",
+   "Selinunte",
+   "Paestum"
+  ]
+ },
+ {
+  "id": "c3-075",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale lago ha la forma di una Y rovesciata?",
+  "a": [
+   "Lago di Como",
+   "Lago Maggiore",
+   "Lago d'Iseo",
+   "Lago di Garda"
+  ]
+ },
+ {
+  "id": "c3-076",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale regione NON confina con la Liguria?",
+  "a": [
+   "Lombardia",
+   "Piemonte",
+   "Toscana",
+   "Emilia-Romagna"
+  ]
+ },
+ {
+  "id": "c3-077",
+  "cat": 3,
+  "diff": "media",
+  "q": "Quale architetto genovese ridisegnò il Porto Antico nel 1992?",
+  "a": [
+   "Renzo Piano",
+   "Gae Aulenti",
+   "Aldo Rossi",
+   "Massimiliano Fuksas"
+  ]
+ },
+ {
+  "id": "c3-078",
+  "cat": 3,
+  "diff": "media",
+  "q": "Boccadasse è un antico borgo marinaro di quale città?",
+  "a": [
+   "Genova",
+   "Savona",
+   "La Spezia",
+   "Imperia"
+  ]
+ },
+ {
+  "id": "c3-079",
+  "cat": 3,
+  "diff": "media",
+  "q": "Come si chiamano i vicoli del centro storico di Genova?",
+  "a": [
+   "Caruggi",
+   "Calli",
+   "Bassi",
+   "Corti"
+  ]
+ },
+ {
+  "id": "c3-080",
+  "cat": 3,
+  "diff": "media",
+  "q": "Come si chiamava la società segreta fondata da Mazzini nel 1831?",
+  "a": [
+   "Giovine Italia",
+   "Carboneria",
+   "Società Nazionale",
+   "Giovane Europa"
+  ]
+ },
+ {
+  "id": "c3-081",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In che anno Firenze divenne capitale del Regno d'Italia?",
+  "a": [
+   "1865",
+   "1861",
+   "1870",
+   "1871"
+  ]
+ },
+ {
+  "id": "c3-082",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Goffredo Mameli e Michele Novaro erano entrambi di:",
+  "a": [
+   "Genova",
+   "Torino",
+   "Milano",
+   "Nizza"
+  ]
+ },
+ {
+  "id": "c3-083",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In quale città nacque il Tricolore italiano nel 1797?",
+  "a": [
+   "Reggio Emilia",
+   "Modena",
+   "Bologna",
+   "Milano"
+  ]
+ },
+ {
+  "id": "c3-084",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Quale borgo ligure fu repubblica indipendente dal 1192 al 1797?",
+  "a": [
+   "Noli",
+   "Camogli",
+   "Portofino",
+   "Lerici"
+  ]
+ },
+ {
+  "id": "c3-085",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Nella battaglia della Meloria (1284) Genova sconfisse:",
+  "a": [
+   "Pisa",
+   "Venezia",
+   "Amalfi",
+   "Gli Aragonesi"
+  ]
+ },
+ {
+  "id": "c3-086",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Papa Innocenzo IV apparteneva a quale famiglia di Lavagna?",
+  "a": [
+   "Fieschi",
+   "Doria",
+   "Spinola",
+   "Grimaldi"
+  ]
+ },
+ {
+  "id": "c3-087",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In quale località Scipione sconfisse Annibale nel 202 a.C.?",
+  "a": [
+   "Zama",
+   "Canne",
+   "Trasimeno",
+   "Trebbia"
+  ]
+ },
+ {
+  "id": "c3-088",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Chi fu l'ultimo imperatore romano d'Occidente?",
+  "a": [
+   "Romolo Augustolo",
+   "Teodosio",
+   "Valentiniano III",
+   "Odoacre"
+  ]
+ },
+ {
+  "id": "c3-089",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Quale città fu capitale del Regno longobardo?",
+  "a": [
+   "Pavia",
+   "Milano",
+   "Ravenna",
+   "Monza"
+  ]
+ },
+ {
+  "id": "c3-090",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In che anno scoppiò la rivolta dei Vespri siciliani?",
+  "a": [
+   "1282",
+   "1266",
+   "1302",
+   "1347"
+  ]
+ },
+ {
+  "id": "c3-091",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Quale imperatore svevo era detto \"Stupor mundi\"?",
+  "a": [
+   "Federico II",
+   "Federico Barbarossa",
+   "Enrico VI",
+   "Corrado IV"
+  ]
+ },
+ {
+  "id": "c3-092",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In che anno fu concesso lo Statuto Albertino?",
+  "a": [
+   "1848",
+   "1821",
+   "1831",
+   "1861"
+  ]
+ },
+ {
+  "id": "c3-093",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In che anno furono firmati i Trattati di Roma (CEE)?",
+  "a": [
+   "1957",
+   "1951",
+   "1949",
+   "1963"
+  ]
+ },
+ {
+  "id": "c3-094",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In quale via di Genova si trovano molti Palazzi dei Rolli?",
+  "a": [
+   "Via Garibaldi",
+   "Via XX Settembre",
+   "Via del Campo",
+   "Via Prè"
+  ]
+ },
+ {
+  "id": "c3-095",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Come si chiamava l'istituto finanziario della Repubblica di Genova?",
+  "a": [
+   "Banco di San Giorgio",
+   "Monte dei Paschi",
+   "Banco di Rialto",
+   "Banco Ambrosiano"
+  ]
+ },
+ {
+  "id": "c3-096",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Chi fu il primo Presidente del Consiglio del Regno d'Italia?",
+  "a": [
+   "Camillo Benso di Cavour",
+   "Bettino Ricasoli",
+   "Urbano Rattazzi",
+   "Massimo d'Azeglio"
+  ]
+ },
+ {
+  "id": "c3-097",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Qual è il punto più alto dell'Appennino?",
+  "a": [
+   "Corno Grande",
+   "Monte Cimone",
+   "Monte Vettore",
+   "Monte Pollino"
+  ]
+ },
+ {
+  "id": "c3-098",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Quale lingua, oltre all'italiano, è ufficiale in Valle d'Aosta?",
+  "a": [
+   "Francese",
+   "Tedesco",
+   "Ladino",
+   "Occitano"
+  ]
+ },
+ {
+  "id": "c3-099",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "Quale battaglia del 1918 segnò la vittoria italiana nella Grande Guerra?",
+  "a": [
+   "Vittorio Veneto",
+   "Caporetto",
+   "Isonzo",
+   "Custoza"
+  ]
+ },
+ {
+  "id": "c3-100",
+  "cat": 3,
+  "diff": "difficile",
+  "q": "In che anno Roma ospitò le Olimpiadi estive?",
+  "a": [
+   "1960",
+   "1956",
+   "1964",
+   "1972"
+  ]
+ },
+ {
+  "id": "c4-001",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse la \"Divina Commedia\"?",
+  "a": [
+   "Dante Alighieri",
+   "Francesco Petrarca",
+   "Giovanni Boccaccio",
+   "Ludovico Ariosto"
+  ]
+ },
+ {
+  "id": "c4-002",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Quale NON è una cantica della Divina Commedia?",
+  "a": [
+   "Limbo",
+   "Inferno",
+   "Purgatorio",
+   "Paradiso"
+  ]
+ },
+ {
+  "id": "c4-003",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi guida Dante attraverso l'Inferno?",
+  "a": [
+   "Virgilio",
+   "Beatrice",
+   "Omero",
+   "Ovidio"
+  ]
+ },
+ {
+  "id": "c4-004",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse il \"Decameron\"?",
+  "a": [
+   "Giovanni Boccaccio",
+   "Dante Alighieri",
+   "Francesco Petrarca",
+   "Niccolò Machiavelli"
+  ]
+ },
+ {
+  "id": "c4-005",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse \"I promessi sposi\"?",
+  "a": [
+   "Alessandro Manzoni",
+   "Giovanni Verga",
+   "Ugo Foscolo",
+   "Giacomo Leopardi"
+  ]
+ },
+ {
+  "id": "c4-006",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Come si chiamano i protagonisti de \"I promessi sposi\"?",
+  "a": [
+   "Renzo e Lucia",
+   "Paolo e Francesca",
+   "Romeo e Giulietta",
+   "Tristano e Isotta"
+  ]
+ },
+ {
+  "id": "c4-007",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse la poesia \"L'infinito\"?",
+  "a": [
+   "Giacomo Leopardi",
+   "Giosuè Carducci",
+   "Giovanni Pascoli",
+   "Ugo Foscolo"
+  ]
+ },
+ {
+  "id": "c4-008",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi è l'autore di \"Le avventure di Pinocchio\"?",
+  "a": [
+   "Carlo Collodi",
+   "Edmondo De Amicis",
+   "Gianni Rodari",
+   "Emilio Salgari"
+  ]
+ },
+ {
+  "id": "c4-009",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse \"Il Principe\"?",
+  "a": [
+   "Niccolò Machiavelli",
+   "Francesco Guicciardini",
+   "Baldassarre Castiglione",
+   "Dante Alighieri"
+  ]
+ },
+ {
+  "id": "c4-010",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse \"Il nome della rosa\"?",
+  "a": [
+   "Umberto Eco",
+   "Italo Calvino",
+   "Alberto Moravia",
+   "Andrea Camilleri"
+  ]
+ },
+ {
+  "id": "c4-011",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi creò Sandokan e i pirati della Malesia?",
+  "a": [
+   "Emilio Salgari",
+   "Jules Verne",
+   "Carlo Collodi",
+   "Edmondo De Amicis"
+  ]
+ },
+ {
+  "id": "c4-012",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scrisse il libro \"Cuore\"?",
+  "a": [
+   "Edmondo De Amicis",
+   "Carlo Collodi",
+   "Alessandro Manzoni",
+   "Giovanni Verga"
+  ]
+ },
+ {
+  "id": "c4-013",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi ha creato il commissario Montalbano?",
+  "a": [
+   "Andrea Camilleri",
+   "Carlo Lucarelli",
+   "Leonardo Sciascia",
+   "Giorgio Faletti"
+  ]
+ },
+ {
+  "id": "c4-014",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi dipinse la \"Gioconda\"?",
+  "a": [
+   "Leonardo da Vinci",
+   "Raffaello",
+   "Michelangelo",
+   "Tiziano"
+  ]
+ },
+ {
+  "id": "c4-015",
+  "cat": 4,
+  "diff": "facile",
+  "q": "In quale museo è esposta la \"Gioconda\"?",
+  "a": [
+   "Louvre",
+   "Uffizi",
+   "Prado",
+   "National Gallery"
+  ]
+ },
+ {
+  "id": "c4-016",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi affrescò la volta della Cappella Sistina?",
+  "a": [
+   "Michelangelo",
+   "Raffaello",
+   "Leonardo da Vinci",
+   "Botticelli"
+  ]
+ },
+ {
+  "id": "c4-017",
+  "cat": 4,
+  "diff": "facile",
+  "q": "In quale città si trova il \"David\" di Michelangelo?",
+  "a": [
+   "Firenze",
+   "Roma",
+   "Milano",
+   "Venezia"
+  ]
+ },
+ {
+  "id": "c4-018",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi dipinse \"La nascita di Venere\"?",
+  "a": [
+   "Sandro Botticelli",
+   "Leonardo da Vinci",
+   "Raffaello",
+   "Tiziano"
+  ]
+ },
+ {
+  "id": "c4-019",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi diresse \"La dolce vita\" (1960)?",
+  "a": [
+   "Federico Fellini",
+   "Michelangelo Antonioni",
+   "Luchino Visconti",
+   "Vittorio De Sica"
+  ]
+ },
+ {
+  "id": "c4-020",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi diresse e interpretò \"La vita è bella\"?",
+  "a": [
+   "Roberto Benigni",
+   "Massimo Troisi",
+   "Carlo Verdone",
+   "Nanni Moretti"
+  ]
+ },
+ {
+  "id": "c4-021",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi diresse \"Nuovo Cinema Paradiso\"?",
+  "a": [
+   "Giuseppe Tornatore",
+   "Gabriele Salvatores",
+   "Paolo Sorrentino",
+   "Ettore Scola"
+  ]
+ },
+ {
+  "id": "c4-022",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi diresse \"La grande bellezza\" (2013)?",
+  "a": [
+   "Paolo Sorrentino",
+   "Matteo Garrone",
+   "Paolo Virzì",
+   "Nanni Moretti"
+  ]
+ },
+ {
+  "id": "c4-023",
+  "cat": 4,
+  "diff": "facile",
+  "q": "A quale genere è legato il regista Sergio Leone?",
+  "a": [
+   "Western",
+   "Horror",
+   "Fantascienza",
+   "Musical"
+  ]
+ },
+ {
+  "id": "c4-024",
+  "cat": 4,
+  "diff": "facile",
+  "q": "In quale fontana fa il bagno Anita Ekberg ne \"La dolce vita\"?",
+  "a": [
+   "Fontana di Trevi",
+   "Fontana dei Fiumi",
+   "Barcaccia",
+   "Fontana del Tritone"
+  ]
+ },
+ {
+  "id": "c4-025",
+  "cat": 4,
+  "diff": "facile",
+  "q": "In quale città si trovano gli studi di Cinecittà?",
+  "a": [
+   "Roma",
+   "Milano",
+   "Torino",
+   "Napoli"
+  ]
+ },
+ {
+  "id": "c4-026",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Qual è il massimo premio della Mostra del cinema di Venezia?",
+  "a": [
+   "Leone d'oro",
+   "Palma d'oro",
+   "Orso d'oro",
+   "David di Donatello"
+  ]
+ },
+ {
+  "id": "c4-027",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi interpretava il ragionier Fantozzi?",
+  "a": [
+   "Paolo Villaggio",
+   "Lino Banfi",
+   "Renato Pozzetto",
+   "Alberto Sordi"
+  ]
+ },
+ {
+  "id": "c4-028",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Con quale attore fece coppia fissa Terence Hill?",
+  "a": [
+   "Bud Spencer",
+   "Giuliano Gemma",
+   "Franco Nero",
+   "Tomas Milian"
+  ]
+ },
+ {
+  "id": "c4-029",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi compose l'opera \"La traviata\"?",
+  "a": [
+   "Giuseppe Verdi",
+   "Giacomo Puccini",
+   "Gioachino Rossini",
+   "Gaetano Donizetti"
+  ]
+ },
+ {
+  "id": "c4-030",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi compose \"Madama Butterfly\"?",
+  "a": [
+   "Giacomo Puccini",
+   "Giuseppe Verdi",
+   "Pietro Mascagni",
+   "Vincenzo Bellini"
+  ]
+ },
+ {
+  "id": "c4-031",
+  "cat": 4,
+  "diff": "facile",
+  "q": "In quale città si trova il Teatro alla Scala?",
+  "a": [
+   "Milano",
+   "Venezia",
+   "Napoli",
+   "Torino"
+  ]
+ },
+ {
+  "id": "c4-032",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi dipinse \"L'ultima cena\" di Santa Maria delle Grazie?",
+  "a": [
+   "Leonardo da Vinci",
+   "Michelangelo",
+   "Giotto",
+   "Caravaggio"
+  ]
+ },
+ {
+  "id": "c4-033",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi costruisce Pinocchio nel romanzo di Collodi?",
+  "a": [
+   "Geppetto",
+   "Mastro Ciliegia",
+   "Mangiafuoco",
+   "Lucignolo"
+  ]
+ },
+ {
+  "id": "c4-034",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi è l'autore di \"Se questo è un uomo\"?",
+  "a": [
+   "Primo Levi",
+   "Elie Wiesel",
+   "Italo Calvino",
+   "Cesare Pavese"
+  ]
+ },
+ {
+  "id": "c4-035",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Quale scrittore creò \"Il barone rampante\"?",
+  "a": [
+   "Italo Calvino",
+   "Dino Buzzati",
+   "Alberto Moravia",
+   "Cesare Pavese"
+  ]
+ },
+ {
+  "id": "c4-036",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi scolpì la \"Pietà\" della Basilica di San Pietro?",
+  "a": [
+   "Michelangelo",
+   "Bernini",
+   "Canova",
+   "Donatello"
+  ]
+ },
+ {
+  "id": "c4-037",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi interpretava il protagonista di \"Un americano a Roma\"?",
+  "a": [
+   "Alberto Sordi",
+   "Totò",
+   "Nino Manfredi",
+   "Vittorio Gassman"
+  ]
+ },
+ {
+  "id": "c4-038",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi diresse \"Il buono, il brutto, il cattivo\"?",
+  "a": [
+   "Sergio Leone",
+   "Sergio Corbucci",
+   "Sergio Sollima",
+   "Duccio Tessari"
+  ]
+ },
+ {
+  "id": "c4-039",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Chi creò il fumetto \"Corto Maltese\"?",
+  "a": [
+   "Hugo Pratt",
+   "Milo Manara",
+   "Guido Crepax",
+   "Andrea Pazienza"
+  ]
+ },
+ {
+  "id": "c4-040",
+  "cat": 4,
+  "diff": "facile",
+  "q": "Quale opera di Puccini contiene l'aria \"Nessun dorma\"?",
+  "a": [
+   "Turandot",
+   "Tosca",
+   "La bohème",
+   "Manon Lescaut"
+  ]
+ },
+ {
+  "id": "c4-041",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi era la donna amata e cantata da Petrarca?",
+  "a": [
+   "Laura",
+   "Beatrice",
+   "Fiammetta",
+   "Silvia"
+  ]
+ },
+ {
+  "id": "c4-042",
+  "cat": 4,
+  "diff": "media",
+  "q": "Quante novelle contiene il \"Decameron\"?",
+  "a": [
+   "100",
+   "50",
+   "10",
+   "1001"
+  ]
+ },
+ {
+  "id": "c4-043",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale secolo è ambientato \"I promessi sposi\"?",
+  "a": [
+   "Seicento",
+   "Cinquecento",
+   "Settecento",
+   "Ottocento"
+  ]
+ },
+ {
+  "id": "c4-044",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale paese nacque Giacomo Leopardi?",
+  "a": [
+   "Recanati",
+   "Macerata",
+   "Urbino",
+   "Loreto"
+  ]
+ },
+ {
+  "id": "c4-045",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse \"L'Orlando furioso\"?",
+  "a": [
+   "Ludovico Ariosto",
+   "Torquato Tasso",
+   "Matteo Maria Boiardo",
+   "Luigi Pulci"
+  ]
+ },
+ {
+  "id": "c4-046",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse \"I Malavoglia\"?",
+  "a": [
+   "Giovanni Verga",
+   "Luigi Capuana",
+   "Federico De Roberto",
+   "Grazia Deledda"
+  ]
+ },
+ {
+  "id": "c4-047",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse \"Il fu Mattia Pascal\"?",
+  "a": [
+   "Luigi Pirandello",
+   "Italo Svevo",
+   "Gabriele D'Annunzio",
+   "Giovanni Verga"
+  ]
+ },
+ {
+  "id": "c4-048",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse \"La coscienza di Zeno\"?",
+  "a": [
+   "Italo Svevo",
+   "Luigi Pirandello",
+   "Umberto Saba",
+   "Alberto Moravia"
+  ]
+ },
+ {
+  "id": "c4-049",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città nacque Eugenio Montale?",
+  "a": [
+   "Genova",
+   "Firenze",
+   "Milano",
+   "La Spezia"
+  ]
+ },
+ {
+  "id": "c4-050",
+  "cat": 4,
+  "diff": "media",
+  "q": "\"Ossi di seppia\" è la prima raccolta poetica di:",
+  "a": [
+   "Eugenio Montale",
+   "Giuseppe Ungaretti",
+   "Salvatore Quasimodo",
+   "Umberto Saba"
+  ]
+ },
+ {
+  "id": "c4-051",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse \"M'illumino / d'immenso\"?",
+  "a": [
+   "Giuseppe Ungaretti",
+   "Eugenio Montale",
+   "Salvatore Quasimodo",
+   "Giovanni Pascoli"
+  ]
+ },
+ {
+  "id": "c4-052",
+  "cat": 4,
+  "diff": "media",
+  "q": "Quale autore italiano vinse il Nobel per la letteratura nel 1997?",
+  "a": [
+   "Dario Fo",
+   "Umberto Eco",
+   "Alberto Moravia",
+   "Italo Calvino"
+  ]
+ },
+ {
+  "id": "c4-053",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse \"Il Gattopardo\"?",
+  "a": [
+   "Tomasi di Lampedusa",
+   "Leonardo Sciascia",
+   "Giovanni Verga",
+   "Elio Vittorini"
+  ]
+ },
+ {
+  "id": "c4-054",
+  "cat": 4,
+  "diff": "media",
+  "q": "Come si chiama la villa-museo di D'Annunzio sul Garda?",
+  "a": [
+   "Vittoriale degli Italiani",
+   "Villa Borghese",
+   "Villa Carlotta",
+   "Villa d'Este"
+  ]
+ },
+ {
+  "id": "c4-055",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse la commedia \"La locandiera\"?",
+  "a": [
+   "Carlo Goldoni",
+   "Carlo Gozzi",
+   "Vittorio Alfieri",
+   "Pietro Metastasio"
+  ]
+ },
+ {
+  "id": "c4-056",
+  "cat": 4,
+  "diff": "media",
+  "q": "Come si chiama la città immaginaria del commissario Montalbano?",
+  "a": [
+   "Vigàta",
+   "Montelusa",
+   "Regalpetra",
+   "Macondo"
+  ]
+ },
+ {
+  "id": "c4-057",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città è ambientata \"L'amica geniale\"?",
+  "a": [
+   "Napoli",
+   "Palermo",
+   "Bari",
+   "Roma"
+  ]
+ },
+ {
+  "id": "c4-058",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città morì e fu sepolto Dante?",
+  "a": [
+   "Ravenna",
+   "Firenze",
+   "Verona",
+   "Bologna"
+  ]
+ },
+ {
+  "id": "c4-059",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi dipinse \"La scuola di Atene\" in Vaticano?",
+  "a": [
+   "Raffaello",
+   "Michelangelo",
+   "Leonardo da Vinci",
+   "Perugino"
+  ]
+ },
+ {
+  "id": "c4-060",
+  "cat": 4,
+  "diff": "media",
+  "q": "Qual era il vero nome di Caravaggio?",
+  "a": [
+   "Michelangelo Merisi",
+   "Michelangelo Buonarroti",
+   "Annibale Carracci",
+   "Guido Reni"
+  ]
+ },
+ {
+  "id": "c4-061",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi progettò il colonnato di piazza San Pietro?",
+  "a": [
+   "Gian Lorenzo Bernini",
+   "Francesco Borromini",
+   "Donato Bramante",
+   "Michelangelo"
+  ]
+ },
+ {
+  "id": "c4-062",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi progettò la cupola di Santa Maria del Fiore a Firenze?",
+  "a": [
+   "Filippo Brunelleschi",
+   "Leon Battista Alberti",
+   "Michelangelo",
+   "Giotto"
+  ]
+ },
+ {
+  "id": "c4-063",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città si trova la Cappella degli Scrovegni di Giotto?",
+  "a": [
+   "Padova",
+   "Assisi",
+   "Firenze",
+   "Ravenna"
+  ]
+ },
+ {
+  "id": "c4-064",
+  "cat": 4,
+  "diff": "media",
+  "q": "Quale artista livornese è famoso per i volti allungati?",
+  "a": [
+   "Amedeo Modigliani",
+   "Giovanni Fattori",
+   "Giorgio Morandi",
+   "Renato Guttuso"
+  ]
+ },
+ {
+  "id": "c4-065",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi scrisse il Manifesto del Futurismo (1909)?",
+  "a": [
+   "Filippo Tommaso Marinetti",
+   "Umberto Boccioni",
+   "Giacomo Balla",
+   "Gabriele D'Annunzio"
+  ]
+ },
+ {
+  "id": "c4-066",
+  "cat": 4,
+  "diff": "media",
+  "q": "Quale artista è famoso per i \"tagli\" sulla tela?",
+  "a": [
+   "Lucio Fontana",
+   "Alberto Burri",
+   "Piero Manzoni",
+   "Giorgio Morandi"
+  ]
+ },
+ {
+  "id": "c4-067",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città nacque Federico Fellini?",
+  "a": [
+   "Rimini",
+   "Ravenna",
+   "Cesena",
+   "Bologna"
+  ]
+ },
+ {
+  "id": "c4-068",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi diresse \"Ladri di biciclette\" (1948)?",
+  "a": [
+   "Vittorio De Sica",
+   "Roberto Rossellini",
+   "Luchino Visconti",
+   "Federico Fellini"
+  ]
+ },
+ {
+  "id": "c4-069",
+  "cat": 4,
+  "diff": "media",
+  "q": "Per quale film Sophia Loren vinse l'Oscar?",
+  "a": [
+   "La ciociara",
+   "Matrimonio all'italiana",
+   "Una giornata particolare",
+   "Ieri, oggi, domani"
+  ]
+ },
+ {
+  "id": "c4-070",
+  "cat": 4,
+  "diff": "media",
+  "q": "Qual era il vero nome di Totò?",
+  "a": [
+   "Antonio de Curtis",
+   "Antonio Esposito",
+   "Salvatore Cascio",
+   "Eduardo Scarpetta"
+  ]
+ },
+ {
+  "id": "c4-071",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi compose le musiche de \"Il padrino\" (1972)?",
+  "a": [
+   "Nino Rota",
+   "Ennio Morricone",
+   "Riz Ortolani",
+   "Piero Piccioni"
+  ]
+ },
+ {
+  "id": "c4-072",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città nacque Paolo Villaggio?",
+  "a": [
+   "Genova",
+   "Milano",
+   "Roma",
+   "Torino"
+  ]
+ },
+ {
+  "id": "c4-073",
+  "cat": 4,
+  "diff": "media",
+  "q": "Prima di fare l'attore Bud Spencer fu campione di:",
+  "a": [
+   "Nuoto",
+   "Boxe",
+   "Lotta",
+   "Rugby"
+  ]
+ },
+ {
+  "id": "c4-074",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi diresse \"Mediterraneo\", Oscar nel 1992?",
+  "a": [
+   "Gabriele Salvatores",
+   "Giuseppe Tornatore",
+   "Ettore Scola",
+   "Nanni Moretti"
+  ]
+ },
+ {
+  "id": "c4-075",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi diresse \"L'ultimo imperatore\" (1987)?",
+  "a": [
+   "Bernardo Bertolucci",
+   "Sergio Leone",
+   "Franco Zeffirelli",
+   "Lina Wertmüller"
+  ]
+ },
+ {
+  "id": "c4-076",
+  "cat": 4,
+  "diff": "media",
+  "q": "Chi creò il fumetto \"Dylan Dog\"?",
+  "a": [
+   "Tiziano Sclavi",
+   "Gian Luigi Bonelli",
+   "Hugo Pratt",
+   "Alfredo Castelli"
+  ]
+ },
+ {
+  "id": "c4-077",
+  "cat": 4,
+  "diff": "media",
+  "q": "Quale personaggio crearono le sorelle Giussani?",
+  "a": [
+   "Diabolik",
+   "Satanik",
+   "Kriminal",
+   "Tex"
+  ]
+ },
+ {
+  "id": "c4-078",
+  "cat": 4,
+  "diff": "media",
+  "q": "In quale città nacque Giacomo Puccini?",
+  "a": [
+   "Lucca",
+   "Pisa",
+   "Firenze",
+   "Livorno"
+  ]
+ },
+ {
+  "id": "c4-079",
+  "cat": 4,
+  "diff": "media",
+  "q": "Come si chiama il teatro d'opera di Genova?",
+  "a": [
+   "Carlo Felice",
+   "San Carlo",
+   "La Fenice",
+   "Teatro Regio"
+  ]
+ },
+ {
+  "id": "c4-080",
+  "cat": 4,
+  "diff": "media",
+  "q": "Per quale città fu commissionata l'\"Aida\" di Verdi?",
+  "a": [
+   "Il Cairo",
+   "Parigi",
+   "Milano",
+   "San Pietroburgo"
+  ]
+ },
+ {
+  "id": "c4-081",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "In quale città ligure trascorse l'infanzia Italo Calvino?",
+  "a": [
+   "Sanremo",
+   "Imperia",
+   "Genova",
+   "Savona"
+  ]
+ },
+ {
+  "id": "c4-082",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Qual era il vero nome di Carlo Collodi?",
+  "a": [
+   "Carlo Lorenzini",
+   "Carlo Lorenzetti",
+   "Carlo Bernardini",
+   "Carlo Fucini"
+  ]
+ },
+ {
+  "id": "c4-083",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Quale scrittrice sarda vinse il Nobel nel 1926?",
+  "a": [
+   "Grazia Deledda",
+   "Matilde Serao",
+   "Sibilla Aleramo",
+   "Elsa Morante"
+  ]
+ },
+ {
+  "id": "c4-084",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi fu il primo italiano a vincere il Nobel per la letteratura?",
+  "a": [
+   "Giosuè Carducci",
+   "Luigi Pirandello",
+   "Gabriele D'Annunzio",
+   "Giovanni Pascoli"
+  ]
+ },
+ {
+  "id": "c4-085",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Quale poeta vinse il Nobel per la letteratura nel 1959?",
+  "a": [
+   "Salvatore Quasimodo",
+   "Eugenio Montale",
+   "Giuseppe Ungaretti",
+   "Umberto Saba"
+  ]
+ },
+ {
+  "id": "c4-086",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Su quale isola greca nacque Ugo Foscolo?",
+  "a": [
+   "Zante",
+   "Corfù",
+   "Creta",
+   "Rodi"
+  ]
+ },
+ {
+  "id": "c4-087",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi scrisse \"Lessico famigliare\" (1963)?",
+  "a": [
+   "Natalia Ginzburg",
+   "Elsa Morante",
+   "Anna Maria Ortese",
+   "Alba de Céspedes"
+  ]
+ },
+ {
+  "id": "c4-088",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi scrisse \"L'isola di Arturo\"?",
+  "a": [
+   "Elsa Morante",
+   "Natalia Ginzburg",
+   "Grazia Deledda",
+   "Dacia Maraini"
+  ]
+ },
+ {
+  "id": "c4-089",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi dipinse il \"Cristo morto\" in scorcio di Brera?",
+  "a": [
+   "Andrea Mantegna",
+   "Piero della Francesca",
+   "Giovanni Bellini",
+   "Antonello da Messina"
+  ]
+ },
+ {
+  "id": "c4-090",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi dipinse \"Giuditta che decapita Oloferne\" (Uffizi)?",
+  "a": [
+   "Artemisia Gentileschi",
+   "Sofonisba Anguissola",
+   "Lavinia Fontana",
+   "Rosalba Carriera"
+  ]
+ },
+ {
+  "id": "c4-091",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Quale pittore componeva ritratti con frutta e ortaggi?",
+  "a": [
+   "Giuseppe Arcimboldo",
+   "Caravaggio",
+   "Giorgione",
+   "Pontormo"
+  ]
+ },
+ {
+  "id": "c4-092",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Per quale film Anna Magnani vinse l'Oscar?",
+  "a": [
+   "La rosa tatuata",
+   "Roma città aperta",
+   "Bellissima",
+   "Mamma Roma"
+  ]
+ },
+ {
+  "id": "c4-093",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi diresse \"I soliti ignoti\" (1958)?",
+  "a": [
+   "Mario Monicelli",
+   "Dino Risi",
+   "Luigi Comencini",
+   "Pietro Germi"
+  ]
+ },
+ {
+  "id": "c4-094",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi diresse \"Il sorpasso\" (1962)?",
+  "a": [
+   "Dino Risi",
+   "Mario Monicelli",
+   "Ettore Scola",
+   "Luigi Zampa"
+  ]
+ },
+ {
+  "id": "c4-095",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi diresse \"Blow-Up\" (1966)?",
+  "a": [
+   "Michelangelo Antonioni",
+   "Federico Fellini",
+   "Pier Paolo Pasolini",
+   "Bernardo Bertolucci"
+  ]
+ },
+ {
+  "id": "c4-096",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi creò il personaggio animato \"La Linea\"?",
+  "a": [
+   "Osvaldo Cavandoli",
+   "Bruno Bozzetto",
+   "Emanuele Luzzati",
+   "Guido Manuli"
+  ]
+ },
+ {
+  "id": "c4-097",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Chi creò Tex Willer nel 1948?",
+  "a": [
+   "Gian Luigi Bonelli",
+   "Sergio Bonelli",
+   "Tiziano Sclavi",
+   "Benito Jacovitti"
+  ]
+ },
+ {
+  "id": "c4-098",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "In quale frazione di Busseto nacque Giuseppe Verdi?",
+  "a": [
+   "Roncole",
+   "Sant'Agata",
+   "Soragna",
+   "Zibello"
+  ]
+ },
+ {
+  "id": "c4-099",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Quale film di Visconti vinse la Palma d'oro nel 1963?",
+  "a": [
+   "Il Gattopardo",
+   "Senso",
+   "Rocco e i suoi fratelli",
+   "Morte a Venezia"
+  ]
+ },
+ {
+  "id": "c4-100",
+  "cat": 4,
+  "diff": "difficile",
+  "q": "Quale pittore genovese era detto \"il Grechetto\"?",
+  "a": [
+   "G. B. Castiglione",
+   "Bernardo Strozzi",
+   "Luca Cambiaso",
+   "Alessandro Magnasco"
+  ]
+ },
+ {
+  "id": "c5-001",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è il pianeta più vicino al Sole?",
+  "a": [
+   "Mercurio",
+   "Venere",
+   "Marte",
+   "Terra"
+  ]
+ },
+ {
+  "id": "c5-002",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale pianeta è detto \"il pianeta rosso\"?",
+  "a": [
+   "Marte",
+   "Giove",
+   "Venere",
+   "Saturno"
+  ]
+ },
+ {
+  "id": "c5-003",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è il simbolo chimico dell'oro?",
+  "a": [
+   "Au",
+   "Ag",
+   "Or",
+   "Go"
+  ]
+ },
+ {
+  "id": "c5-004",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è la formula chimica dell'acqua?",
+  "a": [
+   "H2O",
+   "CO2",
+   "O2",
+   "H2O2"
+  ]
+ },
+ {
+  "id": "c5-005",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale gas assorbono le piante con la fotosintesi?",
+  "a": [
+   "Anidride carbonica",
+   "Ossigeno",
+   "Azoto",
+   "Elio"
+  ]
+ },
+ {
+  "id": "c5-006",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quante zampe ha un insetto?",
+  "a": [
+   "6",
+   "4",
+   "8",
+   "10"
+  ]
+ },
+ {
+  "id": "c5-007",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quante zampe ha un ragno?",
+  "a": [
+   "8",
+   "6",
+   "10",
+   "12"
+  ]
+ },
+ {
+  "id": "c5-008",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è l'animale più grande mai esistito?",
+  "a": [
+   "Balenottera azzurra",
+   "Elefante africano",
+   "Squalo balena",
+   "Argentinosauro"
+  ]
+ },
+ {
+  "id": "c5-009",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è l'animale terrestre più veloce?",
+  "a": [
+   "Ghepardo",
+   "Leone",
+   "Antilope",
+   "Levriero"
+  ]
+ },
+ {
+  "id": "c5-010",
+  "cat": 5,
+  "diff": "facile",
+  "q": "A quale classe appartengono le balene?",
+  "a": [
+   "Mammiferi",
+   "Pesci",
+   "Rettili",
+   "Anfibi"
+  ]
+ },
+ {
+  "id": "c5-011",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è l'unico mammifero capace di volo attivo?",
+  "a": [
+   "Pipistrello",
+   "Scoiattolo volante",
+   "Petauro dello zucchero",
+   "Lemure volante"
+  ]
+ },
+ {
+  "id": "c5-012",
+  "cat": 5,
+  "diff": "facile",
+  "q": "A che temperatura bolle l'acqua al livello del mare?",
+  "a": [
+   "100 °C",
+   "90 °C",
+   "80 °C",
+   "120 °C"
+  ]
+ },
+ {
+  "id": "c5-013",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Chi inventò la pila elettrica?",
+  "a": [
+   "Alessandro Volta",
+   "Luigi Galvani",
+   "Guglielmo Marconi",
+   "Antonio Meucci"
+  ]
+ },
+ {
+  "id": "c5-014",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Chi formulò la legge della gravitazione universale?",
+  "a": [
+   "Isaac Newton",
+   "Galileo Galilei",
+   "Albert Einstein",
+   "Keplero"
+  ]
+ },
+ {
+  "id": "c5-015",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Chi formulò la teoria della relatività?",
+  "a": [
+   "Albert Einstein",
+   "Isaac Newton",
+   "Niels Bohr",
+   "Max Planck"
+  ]
+ },
+ {
+  "id": "c5-016",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Chi scrisse \"L'origine delle specie\" (1859)?",
+  "a": [
+   "Charles Darwin",
+   "Gregor Mendel",
+   "Jean-Baptiste Lamarck",
+   "Alfred Wallace"
+  ]
+ },
+ {
+  "id": "c5-017",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quanto vale circa pi greco?",
+  "a": [
+   "3,14",
+   "2,72",
+   "1,62",
+   "3,41"
+  ]
+ },
+ {
+  "id": "c5-018",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è la radice quadrata di 144?",
+  "a": [
+   "12",
+   "14",
+   "11",
+   "16"
+  ]
+ },
+ {
+  "id": "c5-019",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale di questi è un numero primo?",
+  "a": [
+   "17",
+   "21",
+   "27",
+   "33"
+  ]
+ },
+ {
+  "id": "c5-020",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quanto vale la somma degli angoli interni di un triangolo?",
+  "a": [
+   "180°",
+   "90°",
+   "270°",
+   "360°"
+  ]
+ },
+ {
+  "id": "c5-021",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Nella sequenza 1, 1, 2, 3, 5, quale numero viene dopo?",
+  "a": [
+   "8",
+   "6",
+   "7",
+   "9"
+  ]
+ },
+ {
+  "id": "c5-022",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale metallo è liquido a temperatura ambiente?",
+  "a": [
+   "Mercurio",
+   "Piombo",
+   "Stagno",
+   "Alluminio"
+  ]
+ },
+ {
+  "id": "c5-023",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Di quale elemento è fatto il diamante?",
+  "a": [
+   "Carbonio",
+   "Silicio",
+   "Quarzo",
+   "Ferro"
+  ]
+ },
+ {
+  "id": "c5-024",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Che cosa misura la scala Richter?",
+  "a": [
+   "Magnitudo dei terremoti",
+   "Forza del vento",
+   "Durezza dei minerali",
+   "Acidità"
+  ]
+ },
+ {
+  "id": "c5-025",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Da quali raggi ci protegge lo strato di ozono?",
+  "a": [
+   "Ultravioletti",
+   "Infrarossi",
+   "Raggi X",
+   "Microonde"
+  ]
+ },
+ {
+  "id": "c5-026",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Chi fu il primo uomo a camminare sulla Luna?",
+  "a": [
+   "Neil Armstrong",
+   "Buzz Aldrin",
+   "Jurij Gagarin",
+   "Michael Collins"
+  ]
+ },
+ {
+  "id": "c5-027",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Chi fu il primo uomo nello spazio?",
+  "a": [
+   "Jurij Gagarin",
+   "Neil Armstrong",
+   "Alan Shepard",
+   "John Glenn"
+  ]
+ },
+ {
+  "id": "c5-028",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Come si chiama la nostra galassia?",
+  "a": [
+   "Via Lattea",
+   "Andromeda",
+   "Orione",
+   "Magellano"
+  ]
+ },
+ {
+  "id": "c5-029",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Che cosa misura l'anno luce?",
+  "a": [
+   "Una distanza",
+   "Un tempo",
+   "Una velocità",
+   "Una luminosità"
+  ]
+ },
+ {
+  "id": "c5-030",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale pigmento rende verdi le foglie?",
+  "a": [
+   "Clorofilla",
+   "Carotene",
+   "Melanina",
+   "Emoglobina"
+  ]
+ },
+ {
+  "id": "c5-031",
+  "cat": 5,
+  "diff": "facile",
+  "q": "A quale classe di animali appartiene la rana?",
+  "a": [
+   "Anfibi",
+   "Rettili",
+   "Pesci",
+   "Mammiferi"
+  ]
+ },
+ {
+  "id": "c5-032",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quanti bit ci sono in un byte?",
+  "a": [
+   "8",
+   "4",
+   "16",
+   "10"
+  ]
+ },
+ {
+  "id": "c5-033",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quali cifre usa il sistema binario?",
+  "a": [
+   "0 e 1",
+   "1 e 2",
+   "0 e 9",
+   "0, 1 e 2"
+  ]
+ },
+ {
+  "id": "c5-034",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Come si chiama la disposizione di tastiera più diffusa?",
+  "a": [
+   "QWERTY",
+   "AZERTY",
+   "QWERTZ",
+   "DVORAK"
+  ]
+ },
+ {
+  "id": "c5-035",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale scienziato italiano è legato alla radio?",
+  "a": [
+   "Guglielmo Marconi",
+   "Alessandro Volta",
+   "Enrico Fermi",
+   "Galileo Galilei"
+  ]
+ },
+ {
+  "id": "c5-036",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è l'osso più lungo del corpo umano?",
+  "a": [
+   "Femore",
+   "Tibia",
+   "Omero",
+   "Perone"
+  ]
+ },
+ {
+  "id": "c5-037",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quante camere ha il cuore umano?",
+  "a": [
+   "4",
+   "2",
+   "3",
+   "6"
+  ]
+ },
+ {
+  "id": "c5-038",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Quale vitamina produce la pelle esposta al sole?",
+  "a": [
+   "Vitamina D",
+   "Vitamina C",
+   "Vitamina A",
+   "Vitamina B12"
+  ]
+ },
+ {
+  "id": "c5-039",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Qual è la montagna più alta del mondo?",
+  "a": [
+   "Everest",
+   "K2",
+   "Kangchenjunga",
+   "Monte Bianco"
+  ]
+ },
+ {
+  "id": "c5-040",
+  "cat": 5,
+  "diff": "facile",
+  "q": "Perché vediamo il lampo prima di sentire il tuono?",
+  "a": [
+   "La luce è più veloce",
+   "Il tuono parte dopo",
+   "L'aria blocca il suono",
+   "Il lampo è più vicino"
+  ]
+ },
+ {
+  "id": "c5-041",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quante ossa ha lo scheletro umano adulto?",
+  "a": [
+   "206",
+   "186",
+   "226",
+   "300"
+  ]
+ },
+ {
+  "id": "c5-042",
+  "cat": 5,
+  "diff": "media",
+  "q": "Qual è l'organo più grande del corpo umano?",
+  "a": [
+   "Pelle",
+   "Fegato",
+   "Polmoni",
+   "Intestino"
+  ]
+ },
+ {
+  "id": "c5-043",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi scoprì i quattro satelliti maggiori di Giove?",
+  "a": [
+   "Galileo Galilei",
+   "Giovanni Cassini",
+   "Keplero",
+   "Copernico"
+  ]
+ },
+ {
+  "id": "c5-044",
+  "cat": 5,
+  "diff": "media",
+  "q": "In quale città nacque Galileo Galilei?",
+  "a": [
+   "Pisa",
+   "Firenze",
+   "Padova",
+   "Siena"
+  ]
+ },
+ {
+  "id": "c5-045",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale italiano inventò il \"telettrofono\", antenato del telefono?",
+  "a": [
+   "Antonio Meucci",
+   "Alessandro Volta",
+   "Galileo Ferraris",
+   "Guglielmo Marconi"
+  ]
+ },
+ {
+  "id": "c5-046",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi realizzò il primo reattore nucleare (Chicago, 1942)?",
+  "a": [
+   "Enrico Fermi",
+   "Ettore Majorana",
+   "Emilio Segrè",
+   "Robert Oppenheimer"
+  ]
+ },
+ {
+  "id": "c5-047",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi è considerato il padre della genetica?",
+  "a": [
+   "Gregor Mendel",
+   "Charles Darwin",
+   "Louis Pasteur",
+   "James Watson"
+  ]
+ },
+ {
+  "id": "c5-048",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi scoprì la penicillina nel 1928?",
+  "a": [
+   "Alexander Fleming",
+   "Louis Pasteur",
+   "Robert Koch",
+   "Edward Jenner"
+  ]
+ },
+ {
+  "id": "c5-049",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi fu la prima persona a vincere due premi Nobel?",
+  "a": [
+   "Marie Curie",
+   "Albert Einstein",
+   "Linus Pauling",
+   "Rita Levi-Montalcini"
+  ]
+ },
+ {
+  "id": "c5-050",
+  "cat": 5,
+  "diff": "media",
+  "q": "Per quale scoperta Rita Levi-Montalcini vinse il Nobel?",
+  "a": [
+   "Fattore di crescita nervoso",
+   "Struttura del DNA",
+   "Penicillina",
+   "Vaccino antipolio"
+  ]
+ },
+ {
+  "id": "c5-051",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi descrisse la doppia elica del DNA nel 1953?",
+  "a": [
+   "Watson e Crick",
+   "Curie e Pasteur",
+   "Mendel e Darwin",
+   "Fermi e Segrè"
+  ]
+ },
+ {
+  "id": "c5-052",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quanti cromosomi ha una cellula somatica umana?",
+  "a": [
+   "46",
+   "23",
+   "44",
+   "48"
+  ]
+ },
+ {
+  "id": "c5-053",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale gruppo sanguigno è il donatore universale di globuli rossi?",
+  "a": [
+   "0 negativo",
+   "AB positivo",
+   "A negativo",
+   "B positivo"
+  ]
+ },
+ {
+  "id": "c5-054",
+  "cat": 5,
+  "diff": "media",
+  "q": "In quale unità si misura la resistenza elettrica?",
+  "a": [
+   "Ohm",
+   "Volt",
+   "Watt",
+   "Ampere"
+  ]
+ },
+ {
+  "id": "c5-055",
+  "cat": 5,
+  "diff": "media",
+  "q": "Qual è l'elemento più abbondante nell'universo?",
+  "a": [
+   "Idrogeno",
+   "Elio",
+   "Ossigeno",
+   "Carbonio"
+  ]
+ },
+ {
+  "id": "c5-056",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale elemento ha simbolo chimico Na?",
+  "a": [
+   "Sodio",
+   "Azoto",
+   "Neon",
+   "Nichel"
+  ]
+ },
+ {
+  "id": "c5-057",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale elemento ha simbolo chimico Pb?",
+  "a": [
+   "Piombo",
+   "Platino",
+   "Fosforo",
+   "Palladio"
+  ]
+ },
+ {
+  "id": "c5-058",
+  "cat": 5,
+  "diff": "media",
+  "q": "Che cosa misura la scala di Mohs?",
+  "a": [
+   "Durezza dei minerali",
+   "Intensità dei terremoti",
+   "Velocità del vento",
+   "Luminosità stellare"
+  ]
+ },
+ {
+  "id": "c5-059",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quanto impiega circa la luce del Sole ad arrivare sulla Terra?",
+  "a": [
+   "8 minuti",
+   "8 secondi",
+   "1 ora",
+   "1 giorno"
+  ]
+ },
+ {
+  "id": "c5-060",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi fu la prima donna italiana nello spazio?",
+  "a": [
+   "Samantha Cristoforetti",
+   "Margherita Hack",
+   "Fabiola Gianotti",
+   "Amalia Ercoli Finzi"
+  ]
+ },
+ {
+  "id": "c5-061",
+  "cat": 5,
+  "diff": "media",
+  "q": "Dopo il Sole, qual è la stella più vicina alla Terra?",
+  "a": [
+   "Proxima Centauri",
+   "Sirio",
+   "Vega",
+   "Betelgeuse"
+  ]
+ },
+ {
+  "id": "c5-062",
+  "cat": 5,
+  "diff": "media",
+  "q": "In che anno Plutone fu declassato a pianeta nano?",
+  "a": [
+   "2006",
+   "1996",
+   "2010",
+   "2001"
+  ]
+ },
+ {
+  "id": "c5-063",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale mammifero depone le uova?",
+  "a": [
+   "Ornitorinco",
+   "Koala",
+   "Armadillo",
+   "Tapiro"
+  ]
+ },
+ {
+  "id": "c5-064",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale animale è il simbolo del Parco del Gran Paradiso?",
+  "a": [
+   "Stambecco",
+   "Camoscio",
+   "Marmotta",
+   "Aquila reale"
+  ]
+ },
+ {
+  "id": "c5-065",
+  "cat": 5,
+  "diff": "media",
+  "q": "Che cosa protegge il Santuario Pelagos nel mar Ligure?",
+  "a": [
+   "Cetacei",
+   "Coralli",
+   "Tartarughe",
+   "Foche monache"
+  ]
+ },
+ {
+  "id": "c5-066",
+  "cat": 5,
+  "diff": "media",
+  "q": "Che cos'è la Posidonia oceanica?",
+  "a": [
+   "Una pianta",
+   "Un'alga",
+   "Un corallo",
+   "Una spugna"
+  ]
+ },
+ {
+  "id": "c5-067",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi inventò il World Wide Web al CERN?",
+  "a": [
+   "Tim Berners-Lee",
+   "Bill Gates",
+   "Steve Jobs",
+   "Vint Cerf"
+  ]
+ },
+ {
+  "id": "c5-068",
+  "cat": 5,
+  "diff": "media",
+  "q": "In quale città ha sede il CERN?",
+  "a": [
+   "Ginevra",
+   "Zurigo",
+   "Berna",
+   "Losanna"
+  ]
+ },
+ {
+  "id": "c5-069",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi fondò Apple insieme a Steve Jobs nel 1976?",
+  "a": [
+   "Steve Wozniak",
+   "Bill Gates",
+   "Paul Allen",
+   "Larry Page"
+  ]
+ },
+ {
+  "id": "c5-070",
+  "cat": 5,
+  "diff": "media",
+  "q": "Chi ha creato il kernel Linux?",
+  "a": [
+   "Linus Torvalds",
+   "Richard Stallman",
+   "Dennis Ritchie",
+   "Ken Thompson"
+  ]
+ },
+ {
+  "id": "c5-071",
+  "cat": 5,
+  "diff": "media",
+  "q": "In che anno fu presentato il primo iPhone?",
+  "a": [
+   "2007",
+   "2005",
+   "2008",
+   "2010"
+  ]
+ },
+ {
+  "id": "c5-072",
+  "cat": 5,
+  "diff": "media",
+  "q": "Quale azienda produsse la \"Programma 101\" (1965)?",
+  "a": [
+   "Olivetti",
+   "Fiat",
+   "Pirelli",
+   "Zanussi"
+  ]
+ },
+ {
+  "id": "c5-073",
+  "cat": 5,
+  "diff": "media",
+  "q": "Come si chiama il sistema di navigazione satellitare europeo?",
+  "a": [
+   "Galileo",
+   "GLONASS",
+   "BeiDou",
+   "NAVSTAR"
+  ]
+ },
+ {
+  "id": "c5-074",
+  "cat": 5,
+  "diff": "media",
+  "q": "Come si chiamava il primo satellite artificiale (1957)?",
+  "a": [
+   "Sputnik 1",
+   "Explorer 1",
+   "Vanguard",
+   "Telstar"
+  ]
+ },
+ {
+  "id": "c5-075",
+  "cat": 5,
+  "diff": "media",
+  "q": "Che cosa misura la scala Mercalli?",
+  "a": [
+   "Effetti dei terremoti",
+   "Forza del vento",
+   "Altezza delle onde",
+   "Magnitudo stellare"
+  ]
+ },
+ {
+  "id": "c5-076",
+  "cat": 5,
+  "diff": "media",
+  "q": "Qual è circa la velocità del suono nell'aria?",
+  "a": [
+   "340 m/s",
+   "34 m/s",
+   "3.400 m/s",
+   "300.000 km/s"
+  ]
+ },
+ {
+  "id": "c5-077",
+  "cat": 5,
+  "diff": "media",
+  "q": "Qual è l'osso più piccolo del corpo umano?",
+  "a": [
+   "Staffa",
+   "Incudine",
+   "Martello",
+   "Falange"
+  ]
+ },
+ {
+  "id": "c5-078",
+  "cat": 5,
+  "diff": "media",
+  "q": "La carenza di quale vitamina causa lo scorbuto?",
+  "a": [
+   "Vitamina C",
+   "Vitamina D",
+   "Vitamina A",
+   "Vitamina K"
+  ]
+ },
+ {
+  "id": "c5-079",
+  "cat": 5,
+  "diff": "media",
+  "q": "Cosa causa l'alternarsi delle stagioni?",
+  "a": [
+   "L'inclinazione dell'asse",
+   "La distanza dal Sole",
+   "La rotazione terrestre",
+   "Le fasi lunari"
+  ]
+ },
+ {
+  "id": "c5-080",
+  "cat": 5,
+  "diff": "media",
+  "q": "In provincia di Savona si visitano le grotte di:",
+  "a": [
+   "Toirano",
+   "Frasassi",
+   "Castellana",
+   "Postumia"
+  ]
+ },
+ {
+  "id": "c5-081",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Chi fu il primo astronauta italiano nello spazio (1992)?",
+  "a": [
+   "Franco Malerba",
+   "Umberto Guidoni",
+   "Paolo Nespoli",
+   "Roberto Vittori"
+  ]
+ },
+ {
+  "id": "c5-082",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale elemento ha simbolo chimico W?",
+  "a": [
+   "Tungsteno",
+   "Vanadio",
+   "Xeno",
+   "Osmio"
+  ]
+ },
+ {
+  "id": "c5-083",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Qual è la sostanza più dura del corpo umano?",
+  "a": [
+   "Smalto dei denti",
+   "Femore",
+   "Dentina",
+   "Cartilagine"
+  ]
+ },
+ {
+  "id": "c5-084",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "A quanti gradi Celsius corrisponde lo zero assoluto?",
+  "a": [
+   "-273,15 °C",
+   "-100 °C",
+   "-459,67 °C",
+   "-212 °C"
+  ]
+ },
+ {
+  "id": "c5-085",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Chi ideò il microprocessore Intel 4004 con altri ingegneri?",
+  "a": [
+   "Federico Faggin",
+   "Adriano Olivetti",
+   "Enrico Fermi",
+   "Pier Giorgio Perotto"
+  ]
+ },
+ {
+  "id": "c5-086",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "In quale città piemontese aveva sede la Olivetti?",
+  "a": [
+   "Ivrea",
+   "Biella",
+   "Novara",
+   "Asti"
+  ]
+ },
+ {
+  "id": "c5-087",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Da chi prende il nome la tecnologia Bluetooth?",
+  "a": [
+   "Un re vichingo",
+   "Un pesce abissale",
+   "Un minerale blu",
+   "Un ingegnere svedese"
+  ]
+ },
+ {
+  "id": "c5-088",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale matematico pisano diffuse in Europa le cifre arabe?",
+  "a": [
+   "Leonardo Fibonacci",
+   "Luca Pacioli",
+   "Gerolamo Cardano",
+   "Niccolò Tartaglia"
+  ]
+ },
+ {
+  "id": "c5-089",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale nube porta i temporali?",
+  "a": [
+   "Cumulonembo",
+   "Cirro",
+   "Strato",
+   "Altocumulo"
+  ]
+ },
+ {
+  "id": "c5-090",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Che cosa sono le stalattiti?",
+  "a": [
+   "Concrezioni dal soffitto",
+   "Concrezioni dal suolo",
+   "Cristalli di ghiaccio",
+   "Fossili marini"
+  ]
+ },
+ {
+  "id": "c5-091",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "In che parte dell'orecchio si trova la coclea?",
+  "a": [
+   "Orecchio interno",
+   "Orecchio medio",
+   "Orecchio esterno",
+   "Tuba di Eustachio"
+  ]
+ },
+ {
+  "id": "c5-092",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Come si chiama il processo con cui una cellula si divide in due identiche?",
+  "a": [
+   "Mitosi",
+   "Meiosi",
+   "Osmosi",
+   "Fotosintesi"
+  ]
+ },
+ {
+  "id": "c5-093",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale fisico italiano scomparve misteriosamente nel 1938?",
+  "a": [
+   "Ettore Majorana",
+   "Enrico Fermi",
+   "Bruno Pontecorvo",
+   "Edoardo Amaldi"
+  ]
+ },
+ {
+  "id": "c5-094",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale animale ha il cuore con tre camere?",
+  "a": [
+   "Rana",
+   "Gatto",
+   "Pesce rosso",
+   "Passero"
+  ]
+ },
+ {
+  "id": "c5-095",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Qual è il numero atomico del carbonio?",
+  "a": [
+   "6",
+   "8",
+   "12",
+   "14"
+  ]
+ },
+ {
+  "id": "c5-096",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale scienziato calcolò per primo con buona precisione la circonferenza terrestre?",
+  "a": [
+   "Eratostene",
+   "Archimede",
+   "Pitagora",
+   "Tolomeo"
+  ]
+ },
+ {
+  "id": "c5-097",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Sotto quale montagna si trovano laboratori sotterranei dell'INFN?",
+  "a": [
+   "Gran Sasso",
+   "Monte Bianco",
+   "Etna",
+   "Monte Rosa"
+  ]
+ },
+ {
+  "id": "c5-098",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Qual è il gruppo sanguigno ricevente universale?",
+  "a": [
+   "AB positivo",
+   "0 negativo",
+   "A positivo",
+   "B negativo"
+  ]
+ },
+ {
+  "id": "c5-099",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Quale strato del Sole vediamo come sua \"superficie\"?",
+  "a": [
+   "Fotosfera",
+   "Corona",
+   "Cromosfera",
+   "Nucleo"
+  ]
+ },
+ {
+  "id": "c5-100",
+  "cat": 5,
+  "diff": "difficile",
+  "q": "Chi inventò il motore a induzione a campo rotante (1885)?",
+  "a": [
+   "Galileo Ferraris",
+   "Antonio Pacinotti",
+   "Alessandro Volta",
+   "Augusto Righi"
+  ]
+ },
+ {
+  "id": "c6-001",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quanti giocatori per squadra sono in campo nel calcio?",
+  "a": [
+   "11",
+   "10",
+   "9",
+   "12"
+  ]
+ },
+ {
+  "id": "c6-002",
+  "cat": 6,
+  "diff": "facile",
+  "q": "In che anno l'Italia vinse il Mondiale in Germania?",
+  "a": [
+   "2006",
+   "2002",
+   "1998",
+   "2010"
+  ]
+ },
+ {
+  "id": "c6-003",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Contro chi l'Italia vinse la finale del Mondiale 2006?",
+  "a": [
+   "Francia",
+   "Germania",
+   "Brasile",
+   "Portogallo"
+  ]
+ },
+ {
+  "id": "c6-004",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Il derby della Lanterna si gioca tra Genoa e:",
+  "a": [
+   "Sampdoria",
+   "Spezia",
+   "Entella",
+   "Torino"
+  ]
+ },
+ {
+  "id": "c6-005",
+  "cat": 6,
+  "diff": "facile",
+  "q": "In quale città gioca la Juventus?",
+  "a": [
+   "Torino",
+   "Milano",
+   "Genova",
+   "Bologna"
+  ]
+ },
+ {
+  "id": "c6-006",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Come si chiama il derby tra Inter e Milan?",
+  "a": [
+   "Derby della Madonnina",
+   "Derby della Lanterna",
+   "Derby del Sole",
+   "Derby d'Italia"
+  ]
+ },
+ {
+  "id": "c6-007",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Qual era il soprannome di Roberto Baggio?",
+  "a": [
+   "Divin Codino",
+   "Pibe de Oro",
+   "Golden Boy",
+   "Pupone"
+  ]
+ },
+ {
+  "id": "c6-008",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Con quale squadra italiana giocò Diego Armando Maradona?",
+  "a": [
+   "Napoli",
+   "Roma",
+   "Juventus",
+   "Fiorentina"
+  ]
+ },
+ {
+  "id": "c6-009",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Francesco Totti ha giocato tutta la carriera nella:",
+  "a": [
+   "Roma",
+   "Lazio",
+   "Inter",
+   "Juventus"
+  ]
+ },
+ {
+  "id": "c6-010",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Di che colore è la maglia del leader del Giro d'Italia?",
+  "a": [
+   "Rosa",
+   "Gialla",
+   "Verde",
+   "Azzurra"
+  ]
+ },
+ {
+  "id": "c6-011",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Di che colore è la maglia del leader del Tour de France?",
+  "a": [
+   "Gialla",
+   "Rosa",
+   "Verde",
+   "Bianca"
+  ]
+ },
+ {
+  "id": "c6-012",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Chi fu il grande rivale di Fausto Coppi?",
+  "a": [
+   "Gino Bartali",
+   "Felice Gimondi",
+   "Fiorenzo Magni",
+   "Eddy Merckx"
+  ]
+ },
+ {
+  "id": "c6-013",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Qual era il soprannome di Marco Pantani?",
+  "a": [
+   "Il Pirata",
+   "Il Cannibale",
+   "Il Campionissimo",
+   "Il Grillo"
+  ]
+ },
+ {
+  "id": "c6-014",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Dove si corre il Gran Premio d'Italia di Formula 1?",
+  "a": [
+   "Monza",
+   "Imola",
+   "Mugello",
+   "Misano"
+  ]
+ },
+ {
+  "id": "c6-015",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Qual è il soprannome di Valentino Rossi?",
+  "a": [
+   "Il Dottore",
+   "Il Pirata",
+   "Il Cannibale",
+   "Il Barone"
+  ]
+ },
+ {
+  "id": "c6-016",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Su quale superficie si gioca il torneo di Wimbledon?",
+  "a": [
+   "Erba",
+   "Terra rossa",
+   "Cemento",
+   "Sintetico indoor"
+  ]
+ },
+ {
+  "id": "c6-017",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Su quale superficie si gioca il Roland Garros?",
+  "a": [
+   "Terra rossa",
+   "Erba",
+   "Cemento",
+   "Moquette"
+  ]
+ },
+ {
+  "id": "c6-018",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quale sciatore era soprannominato \"la Bomba\"?",
+  "a": [
+   "Alberto Tomba",
+   "Gustav Thöni",
+   "Kristian Ghedina",
+   "Giorgio Rocca"
+  ]
+ },
+ {
+  "id": "c6-019",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quanti giocatori per squadra sono in campo nella pallavolo?",
+  "a": [
+   "6",
+   "5",
+   "7",
+   "9"
+  ]
+ },
+ {
+  "id": "c6-020",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quanti giocatori per squadra sono in campo nel basket?",
+  "a": [
+   "5",
+   "6",
+   "7",
+   "4"
+  ]
+ },
+ {
+  "id": "c6-021",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Ogni quanti anni si svolgono i Giochi olimpici estivi?",
+  "a": [
+   "4",
+   "2",
+   "3",
+   "5"
+  ]
+ },
+ {
+  "id": "c6-022",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quanti sono i cerchi del simbolo olimpico?",
+  "a": [
+   "5",
+   "4",
+   "6",
+   "7"
+  ]
+ },
+ {
+  "id": "c6-023",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quante buche ha un percorso standard di golf?",
+  "a": [
+   "18",
+   "9",
+   "12",
+   "24"
+  ]
+ },
+ {
+  "id": "c6-024",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Negli scacchi, quale pezzo si muove a \"L\"?",
+  "a": [
+   "Cavallo",
+   "Alfiere",
+   "Torre",
+   "Regina"
+  ]
+ },
+ {
+  "id": "c6-025",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quante caselle ha una scacchiera?",
+  "a": [
+   "64",
+   "81",
+   "100",
+   "48"
+  ]
+ },
+ {
+  "id": "c6-026",
+  "cat": 6,
+  "diff": "facile",
+  "q": "In quale gioco di carte si cerca il \"settebello\"?",
+  "a": [
+   "Scopa",
+   "Briscola",
+   "Tressette",
+   "Burraco"
+  ]
+ },
+ {
+  "id": "c6-027",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quanti numeri ci sono nella tombola tradizionale?",
+  "a": [
+   "90",
+   "75",
+   "100",
+   "80"
+  ]
+ },
+ {
+  "id": "c6-028",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quale ingrediente NON c'è nel pesto alla genovese?",
+  "a": [
+   "Pomodoro",
+   "Pinoli",
+   "Basilico",
+   "Pecorino"
+  ]
+ },
+ {
+  "id": "c6-029",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quale pasta ligure si condisce tipicamente col pesto?",
+  "a": [
+   "Trofie",
+   "Orecchiette",
+   "Pici",
+   "Malloreddus"
+  ]
+ },
+ {
+  "id": "c6-030",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Con che cosa è farcita la focaccia di Recco?",
+  "a": [
+   "Formaggio",
+   "Cipolle",
+   "Olive",
+   "Acciughe"
+  ]
+ },
+ {
+  "id": "c6-031",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Di quale regione è tipica la mozzarella di bufala DOP?",
+  "a": [
+   "Campania",
+   "Sicilia",
+   "Puglia",
+   "Toscana"
+  ]
+ },
+ {
+  "id": "c6-032",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quale formaggio è ingrediente base del tiramisù?",
+  "a": [
+   "Mascarpone",
+   "Ricotta",
+   "Stracchino",
+   "Robiola"
+  ]
+ },
+ {
+  "id": "c6-033",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quale spezia dà il colore giallo al risotto alla milanese?",
+  "a": [
+   "Zafferano",
+   "Curcuma",
+   "Curry",
+   "Paprika"
+  ]
+ },
+ {
+  "id": "c6-034",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Quale salume si usa nella carbonara tradizionale?",
+  "a": [
+   "Guanciale",
+   "Prosciutto cotto",
+   "Speck",
+   "Mortadella"
+  ]
+ },
+ {
+  "id": "c6-035",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Di quale città è tipico il panettone?",
+  "a": [
+   "Milano",
+   "Verona",
+   "Torino",
+   "Genova"
+  ]
+ },
+ {
+  "id": "c6-036",
+  "cat": 6,
+  "diff": "facile",
+  "q": "In quale città si produce l'aceto balsamico tradizionale DOP?",
+  "a": [
+   "Modena",
+   "Parma",
+   "Bologna",
+   "Ferrara"
+  ]
+ },
+ {
+  "id": "c6-037",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Di quale regione sono tipiche le orecchiette?",
+  "a": [
+   "Puglia",
+   "Sicilia",
+   "Sardegna",
+   "Calabria"
+  ]
+ },
+ {
+  "id": "c6-038",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Di quale regione sono tipici i cannoli?",
+  "a": [
+   "Sicilia",
+   "Campania",
+   "Calabria",
+   "Puglia"
+  ]
+ },
+ {
+  "id": "c6-039",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Dove si corre il Palio di Siena?",
+  "a": [
+   "Piazza del Campo",
+   "Piazza della Signoria",
+   "Piazza del Duomo",
+   "Piazza dei Miracoli"
+  ]
+ },
+ {
+  "id": "c6-040",
+  "cat": 6,
+  "diff": "facile",
+  "q": "Come si chiama la squadra di calcio di Chiavari?",
+  "a": [
+   "Virtus Entella",
+   "Lavagnese",
+   "Sestri Levante",
+   "Rapallo Ruentes"
+  ]
+ },
+ {
+  "id": "c6-041",
+  "cat": 6,
+  "diff": "media",
+  "q": "In quale paese l'Italia vinse il Mondiale del 1982?",
+  "a": [
+   "Spagna",
+   "Messico",
+   "Argentina",
+   "Germania Ovest"
+  ]
+ },
+ {
+  "id": "c6-042",
+  "cat": 6,
+  "diff": "media",
+  "q": "Chi fu capocannoniere del Mondiale 1982?",
+  "a": [
+   "Paolo Rossi",
+   "Karl-Heinz Rummenigge",
+   "Zico",
+   "Alessandro Altobelli"
+  ]
+ },
+ {
+  "id": "c6-043",
+  "cat": 6,
+  "diff": "media",
+  "q": "Contro chi l'Italia vinse la finale di Euro 2020?",
+  "a": [
+   "Inghilterra",
+   "Spagna",
+   "Germania",
+   "Francia"
+  ]
+ },
+ {
+  "id": "c6-044",
+  "cat": 6,
+  "diff": "media",
+  "q": "Qual è il club calcistico più antico d'Italia ancora attivo?",
+  "a": [
+   "Genoa",
+   "Juventus",
+   "Torino",
+   "Milan"
+  ]
+ },
+ {
+  "id": "c6-045",
+  "cat": 6,
+  "diff": "media",
+  "q": "A chi è intitolato lo stadio di Genova?",
+  "a": [
+   "Luigi Ferraris",
+   "Giuseppe Meazza",
+   "Artemio Franchi",
+   "Renato Dall'Ara"
+  ]
+ },
+ {
+  "id": "c6-046",
+  "cat": 6,
+  "diff": "media",
+  "q": "A chi è intitolato lo stadio di San Siro?",
+  "a": [
+   "Giuseppe Meazza",
+   "Silvio Piola",
+   "Gianni Brera",
+   "Valentino Mazzola"
+  ]
+ },
+ {
+  "id": "c6-047",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale difensore italiano vinse il Pallone d'Oro nel 2006?",
+  "a": [
+   "Fabio Cannavaro",
+   "Paolo Maldini",
+   "Alessandro Nesta",
+   "Franco Baresi"
+  ]
+ },
+ {
+  "id": "c6-048",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale calciatore era soprannominato \"Golden Boy\"?",
+  "a": [
+   "Gianni Rivera",
+   "Sandro Mazzola",
+   "Gigi Riva",
+   "Giacinto Facchetti"
+  ]
+ },
+ {
+  "id": "c6-049",
+  "cat": 6,
+  "diff": "media",
+  "q": "Da quale distanza si batte un calcio di rigore?",
+  "a": [
+   "11 metri",
+   "9 metri",
+   "12 metri",
+   "16 metri"
+  ]
+ },
+ {
+  "id": "c6-050",
+  "cat": 6,
+  "diff": "media",
+  "q": "Che cosa indica l'espressione \"zona Cesarini\"?",
+  "a": [
+   "Gli ultimi minuti",
+   "Il centrocampo",
+   "L'area piccola",
+   "Il calcio d'inizio"
+  ]
+ },
+ {
+  "id": "c6-051",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale classica ciclistica è detta \"la Classicissima\"?",
+  "a": [
+   "Milano-Sanremo",
+   "Giro di Lombardia",
+   "Parigi-Roubaix",
+   "Tirreno-Adriatico"
+  ]
+ },
+ {
+  "id": "c6-052",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale autodromo è intitolato a Enzo e Dino Ferrari?",
+  "a": [
+   "Imola",
+   "Misano",
+   "Monza",
+   "Mugello"
+  ]
+ },
+ {
+  "id": "c6-053",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quanti Mondiali piloti vinse Michael Schumacher con la Ferrari?",
+  "a": [
+   "5",
+   "7",
+   "3",
+   "4"
+  ]
+ },
+ {
+  "id": "c6-054",
+  "cat": 6,
+  "diff": "media",
+  "q": "In quale paese marchigiano è cresciuto Valentino Rossi?",
+  "a": [
+   "Tavullia",
+   "Cattolica",
+   "Pesaro",
+   "Fano"
+  ]
+ },
+ {
+  "id": "c6-055",
+  "cat": 6,
+  "diff": "media",
+  "q": "In quale città si giocano gli Internazionali d'Italia di tennis?",
+  "a": [
+   "Roma",
+   "Milano",
+   "Torino",
+   "Firenze"
+  ]
+ },
+ {
+  "id": "c6-056",
+  "cat": 6,
+  "diff": "media",
+  "q": "Chi vinse il Roland Garros nel 1976?",
+  "a": [
+   "Adriano Panatta",
+   "Corrado Barazzutti",
+   "Paolo Bertolucci",
+   "Nicola Pietrangeli"
+  ]
+ },
+ {
+  "id": "c6-057",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale sciatrice italiana vinse ori olimpici in tre edizioni diverse?",
+  "a": [
+   "Deborah Compagnoni",
+   "Isolde Kostner",
+   "Manuela Di Centa",
+   "Sofia Goggia"
+  ]
+ },
+ {
+  "id": "c6-058",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale città ospitò i Giochi olimpici invernali del 2006?",
+  "a": [
+   "Torino",
+   "Cortina d'Ampezzo",
+   "Milano",
+   "Bormio"
+  ]
+ },
+ {
+  "id": "c6-059",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quanti giocatori per squadra sono in campo nel rugby a 15?",
+  "a": [
+   "15",
+   "11",
+   "13",
+   "12"
+  ]
+ },
+ {
+  "id": "c6-060",
+  "cat": 6,
+  "diff": "media",
+  "q": "Come è soprannominata la nazionale di pallanuoto maschile?",
+  "a": [
+   "Settebello",
+   "Setterosa",
+   "Azzurra",
+   "Squadra azzurra"
+  ]
+ },
+ {
+  "id": "c6-061",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale cittadina ligure è famosa per la pallanuoto?",
+  "a": [
+   "Recco",
+   "Rapallo",
+   "Lerici",
+   "Chiavari"
+  ]
+ },
+ {
+  "id": "c6-062",
+  "cat": 6,
+  "diff": "media",
+  "q": "A quale competizione velica è legata \"Luna Rossa\"?",
+  "a": [
+   "America's Cup",
+   "Volvo Ocean Race",
+   "Vendée Globe",
+   "Giro d'Italia a vela"
+  ]
+ },
+ {
+  "id": "c6-063",
+  "cat": 6,
+  "diff": "media",
+  "q": "In quale specialità era campione Pietro Mennea?",
+  "a": [
+   "200 metri",
+   "Salto in lungo",
+   "400 ostacoli",
+   "Maratona"
+  ]
+ },
+ {
+  "id": "c6-064",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quanto è lunga una maratona?",
+  "a": [
+   "42,195 km",
+   "40 km",
+   "42 km",
+   "45,5 km"
+  ]
+ },
+ {
+  "id": "c6-065",
+  "cat": 6,
+  "diff": "media",
+  "q": "In quale arma della scherma ha vinto Valentina Vezzali?",
+  "a": [
+   "Fioretto",
+   "Sciabola",
+   "Spada",
+   "Tutte e tre"
+  ]
+ },
+ {
+  "id": "c6-066",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quante carte ha un mazzo napoletano?",
+  "a": [
+   "40",
+   "52",
+   "54",
+   "32"
+  ]
+ },
+ {
+  "id": "c6-067",
+  "cat": 6,
+  "diff": "media",
+  "q": "Con quale farina si fa la farinata?",
+  "a": [
+   "Ceci",
+   "Mais",
+   "Castagne",
+   "Grano saraceno"
+  ]
+ },
+ {
+  "id": "c6-068",
+  "cat": 6,
+  "diff": "media",
+  "q": "Con quale salsa si condiscono tradizionalmente i pansoti?",
+  "a": [
+   "Salsa di noci",
+   "Pesto",
+   "Ragù",
+   "Sugo di funghi"
+  ]
+ },
+ {
+  "id": "c6-069",
+  "cat": 6,
+  "diff": "media",
+  "q": "Che cos'è la \"cima\" alla genovese?",
+  "a": [
+   "Carne ripiena",
+   "Un dolce",
+   "Un pesce",
+   "Una torta salata"
+  ]
+ },
+ {
+  "id": "c6-070",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale dolce natalizio è tipico di Genova?",
+  "a": [
+   "Pandolce",
+   "Panforte",
+   "Pandoro",
+   "Buccellato"
+  ]
+ },
+ {
+  "id": "c6-071",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quali verdure sono la base della torta pasqualina?",
+  "a": [
+   "Bietole",
+   "Zucchine",
+   "Melanzane",
+   "Peperoni"
+  ]
+ },
+ {
+  "id": "c6-072",
+  "cat": 6,
+  "diff": "media",
+  "q": "Di quale città è tipico il pandoro?",
+  "a": [
+   "Verona",
+   "Milano",
+   "Vicenza",
+   "Treviso"
+  ]
+ },
+ {
+  "id": "c6-073",
+  "cat": 6,
+  "diff": "media",
+  "q": "Di quale regione è tipica la bagna càuda?",
+  "a": [
+   "Piemonte",
+   "Liguria",
+   "Lombardia",
+   "Valle d'Aosta"
+  ]
+ },
+ {
+  "id": "c6-074",
+  "cat": 6,
+  "diff": "media",
+  "q": "Di quale zona sono tipici i pizzoccheri?",
+  "a": [
+   "Valtellina",
+   "Val d'Aosta",
+   "Carnia",
+   "Val di Non"
+  ]
+ },
+ {
+  "id": "c6-075",
+  "cat": 6,
+  "diff": "media",
+  "q": "Chi inventò la caffettiera moka nel 1933?",
+  "a": [
+   "Alfonso Bialetti",
+   "Achille Gaggia",
+   "Luigi Bezzera",
+   "Renato Bialetti"
+  ]
+ },
+ {
+  "id": "c6-076",
+  "cat": 6,
+  "diff": "media",
+  "q": "Con quale vitigno si produce il Barolo?",
+  "a": [
+   "Nebbiolo",
+   "Sangiovese",
+   "Barbera",
+   "Dolcetto"
+  ]
+ },
+ {
+  "id": "c6-077",
+  "cat": 6,
+  "diff": "media",
+  "q": "Da quale cittadina ligure prendono il nome le olive taggiasche?",
+  "a": [
+   "Taggia",
+   "Imperia",
+   "Albenga",
+   "Sanremo"
+  ]
+ },
+ {
+  "id": "c6-078",
+  "cat": 6,
+  "diff": "media",
+  "q": "Di quale regione è tipica la 'nduja?",
+  "a": [
+   "Calabria",
+   "Sicilia",
+   "Puglia",
+   "Basilicata"
+  ]
+ },
+ {
+  "id": "c6-079",
+  "cat": 6,
+  "diff": "media",
+  "q": "Di quale città sono tipici i ricciarelli?",
+  "a": [
+   "Siena",
+   "Firenze",
+   "Pisa",
+   "Lucca"
+  ]
+ },
+ {
+  "id": "c6-080",
+  "cat": 6,
+  "diff": "media",
+  "q": "Quale città NON gareggia nella Regata delle Repubbliche Marinare?",
+  "a": [
+   "Napoli",
+   "Amalfi",
+   "Pisa",
+   "Venezia"
+  ]
+ },
+ {
+  "id": "c6-081",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quanti titoli mondiali vinse Giacomo Agostini nel motociclismo?",
+  "a": [
+   "15",
+   "9",
+   "12",
+   "10"
+  ]
+ },
+ {
+  "id": "c6-082",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "In che anno l'Italia entrò nel torneo Sei Nazioni di rugby?",
+  "a": [
+   "2000",
+   "1995",
+   "2005",
+   "1991"
+  ]
+ },
+ {
+  "id": "c6-083",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale salita precede l'arrivo della Milano-Sanremo?",
+  "a": [
+   "Poggio",
+   "Cipressa",
+   "Capo Berta",
+   "Turchino"
+  ]
+ },
+ {
+  "id": "c6-084",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Chi fu la prima italiana a vincere un torneo del Grande Slam in singolare?",
+  "a": [
+   "Francesca Schiavone",
+   "Flavia Pennetta",
+   "Sara Errani",
+   "Roberta Vinci"
+  ]
+ },
+ {
+  "id": "c6-085",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale sciatore altoatesino vinse quattro Coppe del Mondo generali negli anni '70?",
+  "a": [
+   "Gustav Thöni",
+   "Piero Gros",
+   "Alberto Tomba",
+   "Herbert Plank"
+  ]
+ },
+ {
+  "id": "c6-086",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale fu la prima barca italiana a sfidare l'America's Cup (1983)?",
+  "a": [
+   "Azzurra",
+   "Luna Rossa",
+   "Il Moro di Venezia",
+   "Mascalzone Latino"
+  ]
+ },
+ {
+  "id": "c6-087",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale città ospitò le Olimpiadi invernali del 1956?",
+  "a": [
+   "Cortina d'Ampezzo",
+   "Torino",
+   "Sestriere",
+   "Bormio"
+  ]
+ },
+ {
+  "id": "c6-088",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Con quale frutto secco si fa il pesto alla trapanese?",
+  "a": [
+   "Mandorle",
+   "Pinoli",
+   "Noci",
+   "Pistacchi"
+  ]
+ },
+ {
+  "id": "c6-089",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Come si chiama il vino passito delle Cinque Terre?",
+  "a": [
+   "Sciacchetrà",
+   "Vin Santo",
+   "Passito di Pantelleria",
+   "Recioto"
+  ]
+ },
+ {
+  "id": "c6-090",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Il cappon magro è un piatto ligure a base di:",
+  "a": [
+   "Pesce e verdure",
+   "Cappone lesso",
+   "Pollo e funghi",
+   "Formaggio e uova"
+  ]
+ },
+ {
+  "id": "c6-091",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale città ospita un celebre Carnevale con grandi carri allegorici in Toscana?",
+  "a": [
+   "Viareggio",
+   "Livorno",
+   "Lucca",
+   "Pisa"
+  ]
+ },
+ {
+  "id": "c6-092",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "In quale paese piemontese nacque Fausto Coppi?",
+  "a": [
+   "Castellania",
+   "Novi Ligure",
+   "Tortona",
+   "Alessandria"
+  ]
+ },
+ {
+  "id": "c6-093",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Da quale regione proviene il prosciutto di San Daniele?",
+  "a": [
+   "Friuli Venezia Giulia",
+   "Veneto",
+   "Emilia-Romagna",
+   "Trentino-Alto Adige"
+  ]
+ },
+ {
+  "id": "c6-094",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale vino toscano ha come simbolo il Gallo Nero?",
+  "a": [
+   "Chianti Classico",
+   "Brunello di Montalcino",
+   "Nobile di Montepulciano",
+   "Morellino di Scansano"
+  ]
+ },
+ {
+  "id": "c6-095",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "In quale città si trova lo stadio \"Alberto Picco\"?",
+  "a": [
+   "La Spezia",
+   "Savona",
+   "Imperia",
+   "Carrara"
+  ]
+ },
+ {
+  "id": "c6-096",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale ciclista era soprannominato \"il Campionissimo\"?",
+  "a": [
+   "Fausto Coppi",
+   "Gino Bartali",
+   "Alfredo Binda",
+   "Felice Gimondi"
+  ]
+ },
+ {
+  "id": "c6-097",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "In quale Olimpiade Federica Pellegrini vinse l'oro nei 200 stile libero?",
+  "a": [
+   "Pechino 2008",
+   "Atene 2004",
+   "Londra 2012",
+   "Rio 2016"
+  ]
+ },
+ {
+  "id": "c6-098",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Quale pilota vinse i Mondiali di F1 1952 e 1953 con la Ferrari?",
+  "a": [
+   "Alberto Ascari",
+   "Nino Farina",
+   "Tazio Nuvolari",
+   "Juan Manuel Fangio"
+  ]
+ },
+ {
+  "id": "c6-099",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "Chi fu il primo campione del mondo di Formula 1 nel 1950?",
+  "a": [
+   "Nino Farina",
+   "Alberto Ascari",
+   "Juan Manuel Fangio",
+   "Tazio Nuvolari"
+  ]
+ },
+ {
+  "id": "c6-100",
+  "cat": 6,
+  "diff": "difficile",
+  "q": "A chi si attribuisce l'idea dello scudetto tricolore sulle maglie?",
+  "a": [
+   "Gabriele D'Annunzio",
+   "Vittorio Pozzo",
+   "Giuseppe Meazza",
+   "Benito Jacovitti"
+  ]
+ }
+]

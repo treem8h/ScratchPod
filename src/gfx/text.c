@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 
+#include "core/lang.h"
 #include "core/utf8.h"
 
 static Rect glyph_area(const Glyph *glyph, Point pen)
@@ -34,6 +35,7 @@ static void draw_glyph(Canvas *canvas, TextStyle style, const Glyph *glyph, Poin
 
 int text_width(const Font *font, const char *text)
 {
+    text = lang_text(text);
     int width = 0;
     const char *cursor = text;
     for (uint32_t codepoint = utf8_next(&cursor); codepoint != 0; codepoint = utf8_next(&cursor)) {
@@ -56,6 +58,7 @@ static size_t byte_length(const char *text)
 
 int text_draw(Canvas *canvas, TextStyle style, Point pen, const char *text)
 {
+    text = lang_text(text);
     return text_draw_span(canvas, style, pen, (TextSpan){text, byte_length(text)});
 }
 

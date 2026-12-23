@@ -2,6 +2,8 @@ add_library(echo_ui STATIC
     choice_screen.c
     cover_flow.c
     fade.c
+    glyphs.c
+    glyphs_data.c
     slide.c
     header.c
     icons.c

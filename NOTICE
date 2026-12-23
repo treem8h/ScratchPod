@@ -1,0 +1,24 @@
+ScratchPod
+Custom firmware for the Fosi Audio DAP Neo.
+
+ScratchPod is a modified version of NeoPod by danielNZ27
+(https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware),
+which is itself a port of EchoPod by BasilSkyWalk
+(https://github.com/BasilSkyWalk/echopod).
+
+Modified by treem8h, 2026. The changes are listed in CHANGELOG.md
+(section "ScratchPod 1.0") and in the git history from the NeoPod v1.8.2
+commit 783d749 onwards.
+
+Copyright (C) the EchoPod authors, the NeoPod authors, and treem8h.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option)
+any later version. It is distributed WITHOUT ANY WARRANTY; see LICENSE for
+the full terms.
+
+Third-party components keep their own licences: see THIRD-PARTY-NOTICES.md.
+
+ScratchPod is an independent project. It is not made, endorsed or supported
+by Fosi Audio, Apple, FiiO or Snowsky. All trademarks belong to their owners.

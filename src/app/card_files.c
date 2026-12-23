@@ -11,6 +11,7 @@
 #include "library_store.h"
 #include "music_check.h"
 #include "player.h"
+#include "ratings_store.h"
 #include "settings_store.h"
 #include "spoken_store.h"
 
@@ -29,14 +30,12 @@ typedef struct CardFile {
 static const CardFile CARD_FILES[] = {
     {BLUETOOTH_STORE_PATH, SMALL_FILE_BYTES},
     {"/.echo/neo-bt.txt", SMALL_FILE_BYTES},
-#ifdef ECHO_BOARD_NEO
-    {"/.echo/neo-audio.txt", SMALL_FILE_BYTES},
-#endif
     {SETTINGS_STORE_PATH, SMALL_FILE_BYTES},    {PLAYER_RESUME_PATH, SMALL_FILE_BYTES},
     {FAVORITES_STORE_PATH, SMALL_FILE_BYTES},   {LIBRARY_STORE_PATH, LIBRARY_FILE_BYTES},
     {COVER_CACHE_PATH, COVERS_FILE_BYTES},      {MUSIC_CHECK_PATH, SMALL_FILE_BYTES},
     {PLAYER_UP_NEXT_PATH, SMALL_FILE_BYTES},    {SPOKEN_STORE_PATH, SMALL_FILE_BYTES},
     {LIBRARY_SCRATCH_PATH, SCRATCH_FILE_BYTES}, {RESCAN_TIMES_PATH, SMALL_FILE_BYTES},
+    {RATINGS_STORE_PATH, RATINGS_FILE_BYTES},
 };
 
 CardFilesReport card_files_prepare(void)

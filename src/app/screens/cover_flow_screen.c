@@ -3,9 +3,8 @@
 #include <stddef.h>
 
 #include "core/string_builder.h"
-#include "draw_profile.h"
-#include "hal/clock.h"
 #include "ui/cover_flow.h"
+#include "ui/header.h"
 #include "ui/label.h"
 #include "ui/marquee.h"
 #include "ui/navigation.h"
@@ -15,12 +14,10 @@ enum {
     TITLE_TOP = 126,
     ARTIST_TOP = 148,
     LINE_HEIGHT = 20,
-    REFLECTION_ROWS = 34,
-    REFLECTION_LIGHT = 80,
-    FLOOR_LEVEL = 16,
-    PORTRAIT_TITLE_TOP = 264,
-    PORTRAIT_ARTIST_TOP = 288,
-    PORTRAIT_REFLECTION_ROWS = 55
+    REFLECTION_ROWS = 27,
+    MAX_LAG = 2 * COVER_FLOW_ONE,
+    PORTRAIT_TITLE_TOP = 227,
+    PORTRAIT_ARTIST_TOP = 241
 };
 
 static inline bool theme_is_portrait(const Theme *theme)
@@ -32,33 +29,35 @@ static const CoverFlowLayout LAYOUT = {
     .center_x = 160,
     .center_top = 8,
     .center_size = COVER_FULL_SIZE,
-    .side_offset = 86,
-    .side_spacing = 30,
-    .side_width = 46,
-    .side_near_height = 104,
-    .side_far_height = 78,
-    .side_near_light = 230,
-    .side_far_light = 140,
+    .side_offset = 81,
+    .side_spacing = 18,
+    .side_width = 34,
+    .side_near_height = 84,
+    .side_far_height = 111,
+    .side_near_light = COLOR_LIGHT_FULL,
+    .side_far_light = COLOR_LIGHT_FULL,
     .fade_start = 2 * COVER_FLOW_ONE,
     .fade_end = 2 * COVER_FLOW_ONE + COVER_FLOW_ONE / 2,
 };
 
 static const CoverFlowLayout LAYOUT_PORTRAIT = {
     .center_x = 120,
-    .center_top = 22,
-    .center_size = 150,
-    .side_offset = 96,
-    .side_spacing = 24,
-    .side_width = 44,
-    .side_near_height = 138,
-    .side_far_height = 104,
-    .side_near_light = 220,
-    .side_far_light = 130,
+    .center_top = 87,
+    .center_size = COVER_FULL_SIZE,
+    .side_offset = 81,
+    .side_spacing = 18,
+    .side_width = 34,
+    .side_near_height = 84,
+    .side_far_height = 111,
+    .side_near_light = COLOR_LIGHT_FULL,
+    .side_far_light = COLOR_LIGHT_FULL,
     .fade_start = 2 * COVER_FLOW_ONE,
     .fade_end = 2 * COVER_FLOW_ONE + COVER_FLOW_ONE / 2,
 };
 
-static const Color BACKDROP = COLOR_RGB(0, 0, 0);
+static const Color IPOD_BACKDROP = COLOR_RGB(255, 255, 255);
+static const Color BLANK_COVER[4] = {COLOR_RGB(222, 225, 230), COLOR_RGB(222, 225, 230),
+                                     COLOR_RGB(206, 210, 216), COLOR_RGB(206, 210, 216)};
 
 static const char STAR_PREFIX[] = "\xE2\x98\x85 ";
 static const char EMPTY_MESSAGE[] = "Nothing here";
@@ -243,7 +242,7 @@ static ScreenAction toggle_favorite(CoverFlowScreen *flow)
         return screen_action_none();
     }
     FavoriteResult result = favorites_store_toggle_album(flow->config.favorites, album);
-    toast_show(flow->config.toast, favorites_store_message(result), flow->now_ms);
+    toast_show_icon(flow->config.toast, favorites_store_message(result), TOAST_ICON_CHECK, flow->now_ms);
     refresh_text(flow, true);
     return screen_action_none();
 }
@@ -291,7 +290,9 @@ static void update(void *context, uint32_t now_ms)
 {
     CoverFlowScreen *flow = context;
     int32_t target = (int32_t)flow->target * COVER_FLOW_ONE;
-    flow->position = cover_flow_approach(flow->position, target, now_ms - flow->last_ms);
+    int32_t lag = flow->position - target;
+    lag = lag > MAX_LAG ? MAX_LAG : lag < -MAX_LAG ? -MAX_LAG : lag;
+    flow->position = cover_flow_approach(target + lag, target, now_ms - flow->last_ms);
     flow->last_ms = now_ms;
     flow->now_ms = now_ms;
     load_covers(flow);
@@ -307,32 +308,22 @@ static bool cover_image(const CoverFlowScreen *flow, int position, Image *image)
 
 static void draw_cover(const CoverFlowScreen *flow, Canvas *canvas, int position)
 {
-    bool is_portrait = theme_is_portrait(flow->config.theme);
-    const CoverFlowLayout *layout = is_portrait ? &LAYOUT_PORTRAIT : &LAYOUT;
-    int reflection_rows = is_portrait ? PORTRAIT_REFLECTION_ROWS : REFLECTION_ROWS;
-
+    const Theme *theme = flow->config.theme;
+    const CoverFlowLayout *layout = theme_is_portrait(theme) ? &LAYOUT_PORTRAIT : &LAYOUT;
     int32_t relative = (int32_t)position * COVER_FLOW_ONE - flow->position;
-    Quad quad = cover_flow_quad(layout, relative);
     QuadLight light = cover_flow_light(layout, relative);
     if (light.left == 0 && light.right == 0) {
         return;
     }
     Image image;
-    if (cover_image(flow, position, &image)) {
-        uint32_t started_us = hal_clock_microseconds();
-        if (flow->position != (int32_t)flow->target * COVER_FLOW_ONE) {
-            image_draw_quad_lit_fast(canvas, image, quad, light);
-        } else {
-            image_draw_quad_lit(canvas, image, quad, light);
-        }
-        uint32_t reflection_us = hal_clock_microseconds();
-        draw_profile_add(DRAW_PART_COVERS, reflection_us - started_us);
-        QuadLight reflected = {(uint16_t)(light.left * REFLECTION_LIGHT / COLOR_LIGHT_FULL),
-                               (uint16_t)(light.right * REFLECTION_LIGHT / COLOR_LIGHT_FULL)};
-        image_draw_reflection(canvas, image, quad, reflected, reflection_rows);
-        draw_profile_add(DRAW_PART_REFLECTIONS, hal_clock_microseconds() - reflection_us);
+    if (!cover_image(flow, position, &image)) {
+        image = (Image){BLANK_COVER, 2, 2};
+    }
+    Quad quad = cover_flow_quad(layout, relative);
+    if (flow->position != (int32_t)flow->target * COVER_FLOW_ONE) {
+        image_draw_flow_cover_fast(canvas, image, quad, IPOD_BACKDROP, REFLECTION_ROWS);
     } else {
-        image_fill_quad(canvas, quad, flow->config.theme->colors.divider);
+        image_draw_flow_cover(canvas, image, quad, IPOD_BACKDROP, REFLECTION_ROWS);
     }
 }
 
@@ -358,21 +349,18 @@ static void draw_text(const CoverFlowScreen *flow, Canvas *canvas)
     int width = theme->metrics.screen_width - 2 * padding;
     int title_top = is_portrait ? PORTRAIT_TITLE_TOP : TITLE_TOP;
     int artist_top = is_portrait ? PORTRAIT_ARTIST_TOP : ARTIST_TOP;
-    TextStyle title = {.font = theme->fonts.title, .color = theme->colors.text};
-    TextStyle artist = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
-    if (theme->ipod) {
-        title.color = COLOR_RGB(255, 255, 255);
-        artist.color = COLOR_RGB(193, 202, 214);
+    TextStyle style = {.font = theme->fonts.small, .color = COLOR_RGB(0, 0, 0)};
+    for (int bold = 0; bold < 2; bold++) {
+        int left = padding + bold;
+        draw_line(flow, canvas, (Label){{left, title_top, width, LINE_HEIGHT}, flow->title}, style);
+        draw_line(flow, canvas, (Label){{left, artist_top, width, LINE_HEIGHT}, flow->artist},
+                  style);
     }
-    draw_line(flow, canvas, (Label){{padding, title_top, width, LINE_HEIGHT}, flow->title}, title);
-    draw_line(flow, canvas, (Label){{padding, artist_top, width, LINE_HEIGHT}, flow->artist},
-              artist);
 }
 
 static void draw_empty(const Theme *theme, Canvas *canvas)
 {
     TextStyle style = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
-    if (theme->ipod) style.color = COLOR_RGB(193, 202, 214);
     Rect screen = {0, 0, theme->metrics.screen_width, theme->metrics.screen_height};
     label_draw(canvas, style,
                (Label){label_centered_area(style.font, screen, EMPTY_MESSAGE), EMPTY_MESSAGE});
@@ -380,24 +368,15 @@ static void draw_empty(const Theme *theme, Canvas *canvas)
 
 static void draw_backdrop(const Theme *theme, Canvas *canvas)
 {
-    bool is_portrait = theme_is_portrait(theme);
-    const CoverFlowLayout *layout = is_portrait ? &LAYOUT_PORTRAIT : &LAYOUT;
-    int floor = layout->center_top + layout->center_size;
-    int height = theme->metrics.screen_height;
-    canvas_fill_rect(canvas, (Rect){0, 0, theme->metrics.screen_width, floor}, BACKDROP);
-    for (int y = floor; y < height; y++) {
-        uint8_t level = (uint8_t)(FLOOR_LEVEL * (height - y) / (height - floor));
-        canvas_fill_rect(canvas, (Rect){0, y, theme->metrics.screen_width, 1},
-                         color_from_rgb(level, level, level));
-    }
+    Rect screen = {0, 0, theme->metrics.screen_width, theme->metrics.screen_height};
+    canvas_fill_rect(canvas, screen, IPOD_BACKDROP);
+    header_draw(canvas, theme, "Cover Flow");
 }
 
 static void draw(void *context, Canvas *canvas)
 {
     const CoverFlowScreen *flow = context;
-    uint32_t backdrop_started_us = hal_clock_microseconds();
     draw_backdrop(flow->config.theme, canvas);
-    draw_profile_add(DRAW_PART_BACKDROP, hal_clock_microseconds() - backdrop_started_us);
     if (flow->count == 0) {
         draw_empty(flow->config.theme, canvas);
         return;
@@ -407,9 +386,7 @@ static void draw(void *context, Canvas *canvas)
     for (int index = 0; index < visible; index++) {
         draw_cover(flow, canvas, order[index]);
     }
-    uint32_t text_started_us = hal_clock_microseconds();
     draw_text(flow, canvas);
-    draw_profile_add(DRAW_PART_TEXT, hal_clock_microseconds() - text_started_us);
 }
 
 Screen *cover_flow_screen_init(CoverFlowScreen *flow, CoverFlowConfig config)
@@ -426,7 +403,6 @@ Screen *cover_flow_screen_init(CoverFlowScreen *flow, CoverFlowConfig config)
     flow->screen = (Screen){
         .title = "Cover Flow",
         .context = flow,
-        .full_screen = true,
         .paints_every_pixel = true,
         .enter = enter,
         .handle_key = handle_key,

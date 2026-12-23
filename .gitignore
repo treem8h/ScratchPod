@@ -14,3 +14,13 @@ log/
 release/RKNANOFW.IMG
 
 build-cleanup-backup-*/
+
+# ScratchPod: build output and packages never go in git
+/release/
+/dist/
+*.IMG
+!assets/DP3_V137.img
+neopod-build/
+games-preview/
+*.zip
+.claude/

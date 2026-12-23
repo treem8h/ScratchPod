@@ -307,3 +307,167 @@ void image_fill_quad(Canvas *canvas, Quad quad, Color color)
         }
     }
 }
+
+enum {
+    TILT_SHIFT = 8,
+    TILT_ONE = 1 << TILT_SHIFT,
+    TILT_HALF = TILT_ONE / 2,
+    TILT_REFLECTION = 140,
+    TILT_FLOW_REFLECTION = 102,
+    FAST_SHIFT = 16,
+    FAST_MAX_ROWS = 64
+};
+
+static Color tilt_sample(const Image *image, uint32_t u, uint32_t v)
+{
+    uint32_t last_x = (uint32_t)image->width - 1;
+    uint32_t last_y = (uint32_t)image->height - 1;
+    uint32_t x0 = u >> TILT_SHIFT;
+    uint32_t y0 = v >> TILT_SHIFT;
+    x0 = x0 < last_x ? x0 : last_x;
+    y0 = y0 < last_y ? y0 : last_y;
+    return color_bilinear(image, x0, x0 < last_x ? x0 + 1 : x0, u & (TILT_ONE - 1), y0,
+                          y0 < last_y ? y0 + 1 : y0, v & (TILT_ONE - 1));
+}
+
+static uint32_t tilt_texel(int32_t position)
+{
+    return position > TILT_HALF ? (uint32_t)(position - TILT_HALF) : 0u;
+}
+
+static uint32_t reflection_weight(int32_t fade, int32_t span, uint32_t alpha, bool curved)
+{
+    int32_t kept = curved ? fade * (2 * span - fade) / span : fade;
+    return alpha * (uint32_t)kept / (uint32_t)span;
+}
+
+static bool tilt_misses_clip(const Canvas *canvas, Quad quad, int rows)
+{
+    int top = min_of(quad.left_top, quad.right_top);
+    int bottom = max_of(quad.left_top + quad.left_height, quad.right_top + quad.right_height);
+    return bottom + rows + 1 <= canvas->clip.y || top >= canvas->clip.y + canvas->clip.height;
+}
+
+static void draw_tilted(Canvas *canvas, Image image, Quad quad, Color background, int rows,
+                        uint32_t alpha, bool curved)
+{
+    int first = 0;
+    int last = 0;
+    if (image.width <= 1 || image.height <= 1 || tilt_misses_clip(canvas, quad, rows) ||
+        !quad_visible(canvas, quad, &first, &last)) {
+        return;
+    }
+    Rect clip = canvas->clip;
+    int32_t span = quad.width * 2;
+    for (int x = first; x < last; x++) {
+        int32_t offset = (x - quad.left) * 2 + 1;
+        int32_t top = quad.left_top * TILT_ONE +
+                      (quad.right_top - quad.left_top) * TILT_ONE * offset / span;
+        int32_t height = quad.left_height * TILT_ONE +
+                         (quad.right_height - quad.left_height) * TILT_ONE * offset / span;
+        int32_t bottom = top + height;
+        int32_t weight = quad.left_height * (span - offset) + quad.right_height * offset;
+        uint32_t u = tilt_texel((int32_t)((uint32_t)(offset * quad.right_height * image.width)
+                                          << TILT_SHIFT) / weight);
+        uint32_t step = ((uint32_t)image.height << (2 * TILT_SHIFT)) / (uint32_t)height;
+        int y_end = (bottom + rows * TILT_ONE) / TILT_ONE + 1;
+        int y = max_of(top / TILT_ONE, clip.y);
+        y_end = min_of(y_end, clip.y + clip.height);
+        uint32_t last_row = (uint32_t)(image.height - 1) << TILT_SHIFT;
+        Color edge = color_lerp(background, tilt_sample(&image, u, last_row), alpha);
+        for (; y < y_end; y++) {
+            int32_t center = y * TILT_ONE + TILT_HALF;
+            Color color;
+            if (center < bottom) {
+                uint32_t v = tilt_texel((int32_t)((uint32_t)(center - top) * step >> TILT_SHIFT));
+                color = tilt_sample(&image, u, v);
+                int32_t cover = TILT_ONE;
+                if (y == top / TILT_ONE) {
+                    cover = TILT_ONE - (top & (TILT_ONE - 1));
+                    color = color_lerp(background, color, (uint32_t)cover);
+                } else if (y == bottom / TILT_ONE) {
+                    color = color_lerp(edge, color, (uint32_t)(bottom & (TILT_ONE - 1)));
+                }
+            } else {
+                int32_t below = center - bottom;
+                int32_t fade = rows * TILT_ONE - below;
+                if (fade <= 0) {
+                    color = background;
+                } else {
+                    uint32_t mirrored = (uint32_t)below * step >> TILT_SHIFT;
+                    uint32_t full = (uint32_t)image.height << TILT_SHIFT;
+                    uint32_t v = tilt_texel((int32_t)(mirrored < full ? full - mirrored : 0u));
+                    color = color_lerp(background, tilt_sample(&image, u, v),
+                                       reflection_weight(fade, rows * TILT_ONE, alpha, curved));
+                }
+            }
+            *pixel_address(canvas, x, y) = color;
+        }
+    }
+}
+
+void image_draw_tilted(Canvas *canvas, Image image, Quad quad, Color background, int rows)
+{
+    draw_tilted(canvas, image, quad, background, rows, TILT_REFLECTION, false);
+}
+
+void image_draw_flow_cover(Canvas *canvas, Image image, Quad quad, Color background, int rows)
+{
+    draw_tilted(canvas, image, quad, background, rows, TILT_FLOW_REFLECTION, true);
+}
+
+void image_draw_flow_cover_fast(Canvas *canvas, Image image, Quad quad, Color background, int rows)
+{
+    int first = 0;
+    int last = 0;
+    if (image.width <= 1 || image.height <= 1 || rows > FAST_MAX_ROWS ||
+        tilt_misses_clip(canvas, quad, rows) || !quad_visible(canvas, quad, &first, &last)) {
+        return;
+    }
+    uint8_t weights[FAST_MAX_ROWS];
+    int32_t fade_span = rows * TILT_ONE;
+    for (int row = 0; row < rows; row++) {
+        weights[row] = (uint8_t)reflection_weight(fade_span - row * TILT_ONE - TILT_HALF, fade_span,
+                                                  TILT_FLOW_REFLECTION, true);
+    }
+    Rect clip = canvas->clip;
+    int clip_end = clip.y + clip.height;
+    int stride = canvas->bounds.width;
+    uint32_t last_row = (uint32_t)image.height - 1;
+    int32_t span = quad.width * 2;
+    for (int x = first; x < last; x++) {
+        int32_t offset = (x - quad.left) * 2 + 1;
+        int top = quad.left_top + (quad.right_top - quad.left_top) * offset / span;
+        int height = quad.left_height + (quad.right_height - quad.left_height) * offset / span;
+        if (height <= 0) {
+            continue;
+        }
+        int32_t weight = quad.left_height * (span - offset) + quad.right_height * offset;
+        uint32_t u = (uint32_t)(offset * quad.right_height * image.width / weight);
+        uint32_t last_column = (uint32_t)image.width - 1;
+        const Color *column = image.pixels + (u < last_column ? u : last_column);
+        uint32_t step = ((uint32_t)image.height << FAST_SHIFT) / (uint32_t)height;
+        int bottom = top + height;
+        int y = max_of(top, clip.y);
+        int end = min_of(bottom, clip_end);
+        uint32_t v = (uint32_t)(y - top) * step + step / 2;
+        Color *target = pixel_address(canvas, x, y);
+        for (; y < end; y++) {
+            *target = column[(v >> FAST_SHIFT) * (uint32_t)image.width];
+            target += stride;
+            v += step;
+        }
+        y = max_of(bottom, clip.y);
+        end = min_of(bottom + rows, clip_end);
+        v = (uint32_t)(y - bottom) * step + step / 2;
+        target = pixel_address(canvas, x, y);
+        for (; y < end; y++) {
+            uint32_t row = v >> FAST_SHIFT;
+            row = row < last_row ? last_row - row : 0;
+            Color mirrored = column[row * (uint32_t)image.width];
+            *target = color_lerp(background, mirrored, weights[y - bottom]);
+            target += stride;
+            v += step;
+        }
+    }
+}

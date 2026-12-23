@@ -1,0 +1,54 @@
+ScratchPod 1.0 per Fosi Audio DAP Neo - installazione
+======================================================
+
+LO USI A TUO RISCHIO. Un firmware personalizzato puo' lasciare il lettore
+incapace di avviarsi finche' non lo si recupera da un computer. ScratchPod
+non e' affiliato a Fosi Audio o Apple. Guida completa: README.it.md.
+
+Prima di iniziare: carica il lettore, usa un cavo collegato direttamente al
+computer (niente hub) e copia altrove la cartella /.echo della scheda.
+Controllo del pacchetto:  shasum -a 256 -c SHA256SUMS-FULL.txt   (macOS/Linux)
+
+A. PRIMA INSTALLAZIONE, DAL FIRMWARE ORIGINALE FOSI
+1. Lettore acceso e collegato: copia TUTTA la cartella sd-card/.echo nella
+   radice della microSD. Sul Mac: dot_clean -m "/Volumes/<SCHEDA>/.echo"
+2. Copia DP3_V200.IMG nella radice del disco interno ("DAP Sys").
+3. Espelli i due dischi. Il bootloader originale installa l'immagine. Se non
+   succede niente, riavvia il lettore acceso o avvia l'aggiornamento di
+   sistema originale. Se dopo non si riavvia, premi il forellino di reset.
+
+B. AGGIORNAMENTO DA NEOPOD O SCRATCHPOD (modalita' recovery)
+1. Lettore acceso, modalita' USB Storage:
+   - copia sd-card/.echo/neo_scratch.bin, sd-card/.echo/lingua-it.bin (la
+     lingua italiana) e tutta la cartella sd-card/.echo/games dentro /.echo/
+     della scheda (i salvataggi restano);
+     anche scratch/ e scratch.txt se sulla scheda non ci sono;
+   - sposta il vecchio /.echo/neo_scan.bin della scheda nella copia di
+     sicurezza;
+   - Mac: dot_clean -m "/Volumes/<SCHEDA>/.echo"; espelli i due dischi.
+2. Recovery: scollega, spegni (tieni Power). Tieni premuti VOL+, VOL- e OK
+   (non Power) e collega il cavo tenendoli; lasciali dopo 3-5 s. Lo schermo
+   resta nero: e' giusto.
+3. Flash:
+   Windows: apri flash-neo.exe, scegli DP3_V200.IMG, segui le tre pagine.
+   macOS:   brew install libusb   (una volta), poi in questa cartella:
+            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sd-drive "/Volumes/<SCHEDA>"
+   Non scollegare mai durante "Writing".
+4. Schermo nero dopo "Trying normal reset": il firmware e' scritto. Scollega,
+   premi il forellino di reset, aspetta, premi Power. Ricollega in USB Storage:
+            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sync-only --sd-drive "/Volumes/<SCHEDA>"
+   (app Windows: "Finish SD companions only"). Controlla che /.echo/neo_scratch.bin
+   e /.echo/games della scheda siano uguali al pacchetto, poi espelli.
+
+neo_scratch.bin e games/*.bin funzionano solo con l'immagine dello stesso
+pacchetto (altrimenti "other build" / "Game is from another build").
+Senza lingua-it.bin il lettore resta in inglese; la lingua si sceglie in
+Impostazioni > Language (e viene chiesta alla prima accensione).
+
+RECUPERO E RITORNO INDIETRO
+- La modalita' recovery (VOL+ VOL- OK + cavo) sta nella ROM del chip e non
+  si puo' cancellare. Se e' bloccato: scollega, reset, recovery, rifai il flash.
+- Tornare a NeoPod 1.8.2: flasha il suo DP3_V182.IMG allo stesso modo con il
+  suo sd-card/.echo (https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware).
+- Tornare al firmware Fosi: https://github.com/danielNZ27/Fosi-Dap-Neo-firmware-restore-tool
+  (Windows), oppure la modalita' "Firmware only" del flasher con l'immagine originale.

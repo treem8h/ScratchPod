@@ -23,6 +23,25 @@ bool board_display_lit(void);
 void board_display_clear(void);
 void board_input_start(void);
 void board_input_sample(uint32_t now_ms);
+void board_wheel_sample(void);
+uint32_t board_wheel_count(void);
+uint8_t board_keys_sampled(void);
+typedef void (*BoardScratchMix)(uint32_t *ring, uint32_t ring_frames, uint32_t consumed,
+                                uint32_t buffered, uint32_t rate);
+typedef struct BoardScratchHost {
+    uint32_t (*wheel_count)(void);
+    uint8_t (*keys_sampled)(void);
+    bool (*flac_room)(uint32_t offset);
+    uint32_t (*placements)(void);
+    void (*set_mixer)(BoardScratchMix mix);
+} BoardScratchHost;
+void board_scratch_mix(uint32_t *ring, uint32_t ring_frames, uint32_t consumed, uint32_t buffered,
+                       uint32_t rate);
+void board_scratch_set_mixer(BoardScratchMix mix);
+void board_scratch_forget(void);
+void board_audio_scratch_tick(void);
+bool board_core1_flac_room(uint32_t offset);
+uint32_t board_core1_placements(void);
 BatteryGauge board_battery_gauge(void);
 void board_systick_handler(const uint32_t *frame);
 void device_systick_entry(void);
@@ -66,6 +85,7 @@ bool board_power_key_down(void);
 void board_panic_poll_power(uint32_t now_ms);
 void board_bluetooth_off(void);
 bool board_bluetooth_routed(void);
+bool board_bluetooth_powered(void);
 void board_bluetooth_audio_mute(bool mute);
 void board_audio_prepare_bluetooth_start(void);
 void board_start_record_boot(void);

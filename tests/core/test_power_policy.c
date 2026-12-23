@@ -185,6 +185,35 @@ static void auto_off_set_to_zero_never_shuts_down(void)
     CHECK(!power_policy_update(&policy, START_MS + 10 * AUTO_OFF_MS));
 }
 
+static void the_screen_dims_ten_seconds_before_it_turns_off(void)
+{
+    PowerPolicy policy = fresh_policy();
+    CHECK(!power_policy_dim_due(&policy, 10000, START_MS + TIMEOUT_MS - 10001));
+    CHECK(power_policy_dim_due(&policy, 10000, START_MS + TIMEOUT_MS - 10000));
+    send(&policy, KEY_MENU, KEY_GESTURE_PRESS, START_MS + TIMEOUT_MS - 5000);
+    CHECK(!power_policy_dim_due(&policy, 10000, START_MS + TIMEOUT_MS - 4000));
+}
+
+static void a_short_timeout_dims_at_half_time(void)
+{
+    PowerPolicy policy;
+    power_policy_init(&policy, 10000, START_MS);
+    CHECK(!power_policy_dim_due(&policy, 5000, START_MS + 4999));
+    CHECK(power_policy_dim_due(&policy, 5000, START_MS + 5000));
+    CHECK(power_policy_dim_due(&policy, 10000, START_MS + 5000));
+}
+
+static void no_dimming_when_off_never_timing_out_or_dark(void)
+{
+    PowerPolicy policy = fresh_policy();
+    CHECK(!power_policy_dim_due(&policy, 0, START_MS + TIMEOUT_MS - 1));
+    power_policy_set_timeout(&policy, 0);
+    CHECK(!power_policy_dim_due(&policy, 10000, START_MS + 600000));
+    power_policy_set_timeout(&policy, TIMEOUT_MS);
+    power_policy_update(&policy, START_MS + TIMEOUT_MS);
+    CHECK(!power_policy_dim_due(&policy, 10000, START_MS + TIMEOUT_MS));
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
@@ -206,6 +235,9 @@ int main(void)
         TEST_CASE(auto_off_shuts_down_after_its_time_without_activity),
         TEST_CASE(staying_awake_and_keys_restart_the_auto_off_count),
         TEST_CASE(auto_off_set_to_zero_never_shuts_down),
+        TEST_CASE(the_screen_dims_ten_seconds_before_it_turns_off),
+        TEST_CASE(a_short_timeout_dims_at_half_time),
+        TEST_CASE(no_dimming_when_off_never_timing_out_or_dark),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

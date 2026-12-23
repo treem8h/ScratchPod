@@ -57,6 +57,8 @@ Run-Checked $FlasherPython @("$repoRoot/tools/build_neo_image.py", '--version', 
     '--core1-aac', "$build/platform/device/core1_aac.bin",
     '--core1-opus', "$build/platform/device/core1_opus.bin",
     '--sd-output', "$out/sd-card/.echo")
+Run-Checked $FlasherPython @("$repoRoot/tools/lang_pack.py", '--table', "$repoRoot/assets/lang/it.tsv",
+    '--elf', "$build/platform/device/echo_device.elf", '--output', "$out/sd-card/.echo/lingua-it.bin")
 
 $files = @(Get-Item -LiteralPath "$out/DP3_V182.IMG") + @(Get-ChildItem -LiteralPath "$out/sd-card/.echo" -File)
 $sums = foreach ($file in $files) {

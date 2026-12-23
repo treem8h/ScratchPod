@@ -5,7 +5,6 @@
 
 static const Font *const ALL_FONTS[] = {
     &FONT_INTER_REGULAR_12,
-    &FONT_INTER_REGULAR_16,
     &FONT_INTER_SEMIBOLD_16,
 };
 

@@ -25,6 +25,8 @@ int label_baseline(const Font *font, Rect area);
 Rect label_centered_area(const Font *font, Rect bounds, const char *text);
 void label_draw(Canvas *canvas, TextStyle style, Label label);
 void label_draw_scrolling(Canvas *canvas, TextStyle style, Label label, Marquee marquee);
+extern bool label_scrolled;
 
 int label_wrapped_height(const Font *font, const char *text, int width);
+void label_draw_wrapped_centered(Canvas *canvas, TextStyle style, Rect area, const char *text);
 void label_draw_wrapped(Canvas *canvas, TextStyle style, Rect area, const char *text);

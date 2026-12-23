@@ -8,13 +8,17 @@
 #include "diagnostics_values.h"
 #include "favorites_store.h"
 #include "hal/audio.h"
-#include "home_art.h"
 #include "library_store.h"
 #include "player.h"
 #include "screens/bluetooth_screen.h"
 #include "screens/cover_flow_screen.h"
 #include "screens/font_sample_screen.h"
+#include "screens/clock_screen.h"
+#include "screens/lyrics_screen.h"
+#include "screens/quiz_screen.h"
 #include "screens/now_playing_screen.h"
+#include "screens/search_screen.h"
+#include "hal/scratch.h"
 #include "screens/stopwatch_screen.h"
 #include "screens/test_pattern_screen.h"
 #include "screens/up_next_screen.h"
@@ -27,13 +31,16 @@
 
 enum {
 #if (defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)) && !defined(ECHO_JACK_DIAGNOSTICS)
-    HOME_ITEM_COUNT = 5,
+    HOME_ITEM_COUNT = 8,
+#elif defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    HOME_ITEM_COUNT = 9,
 #else
     HOME_ITEM_COUNT = 6,
 #endif
     SHELF_COUNT = 2,
     MUSIC_ITEM_COUNT = 9,
-    DIAGNOSTICS_ITEM_COUNT = 33,
+    EXTRAS_ITEM_COUNT = 5,
+    DIAGNOSTICS_ITEM_COUNT = 32,
     START_PATH_CAPACITY = 2
 };
 
@@ -43,7 +50,6 @@ typedef struct HighRamOption {
 } HighRamOption;
 
 typedef struct AppOptions {
-    bool show_frame_time;
     bool ignore_power_taps;
 } AppOptions;
 
@@ -87,12 +93,21 @@ typedef struct BrowseEntry {
     BrowsePool *pool;
     const LibraryStore *store;
     Screen *unavailable;
+    Screen *empty;
     BrowseQuery query;
     bool favorites;
     Screen *fixed;
     SpokenKind shelf;
     bool present;
 } BrowseEntry;
+
+typedef struct ScratchEntry {
+    const Theme *theme;
+    SettingsStore *settings;
+    Toast *toast;
+    const HalScratchModule *module;
+    Screen *screen;
+} ScratchEntry;
 
 typedef struct AppScreens {
     MenuScreen home;
@@ -101,8 +116,10 @@ typedef struct AppScreens {
     MenuScreen diagnostics;
     MenuScreen long_names;
     MessageScreen no_library;
+    MessageScreen empty_shelves[2];
     BrowsePool browse;
     NowPlayingScreen now_playing;
+    LyricsScreen lyrics;
     UpNextScreen up_next;
     CoverFlowScreen cover_flow;
     BrowseEntry browse_entries[MUSIC_ITEM_COUNT];
@@ -110,6 +127,13 @@ typedef struct AppScreens {
     TestPatternScreen test_pattern;
     FontSampleScreen font_sample;
     StopwatchScreen stopwatch;
+    MenuScreen extras;
+    MenuScreen games;
+    ClockScreen clock_face;
+    ClockScreen alarm;
+    QuizScreen quiz;
+    MenuItem extras_items[EXTRAS_ITEM_COUNT];
+    ScratchEntry scratch;
     BluetoothScreen bluetooth;
     ClockOption clock;
     ToneOption tone;
@@ -121,8 +145,7 @@ typedef struct AppScreens {
     Core1DecodeOption core1_decode;
     Core1AccelOption core1_accel;
     MenuItem home_items[HOME_ITEM_COUNT];
-    HomeArt home_art;
-    MenuItem music_items[MUSIC_ITEM_COUNT];
+    MenuItem music_items[MUSIC_ITEM_COUNT + 1];
     MenuItem diagnostics_items[DIAGNOSTICS_ITEM_COUNT];
     HighRamOption high_ram;
 } AppScreens;
@@ -142,6 +165,12 @@ typedef struct AppScreensContext {
 } AppScreensContext;
 
 Screen *app_screens_init(AppScreens *screens, AppScreensContext context);
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+ScreenAction app_screens_open_scratch(void *context);
+ScreenAction app_screens_open_game(void *context);
+ScreenAction app_screens_open_module(ScratchEntry *entry, const HalScratchModule *module,
+                                     HalScratchProblem problem, const char *const *texts);
+#endif
 MenuItem app_screens_open_item(const char *label, Screen *target);
 Screen *app_screens_build_menu(MenuScreen *menu, const char *title, const MenuItem *items,
                                int count, const Theme *theme);

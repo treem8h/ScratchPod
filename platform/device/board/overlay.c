@@ -53,6 +53,7 @@ const void *hal_system_load_rescan_code(void)
         return NULL;
     }
     board_audio_shut_down();
+    board_scratch_forget();
     bool loaded = hal_file_read(file, 0, header, HEADER_BYTES);
     uint32_t size = le32((const uint8_t *)header + 4);
     loaded = loaded && le32((const uint8_t *)header) == OVERLAY_MAGIC &&

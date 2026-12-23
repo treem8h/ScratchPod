@@ -1,6 +1,8 @@
 # Credits
 
-EchoPod is licensed under GPL-3.0-or-later (`LICENSE`). It builds on the work of others:
+ScratchPod is based on **[NeoPod](https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware)** by danielNZ27, itself a port of **[EchoPod](https://github.com/BasilSkyWalk/echopod)** by BasilSkyWalk. Modified by treem8h, 2026.
+
+ScratchPod is licensed under GPL-3.0-or-later (`LICENSE`); third-party components are listed with their licences in `THIRD-PARTY-NOTICES.md`. EchoPod and NeoPod build on the work of others:
 
 - **[ReChord](https://github.com/brnomt/ReChord)** (GPL-3.0): the community research into the Echo Mini's hardware. Its notes, drivers and debrick guide are where most of the hardware knowledge in `docs/hardware.md`, and values such as the panel and DAC set-up, come from.
 - **The livetrack.club Echo Mini debrick guide**, on which the maskrom recovery steps build.
@@ -13,4 +15,6 @@ EchoPod is licensed under GPL-3.0-or-later (`LICENSE`). It builds on the work of
 - **[rkdeveloptool](https://github.com/rockchip-linux/rkdeveloptool)** by Rockchip (GPL-2.0): used for maskrom recovery. It isn't included; `tools/patch_rkdeveloptool.py` patches a checkout for the Echo Mini.
 - **[pid.codes](https://pid.codes)**: the USB vendor ID `1209`.
 
-Snowsky and FiiO are trademarks of their owners. EchoPod isn't made, endorsed or supported by FiiO.
+- **[paroleitaliane](https://github.com/napolux/paroleitaliane)** by napolux (MIT): the Italian word list of the *Parole in Giro* game (`src/games/parole/NOTICE`).
+
+Fosi Audio, Apple, Snowsky and FiiO are trademarks of their owners. ScratchPod, NeoPod and EchoPod aren't made, endorsed or supported by Fosi Audio, Apple or FiiO.

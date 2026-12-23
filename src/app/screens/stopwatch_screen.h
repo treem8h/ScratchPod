@@ -14,7 +14,6 @@ typedef struct StopwatchScreen {
     const Theme *theme;
     uint32_t started_ms;
     char text[STOPWATCH_TEXT_CAPACITY];
-    char clock[STOPWATCH_TEXT_CAPACITY];
 } StopwatchScreen;
 
 Screen *stopwatch_screen_init(StopwatchScreen *stopwatch, const Theme *theme);

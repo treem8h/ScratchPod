@@ -66,7 +66,7 @@ int main(int argc, char **argv)
     covers.full_album = 0;
     covers.full_state = COVER_LOADED;
     settings.settings = settings_defaults();
-    app_theme_apply(3);
+    app_theme_reset();
     AppScreensContext context = {.theme = &APP_THEME, .store = &library, .player = &player,
         .settings = &settings, .favorites = &favorites, .spoken = &spoken, .power = &power,
         .toast = &toast, .options = &options, .covers = &covers, .rescan_requested = &rescan};
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
     if (!save(argv[1], "jack-diagnostics")) return 1;
 #endif
 
-    app_theme_apply(6);
+    app_theme_reset();
     player_set_shuffle(&player, SHUFFLE_SONGS, 7);
     NowPlayingScreen *playing = &screens.now_playing;
     playing->screen.enter(playing, 1000);
@@ -106,7 +106,7 @@ int main(int argc, char **argv)
     status(&canvas);
     if (!save(argv[1], "now-playing-orange")) return 1;
 
-    app_theme_apply(0);
+    app_theme_reset();
     CoverFlowScreen *flow = &screens.cover_flow;
     flow->screen.enter(flow, 1000);
     flow->screen.update(flow, 1000);
@@ -114,7 +114,7 @@ int main(int argc, char **argv)
     flow->screen.draw(flow, &canvas);
     if (!save(argv[1], "cover-flow-blue")) return 1;
 
-    app_theme_apply(1);
+    app_theme_reset();
     Screen *settings_screen = &screens.settings.menu.screen;
     settings_screen->enter(settings_screen->context, 1000);
     settings_screen->update(settings_screen->context, 1000);
@@ -123,7 +123,7 @@ int main(int argc, char **argv)
     status(&canvas);
     if (!save(argv[1], "settings-green")) return 1;
 
-    app_theme_apply(4);
+    app_theme_reset();
     custom_eq_screen_init(&screens.settings.equalizer.custom_eq, &settings, &APP_THEME);
     Screen *eq_screen = &screens.settings.equalizer.custom_eq.screen;
     eq_screen->enter(eq_screen->context, 1000);
@@ -133,38 +133,37 @@ int main(int argc, char **argv)
     status(&canvas);
     if (!save(argv[1], "custom-eq-magenta")) return 1;
 
-    app_theme_apply(2);
+    app_theme_reset();
     WheelLock lock;
-    wheel_lock_begin(&lock, 0);
+    wheel_lock_begin(&lock, 0, WHEEL_UNLOCK_STEPS);
     for (uint32_t i = 0; i < 25; i++)
         wheel_lock_key(&lock, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, i);
     wheel_lock_draw(&lock, &canvas, &APP_THEME);
     if (!save(argv[1], "lock-teal")) return 1;
-    app_theme_select(1, 3);
-    settings.settings.theme = 1;
+    app_theme_reset();
     home->update(home->context, 1000);
     canvas_clear(&canvas, APP_THEME.colors.background);
     home->draw(home->context, &canvas);
     status(&canvas);
-    if (!save(argv[1], "ipod-home")) return 1;
+    if (!save(argv[1], "classic-home")) return 1;
     canvas_clear(&canvas, APP_THEME.colors.background);
     screens.settings.display_menu.screen.draw(&screens.settings.display_menu, &canvas);
     status(&canvas);
-    if (!save(argv[1], "ipod-settings")) return 1;
+    if (!save(argv[1], "classic-settings")) return 1;
     playing->screen.draw(playing, &canvas);
     status(&canvas);
-    if (!save(argv[1], "ipod-now-playing-controls")) return 1;
+    if (!save(argv[1], "classic-now-playing-controls")) return 1;
     playing->selected_button = 5;
     playing->scrubbing = true;
     playing->screen.draw(playing, &canvas);
     status(&canvas);
-    if (!save(argv[1], "ipod-now-playing-seek")) return 1;
+    if (!save(argv[1], "classic-now-playing-seek")) return 1;
     playing->scrubbing = false;
     playing->controls_active = false;
     playing->screen.draw(playing, &canvas);
     status(&canvas);
-    if (!save(argv[1], "ipod-now-playing")) return 1;
-    app_theme_select(0, 0);
+    if (!save(argv[1], "classic-now-playing")) return 1;
+    app_theme_reset();
     bluetooth_manager_init(1000);
     BluetoothScreen *bt = &screens.settings.bluetooth;
     bt->screen.enter(bt, 1000);
@@ -200,8 +199,8 @@ int main(int argc, char **argv)
     status(&canvas);
     if (!save(argv[1], "bluetooth-device")) return 1;
     StatsScreen *stats = &screens.settings.stats;
-    for (int theme = 0; theme < 2; theme++) {
-        app_theme_select((uint8_t)theme, 0);
+    for (int theme = 1; theme < 2; theme++) {
+        app_theme_reset();
         stats->screen.enter(stats, 3000);
         stats->screen.update(stats, 3001);
         canvas_clear(&canvas, APP_THEME.colors.background);
@@ -209,7 +208,7 @@ int main(int argc, char **argv)
         status_bar_draw(&canvas, &APP_THEME, (StatusBarState){
             .playback = STATUS_PLAYBACK_PLAYING, .battery_known = true,
             .battery_percent = 83, .bluetooth_on = true, .bluetooth_connected = true});
-        if (!save(argv[1], theme ? "stats-ipod" : "stats-neopod")) return 1;
+        if (!save(argv[1], theme ? "stats-classic" : "stats-accent")) return 1;
     }
     puts("Rendered all UI screens in multiple color themes successfully.");
     return 0;

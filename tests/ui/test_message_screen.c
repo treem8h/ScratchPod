@@ -44,7 +44,7 @@ static void the_message_is_drawn_below_the_header(void)
     Rect content = theme_content_area(&TEST_THEME);
     CHECK(ui_test_area_has_color(&canvas, content, TEST_THEME.colors.text_secondary));
     CHECK(ui_test_area_has_color(&canvas, theme_header_area(&TEST_THEME),
-                                 TEST_THEME.colors.header_background));
+                                 COLOR_RGB(115, 114, 119)));
 }
 
 int main(void)

@@ -4,6 +4,21 @@
 
 enum { BLUETOOTH_SAVED_CAPACITY = 6 };
 extern const char BLUETOOTH_STORE_PATH[];
+typedef enum BluetoothEvent {
+    BLUETOOTH_EVENT_NONE,
+    BLUETOOTH_EVENT_CONNECTED,
+    BLUETOOTH_EVENT_DISCONNECTED,
+    BLUETOOTH_EVENT_FAILED
+} BluetoothEvent;
+
+typedef enum BluetoothQuick {
+    BLUETOOTH_QUICK_HIDDEN,
+    BLUETOOTH_QUICK_OFFER,
+    BLUETOOTH_QUICK_TRYING,
+    BLUETOOTH_QUICK_RESTARTING,
+    BLUETOOTH_QUICK_FAILED,
+    BLUETOOTH_QUICK_CONNECTED
+} BluetoothQuick;
 
 void bluetooth_manager_init(uint32_t now_ms);
 void bluetooth_manager_update(uint32_t now_ms);
@@ -19,3 +34,10 @@ void bluetooth_manager_pair(uint8_t index, uint32_t now_ms);
 void bluetooth_manager_connect(uint8_t index, uint32_t now_ms);
 void bluetooth_manager_disconnect(void);
 bool bluetooth_manager_forget(uint8_t index);
+bool bluetooth_manager_linked(void);
+const HalBluetoothDevice *bluetooth_manager_last(void);
+int bluetooth_manager_recent(uint8_t position);
+BluetoothQuick bluetooth_manager_quick(uint8_t index, uint32_t now_ms);
+bool bluetooth_manager_trying(const HalBluetoothDevice *device);
+BluetoothEvent bluetooth_manager_take_event(void);
+int bluetooth_manager_preferred(void);

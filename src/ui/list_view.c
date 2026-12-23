@@ -206,6 +206,11 @@ static Row draw_detail(const ListView *view, Canvas *canvas, Row row)
     if (model->detail_max_width > 0 && width > model->detail_max_width) {
         width = model->detail_max_width;
     }
+    if (model->detail_max_width < 0) {
+        int room = row.text.width - view->theme->metrics.detail_gap -
+                   text_width(style.font, model->label(model->context, row.index));
+        width = width < room ? width : room > 0 ? room : 0;
+    }
     Rect area = {row.text.x + row.text.width - width, row.text.y, width, row.text.height};
     label_draw(canvas, style, (Label){.area = area, .text = detail});
     row.text.width -= width + view->theme->metrics.detail_gap;

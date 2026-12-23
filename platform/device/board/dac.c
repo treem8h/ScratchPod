@@ -134,23 +134,6 @@ static const GpioPin DAC_PINS[] = {
 };
 
 static HalToneDetail detail;
-static uint8_t device_id;
-static uint32_t probe_gpio1;
-static uint32_t probe_gpio2;
-static uint32_t probe_gpio2_direction;
-
-uint32_t dac_path_probe_gpio2(void) { return probe_gpio2; }
-uint32_t dac_path_probe_gpio2_direction(void) { return probe_gpio2_direction; }
-
-uint32_t dac_path_probe_gpio1(void)
-{
-    return probe_gpio1;
-}
-
-uint8_t dac_path_device_id(void)
-{
-    return device_id;
-}
 
 static uint8_t volume_value;
 static bool volume_known;
@@ -269,9 +252,6 @@ static bool dac_read(void *context, uint8_t address, uint32_t map, uint8_t *valu
     register_write(I2C_MRXCNT, 1);
     bool received = wait_pending(I2C_RX_DONE, I2C_STAGE_RECEIVE);
     *value = (uint8_t)register_read(I2C_RXDATA);
-    if (map == 0x010000u && received) {
-        device_id = *value;
-    }
     return i2c_stop() && received;
 }
 
@@ -456,15 +436,11 @@ static HalToneResult start_audio_path(const AudioRate *rate, uint32_t divider, u
                                       uint32_t interrupts, bool transfer)
 {
     detail = (HalToneDetail){.stage = I2C_STAGE_NONE, .pending = 0};
-    device_id = 0xFF;
     cru_gate(GATE_GPIO1, true);
     use_dac_pins_as_gpio();
     dac_power_pins(&BUS);
     start_soc_clocks();
     start_i2c();
-    probe_gpio1 = register_read(GPIO1_BASE + GPIO_DATA);
-    probe_gpio2 = register_read(GPIO2_BASE + GPIO_DATA);
-    probe_gpio2_direction = register_read(GPIO2_BASE + GPIO_DIRECTION);
     if (!dac_probe(&BUS)) {
         dac_output_off(&BUS);
         return HAL_TONE_NO_DAC;
@@ -629,6 +605,16 @@ uint8_t dac_path_applied_volume(void)
 bool dac_path_is_muted(void)
 {
     return muted;
+}
+
+void dac_path_reassert(void)
+{
+#ifdef ECHO_BOARD_NEO
+    if (board_bluetooth_routed()) return;
+#endif
+    if (dac_up && !muted) {
+        dac_output_on(&BUS, applied_volume);
+    }
 }
 
 HalDacHeadphoneProbe dac_path_headphone_probe(void)

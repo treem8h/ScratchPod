@@ -6,6 +6,7 @@
 
 #include "core/format.h"
 #include "core/string_builder.h"
+#include "hal/clock.h"
 #include "hal/storage.h"
 #include "playback/resume_state.h"
 #include "playback/spoken.h"
@@ -18,7 +19,7 @@ static uint32_t current_position(const Player *player)
     return player->loaded ? hal_audio_status().position_ms : player->paused_position_ms;
 }
 
-static bool track_path(const Player *player, uint16_t track, char *buffer, size_t capacity)
+bool player_track_path(const Player *player, uint16_t track, char *buffer, size_t capacity)
 {
     LibraryTrack record;
     char relative[PLAYER_PATH_CAPACITY];
@@ -84,7 +85,7 @@ static void queue_upcoming(Player *player)
     PlayQueueCursor upcoming = player->queue.cursor;
     uint16_t track = 0;
     player->has_next =
-        upcoming_track(player, &upcoming, &track) && track_path(player, track, path, sizeof path);
+        upcoming_track(player, &upcoming, &track) && player_track_path(player, track, path, sizeof path);
     if (!player->has_next) {
         hal_audio_queue_next(NULL, 0);
         return;
@@ -94,11 +95,33 @@ static void queue_upcoming(Player *player)
     hal_audio_queue_next(path, player->next_token);
 }
 
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+enum { PLAYER_JACK_SETTLE_MS = 4000 };
+
+static bool may_play(Player *player)
+{
+    if (hal_clock_milliseconds() < PLAYER_JACK_SETTLE_MS ||
+        hal_audio_jack() != HAL_AUDIO_JACK_NONE ||
+        hal_bluetooth_status()->state == HAL_BLUETOOTH_CONNECTED) {
+        return true;
+    }
+    player->refusal = (HalAudioRefusal){.problem = HAL_AUDIO_PROBLEM_NO_HEADPHONES};
+    player->refusal_count++;
+    return false;
+}
+#else
+static bool may_play(Player *player)
+{
+    (void)player;
+    return true;
+}
+#endif
+
 static void note_spoken(Player *player, uint16_t track)
 {
     char path[PLAYER_PATH_CAPACITY];
     player->spoken =
-        track_path(player, track, path, sizeof path) && spoken_kind_of(path) != SPOKEN_NONE;
+        player_track_path(player, track, path, sizeof path) && spoken_kind_of(path) != SPOKEN_NONE;
 }
 
 static uint32_t resume_point(const Player *player, uint16_t track, uint32_t start_ms)
@@ -113,7 +136,7 @@ static bool start_current(Player *player, uint32_t start_ms)
 {
     char path[PLAYER_PATH_CAPACITY];
     uint16_t track = 0;
-    if (!current_track(player, &track) || !track_path(player, track, path, sizeof path)) {
+    if (!current_track(player, &track) || !player_track_path(player, track, path, sizeof path)) {
         become_idle(player);
         return false;
     }
@@ -210,12 +233,14 @@ void player_init(Player *player, const Library *library)
     player->repeat = REPEAT_OFF;
     player->shuffle = SHUFFLE_OFF;
     player->volume = PLAYER_DEFAULT_VOLUME;
+    player->volume_limit = HAL_AUDIO_VOLUME_MAX;
     player->has_track = false;
     player->track = 0;
     player->token_counter = 0;
     player->current_token = 0;
     player->last_save_ms = 0;
     player->save_interval_ms = PLAYER_SAVE_INTERVAL_MS;
+    player->pause_timed = false;
     player->jack = hal_audio_jack();
     player->bluetooth_connected = hal_bluetooth_status()->state == HAL_BLUETOOTH_CONNECTED;
     player->bluetooth_ready = player->bluetooth_connected && hal_bluetooth_status()->streaming;
@@ -223,6 +248,7 @@ void player_init(Player *player, const Library *library)
     player->refusal_count = 0;
     player->refusal = (HalAudioRefusal){.problem = HAL_AUDIO_PROBLEM_NONE};
     player->spoken = false;
+    player->saves_held = false;
     player->resume = (PlayerResume){.position_for = NULL, .context = NULL};
     become_idle(player);
     hal_audio_set_volume(player->volume);
@@ -244,7 +270,7 @@ bool player_play_from(Player *player, PlayerListStart start)
 {
     BrowseItem item;
     if (!browse_item(player->library, start.source, start.position, &item) ||
-        item.kind != BROWSE_ITEM_TRACK) {
+        item.kind != BROWSE_ITEM_TRACK || !may_play(player)) {
         return false;
     }
     player->from_up_next = false;
@@ -252,8 +278,16 @@ bool player_play_from(Player *player, PlayerListStart start)
                           .anchor_track = item.index,
                           .shuffle = start.in_order ? SHUFFLE_OFF : player->shuffle,
                           .seed = start.seed};
-    if (!play_queue_build(&player->queue, player->library, plan) ||
-        !start_playable(player, 0, 1, player->repeat == REPEAT_ALL)) {
+    if (!play_queue_build(&player->queue, player->library, plan)) {
+        return false;
+    }
+    PlayerResume resume = player->resume;
+    if (start.from_start) {
+        player->resume.position_for = NULL;
+    }
+    bool started = start_playable(player, 0, 1, player->repeat == REPEAT_ALL);
+    player->resume = resume;
+    if (!started) {
         return false;
     }
     player_save(player);
@@ -262,6 +296,9 @@ bool player_play_from(Player *player, PlayerListStart start)
 
 void player_toggle_pause(Player *player)
 {
+    if (player->state != PLAYER_PLAYING && player->has_track && !may_play(player)) {
+        return;
+    }
     player->resume_on_reconnect = false;
     switch (player->state) {
     case PLAYER_PLAYING:
@@ -305,6 +342,9 @@ void player_jump(Player *player, int32_t delta_ms)
     }
     uint32_t target = position + (uint32_t)delta_ms;
     if (duration > 0 && target >= duration) {
+        if (player->state != PLAYER_PLAYING && !may_play(player)) {
+            return;
+        }
         move_and_start(player, 1, player->repeat != REPEAT_OFF);
         return;
     }
@@ -313,7 +353,8 @@ void player_jump(Player *player, int32_t delta_ms)
 
 void player_skip(Player *player, int direction)
 {
-    if (!player->has_track) {
+    if (!player->has_track || (player->state != PLAYER_PLAYING && !player->spoken &&
+                               !may_play(player))) {
         return;
     }
     if (player->spoken) {
@@ -348,11 +389,17 @@ void player_change_volume(Player *player, int delta)
     if (level < 0) {
         level = 0;
     }
-    if (level > HAL_AUDIO_VOLUME_MAX) {
-        level = HAL_AUDIO_VOLUME_MAX;
+    if (level > player->volume_limit) {
+        level = player->volume_limit;
     }
     player->volume = (uint8_t)level;
     hal_audio_set_volume(player->volume);
+}
+
+void player_set_volume_limit(Player *player, uint8_t limit)
+{
+    player->volume_limit = limit < 1 ? 1 : limit > HAL_AUDIO_VOLUME_MAX ? HAL_AUDIO_VOLUME_MAX : limit;
+    player_change_volume(player, 0);
 }
 
 void player_set_shuffle(Player *player, ShuffleMode shuffle, uint32_t seed)
@@ -427,6 +474,9 @@ static void finish_track(Player *player, bool failed)
 static PlayerUpNextResult enqueue(Player *player, uint16_t track, bool next)
 {
     if (!player->has_track) {
+        if (!may_play(player)) {
+            return PLAYER_UP_NEXT_FAILED;
+        }
         player->from_up_next = true;
         player->track = track;
         return start_current(player, 0) ? PLAYER_UP_NEXT_STARTED : PLAYER_UP_NEXT_FAILED;
@@ -455,7 +505,7 @@ PlayerUpNextResult player_add_to_up_next(Player *player, uint16_t track)
 
 bool player_jump_to_up_next(Player *player, uint16_t index)
 {
-    if (index >= player->up_next.count) {
+    if (index >= player->up_next.count || !may_play(player)) {
         return false;
     }
     up_next_drop(&player->up_next, index);
@@ -466,6 +516,9 @@ bool player_jump_to_up_next(Player *player, uint16_t index)
 
 bool player_jump_to_queue(Player *player, PlayQueueCursor cursor)
 {
+    if (!may_play(player)) {
+        return false;
+    }
     up_next_clear(&player->up_next);
     save_up_next(player);
     player->from_up_next = false;
@@ -488,6 +541,28 @@ void player_release_output(Player *player)
     if (player->state == PLAYER_PLAYING) {
         player->state = PLAYER_PAUSED;
     }
+}
+
+bool player_release_when_paused(Player *player, uint32_t now_ms, uint32_t after_ms)
+{
+    if (player->state != PLAYER_PAUSED || !player->loaded || after_ms == 0) {
+        player->pause_timed = false;
+        return false;
+    }
+    if (!player->pause_timed) {
+        player->pause_timed = true;
+        player->paused_since_ms = now_ms;
+        return false;
+    }
+    if (now_ms - player->paused_since_ms < after_ms) {
+        return false;
+    }
+    bool resume = player->resume_on_reconnect;
+    player_release_output(player);
+    player->resume_on_reconnect = resume;
+    player->pause_timed = false;
+    hal_audio_release();
+    return true;
 }
 
 static void save_periodically(Player *player, uint32_t now_ms)
@@ -546,7 +621,7 @@ void player_update(Player *player, uint32_t now_ms)
 
 bool player_save(Player *player)
 {
-    if (!player->has_track) {
+    if (!player->has_track || player->saves_held) {
         return false;
     }
     ResumeState state = {
@@ -664,6 +739,9 @@ void player_refusal_text(HalAudioRefusal refusal, char *text, size_t capacity)
     case HAL_AUDIO_PROBLEM_OUTPUT:
         string_builder_append(&builder, "Audio hardware setup failed");
         return;
+    case HAL_AUDIO_PROBLEM_NO_HEADPHONES:
+        string_builder_append(&builder, "Connect headphones");
+        return;
     case HAL_AUDIO_PROBLEM_FORMAT:
         string_builder_append(&builder, "This file type isn't supported yet");
         return;
@@ -672,4 +750,44 @@ void player_refusal_text(HalAudioRefusal refusal, char *text, size_t capacity)
         break;
     }
     string_builder_append(&builder, "Couldn't read the track");
+}
+
+PlayerSnapshot player_snapshot(const Player *player)
+{
+    return (PlayerSnapshot){.has_track = player->has_track,
+                            .playing = player->state == PLAYER_PLAYING,
+                            .from_up_next = player->from_up_next,
+                            .plan = player->queue.plan,
+                            .cursor = player->queue.cursor,
+                            .track = player->track,
+                            .position_ms = current_position(player)};
+}
+
+void player_hold_saves(Player *player, bool held)
+{
+    player->saves_held = held;
+}
+
+void player_return_to(Player *player, const PlayerSnapshot *snapshot)
+{
+    if (player->loaded) {
+        hal_audio_pause();
+    }
+    become_idle(player);
+    player->has_track = false;
+    player->saves_held = false;
+    if (!snapshot->has_track || !play_queue_build(&player->queue, player->library, snapshot->plan)) {
+        return;
+    }
+    play_queue_move_to(&player->queue, snapshot->cursor);
+    player->track = snapshot->track;
+    player->from_up_next = snapshot->from_up_next;
+    player->has_track = true;
+    player->state = PLAYER_PAUSED;
+    player->paused_position_ms = snapshot->position_ms;
+    note_spoken(player, player->track);
+    if (snapshot->playing) {
+        start_current(player, snapshot->position_ms);
+    }
+    player_save(player);
 }

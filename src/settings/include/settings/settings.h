@@ -39,6 +39,12 @@ typedef enum SideButtons {
     SIDE_BUTTONS_HYBRID
 } SideButtons;
 
+typedef enum WheelLockMode {
+    WHEEL_LOCK_OFF,
+    WHEEL_LOCK_20,
+    WHEEL_LOCK_40
+} WheelLockMode;
+
 enum {
     GAIN_LEVEL_COUNT = GAIN_HIGH + 1,
     OUTPUT_JACK_COUNT = OUTPUT_BALANCED + 1,
@@ -51,20 +57,18 @@ enum {
     SCREEN_TIMEOUT_OPTION_COUNT = 7,
     SLEEP_TIMER_OPTION_COUNT = 7,
     AUTO_OFF_OPTION_COUNT = 4,
-    EQ_USER_PRESET_NAME_MAX = 15,
+    BLUETOOTH_OFF_OPTION_COUNT = 4,
+    DIM_OPTION_COUNT = 3,
+    RETURN_OPTION_COUNT = 4,
     EQ_USER_PRESET_CAPACITY = 8,
-    BUTTON_COLOR_COUNT = 9,
-    THEME_COUNT = 2,
     SIDE_BUTTONS_COUNT = SIDE_BUTTONS_HYBRID + 1,
+    WHEEL_LOCK_MODE_COUNT = WHEEL_LOCK_40 + 1,
+    SETTINGS_DEFAULT_SCRATCH_VOLUME = 70,
+    SETTINGS_MINUTES_PER_DAY = 1440,
+    SETTINGS_DEFAULT_ALARM_MINUTE = 420,
     SETTINGS_FILE_SIZE = 256,
     SETTINGS_LEGACY_FILE_SIZE = 24
 };
-
-typedef struct EqUserPreset {
-    uint8_t id;
-    char name[EQ_USER_PRESET_NAME_MAX + 1];
-    int8_t gains[EQ_BAND_COUNT];
-} EqUserPreset;
 
 typedef struct Settings {
     uint8_t brightness;
@@ -81,24 +85,34 @@ typedef struct Settings {
     bool eq_enabled;
     uint8_t eq_preset;
     int8_t eq_gains[EQ_BAND_COUNT];
-    uint8_t eq_user_preset_count;
-    EqUserPreset eq_user_presets[EQ_USER_PRESET_CAPACITY];
+    bool eq_custom_set;
     ReplayGainMode replay_gain_mode;
-    uint8_t button_color;
     SideButtons side_buttons;
-    uint8_t theme;
+    WheelLockMode wheel_lock;
+    bool gapless;
+    uint8_t scratch_volume;
+    bool clicker;
+    uint8_t volume_limit;
+    bool alarm_on;
+    uint16_t alarm_minute;
+    uint8_t bluetooth_off;
+    uint8_t dim;
+    uint8_t language;
+    uint8_t now_playing_return;
 } Settings;
 
 Settings settings_defaults(void);
-const char *settings_preset_name(const Settings *settings, uint8_t preset_id);
-int settings_find_user_preset_by_id(const Settings *settings, uint8_t id);
-int settings_find_user_preset_by_name(const Settings *settings, const char *name);
-bool settings_save_user_preset(Settings *settings, const char *name, const int8_t *gains);
-bool settings_delete_user_preset(Settings *settings, uint8_t id);
+const char *settings_eq_name(const Settings *settings);
+const int8_t *settings_eq_gains(const Settings *settings);
 uint32_t settings_timeout_option_seconds(int option);
 uint32_t settings_sleep_option_minutes(int option);
 uint32_t settings_screen_timeout_ms(const Settings *settings);
 uint32_t settings_auto_off_option_minutes(int option);
 uint32_t settings_auto_off_ms(const Settings *settings);
+uint32_t settings_bluetooth_off_option_minutes(int option);
+uint32_t settings_bluetooth_off_ms(const Settings *settings);
+uint32_t settings_dim_lead_ms(const Settings *settings);
+uint32_t settings_now_playing_return_ms(const Settings *settings);
+uint8_t settings_wheel_lock_steps(const Settings *settings);
 void settings_encode(const Settings *settings, uint8_t *bytes);
 bool settings_decode(const uint8_t *bytes, uint32_t length, Settings *settings);

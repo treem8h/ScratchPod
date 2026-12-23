@@ -171,7 +171,5 @@ void core1_main(void)
     }
     use_accelerator(register_read(CORE1_SHARED_ACCEL_CLASSES));
     core1_stream_init(&stream, core1_region(), core1_flac_decoder(&flac, &decoder));
-    for (;;) {
-        core1_stream_step(&stream);
-    }
+    core1_stream_run(&stream);
 }

@@ -46,7 +46,6 @@ typedef struct ThemeMetrics {
 } ThemeMetrics;
 
 typedef struct Theme {
-    bool ipod;
     ThemeColors colors;
     ThemeFonts fonts;
     ThemeMetrics metrics;

@@ -36,5 +36,7 @@ typedef struct UpdateProgress {
     void *context;
 } UpdateProgress;
 
+extern uint32_t updater_spare_chunk[UPDATER_CHUNK_BYTES / 4];
+
 UpdateCheck updater_check(const UpdateFile *file, const UpdateStorage *storage);
 bool updater_install(const UpdateFile *file, const UpdateStorage *storage, UpdateProgress progress);

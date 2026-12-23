@@ -320,10 +320,46 @@ static void fast_artwork_scales_and_lights_inside_a_strip(void)
     CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 3, 4));
 }
 
+static void a_tilted_image_blends_its_slanted_edge_and_mirror_into_the_background(void)
+{
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    Quad quad = {.left = 0, .width = 8, .left_top = 0, .left_height = 6,
+                 .right_top = 1, .right_height = 4};
+    image_draw_tilted(&canvas, WHITE, quad, 0x0000, 3);
+    CHECK_EQUAL(0xFFFF, canvas_pixel_at(&canvas, 0, 2));
+    Color edge = canvas_pixel_at(&canvas, 5, 0);
+    CHECK(edge != 0xFFFF && edge != BACKGROUND);
+    Color mirror = canvas_pixel_at(&canvas, 0, 6);
+    CHECK(mirror != 0x0000 && mirror != 0xFFFF);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 9, 2));
+}
+
+static void the_moving_cover_flow_draw_covers_the_same_columns_without_blending_edges(void)
+{
+    Quad quad = {.left = 1, .width = 8, .left_top = 0, .left_height = 6,
+                 .right_top = 1, .right_height = 4};
+    Canvas canvas = make_canvas((Rect){0, 0, WIDTH, HEIGHT});
+    image_draw_flow_cover_fast(&canvas, TWO_BY_TWO, quad, 0x0000, 3);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 0, 2));
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 9, 2));
+    CHECK_EQUAL(0x1000, canvas_pixel_at(&canvas, 1, 0));
+    CHECK_EQUAL(0x3000, canvas_pixel_at(&canvas, 1, 5));
+    CHECK_EQUAL(0x4000, canvas_pixel_at(&canvas, 8, 4));
+    Color mirror = canvas_pixel_at(&canvas, 1, 6);
+    CHECK(mirror != 0x0000 && mirror != 0x3000 && mirror != BACKGROUND);
+    CHECK_EQUAL(BACKGROUND, canvas_pixel_at(&canvas, 1, 9));
+    Color whole = canvas_pixel_at(&canvas, 1, 7);
+    Canvas strip = make_canvas((Rect){0, 7, WIDTH, 3});
+    image_draw_flow_cover_fast(&strip, TWO_BY_TWO, quad, 0x0000, 3);
+    CHECK_EQUAL(whole, canvas_pixel_at(&strip, 1, 7));
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(fast_artwork_scales_and_lights_inside_a_strip),
+        TEST_CASE(the_moving_cover_flow_draw_covers_the_same_columns_without_blending_edges),
+        TEST_CASE(a_tilted_image_blends_its_slanted_edge_and_mirror_into_the_background),
         TEST_CASE(an_image_at_its_own_size_is_copied),
         TEST_CASE(a_larger_quad_scales_the_image_up),
         TEST_CASE(a_slanted_quad_shrinks_toward_its_far_edge),

@@ -53,7 +53,8 @@ typedef struct ModelScan {
 } ModelScan;
 
 static uint32_t source_chunk[CHUNK_WORDS];
-static uint32_t target_chunk[CHUNK_WORDS];
+uint32_t updater_spare_chunk[CHUNK_WORDS];
+#define target_chunk updater_spare_chunk
 
 typedef struct SlotCopy {
     const UpdateFile *file;

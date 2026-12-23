@@ -2,7 +2,11 @@
 
 #include "hal/audio.h"
 #include "hal/clock.h"
-#include "default_theme.h"
+#include "hal/system.h"
+#include "screens/now_playing_screen.h"
+#include "ui/header.h"
+#include "ui/label.h"
+#include "ui/navigation.h"
 
 enum {
     BRIGHTNESS_LEVEL_COUNT = SETTINGS_BRIGHTNESS_MAX - SETTINGS_BRIGHTNESS_MIN + 1,
@@ -18,20 +22,26 @@ enum {
     CHOICE_START = 8,
     CHOICE_REPLAY_GAIN = 9,
     CHOICE_USB_MODE = 10,
-    CHOICE_COLOR = 11,
-    CHOICE_SIDE_BUTTONS = 12,
-    CHOICE_THEME = 13
+    CHOICE_SIDE_BUTTONS = 11,
+    CHOICE_WHEEL_LOCK = 12,
+    CHOICE_GAPLESS = 13,
+    CHOICE_CLICKER = 14,
+    CHOICE_BLUETOOTH_OFF = 15,
+    CHOICE_DIM = 16,
+    CHOICE_LANGUAGE = 17,
+    CHOICE_RETURN = 18
 };
 
+static const char *const LANGUAGE_OPTIONS[] = {"English", "Italiano"};
+static const char *const RETURN_OPTIONS[RETURN_OPTION_COUNT] = {"Off", "5 s", "10 s", "30 s"};
 static const char *const SHUFFLE_OPTIONS[SHUFFLE_MODE_COUNT] = {"Off", "Songs", "Albums"};
-static const char *const THEME_OPTIONS[THEME_COUNT] = {"NeoPod", "iPod Classic"};
 static const char *const REPEAT_OPTIONS[REPEAT_MODE_COUNT] = {"Off", "One", "All"};
-static const char *const COLOR_OPTIONS[BUTTON_COLOR_COUNT] = {
-    "Blue", "Green", "Teal", "Purple", "Pink", "Red", "Orange", "Gold", "Silver"
-};
 static const char *const SIDE_BUTTON_OPTIONS[SIDE_BUTTONS_COUNT] = {
     "Volume up/down", "Previous/next track", "Hybrid"
 };
+static const char *const WHEEL_LOCK_OPTIONS[WHEEL_LOCK_MODE_COUNT] = {"Off", "20 steps", "40 steps"};
+static const char *const GAPLESS_OPTIONS[] = {"On", "Off"};
+static const char *const CLICKER_OPTIONS[] = {"Off", "Headphones"};
 static const char *const SLEEP_OPTIONS[SLEEP_TIMER_OPTION_COUNT] = {
     "Off", "15 min", "30 min", "45 min", "60 min", "90 min", "120 min"};
 static const char *const SLEEP_MESSAGES[SLEEP_TIMER_OPTION_COUNT] = {
@@ -40,6 +50,9 @@ static const char *const SLEEP_MESSAGES[SLEEP_TIMER_OPTION_COUNT] = {
     "Turning off in 120 min"};
 static const char *const AUTO_OFF_OPTIONS[AUTO_OFF_OPTION_COUNT] = {"Off", "1 min", "5 min",
                                                                     "10 min"};
+static const char *const BLUETOOTH_OFF_OPTIONS[BLUETOOTH_OFF_OPTION_COUNT] = {"Never", "2 min", "5 min",
+                                                                              "15 min"};
+static const char *const DIM_OPTIONS[DIM_OPTION_COUNT] = {"Off", "5 s", "10 s"};
 static const char *const TIMEOUT_OPTIONS[SCREEN_TIMEOUT_OPTION_COUNT] = {
     "10 s", "20 s", "30 s", "1 min", "2 min", "5 min", "Never"};
 static const char *const BRIGHTNESS_OPTIONS[BRIGHTNESS_LEVEL_COUNT] = {"1", "2", "3", "4", "5",
@@ -194,7 +207,7 @@ static void choose_output(void *context, int index)
     SettingsContext *settings = context;
     editable_settings(context)->output = (OutputJack)index;
     apply_and_save(context);
-    toast_show(settings->toast, OUTPUT_MESSAGES[index], hal_clock_milliseconds());
+    toast_show_icon(settings->toast, OUTPUT_MESSAGES[index], TOAST_ICON_HEADPHONES, hal_clock_milliseconds());
 }
 
 static const char *describe_output(int current)
@@ -254,39 +267,12 @@ static ScreenAction open_equalizer(void *context)
 static const char *equalizer_value(const void *context)
 {
     const SettingsScreens *screens = context;
-    const Settings *settings = &screens->context.store->settings;
-    return settings->eq_enabled ? settings_preset_name(settings, settings->eq_preset) : "Off";
-}
-
-static int current_color(const void *context)
-{
-    return settings_of(context)->button_color;
-}
-
-static void choose_color(void *context, int index)
-{
-    SettingsContext *settings = context;
-    editable_settings(context)->button_color = (uint8_t)index;
-    app_theme_apply((uint8_t)index);
-    save(settings);
+    return settings_eq_name(&screens->context.store->settings);
 }
 
 static int current_side_buttons(const void *context)
 {
     return (int)settings_of(context)->side_buttons;
-}
-
-static int current_theme(const void *context)
-{
-    return settings_of(context)->theme;
-}
-
-static void choose_theme(void *context, int index)
-{
-    SettingsContext *settings = context;
-    editable_settings(context)->theme = (uint8_t)index;
-    app_theme_select((uint8_t)index, settings_of(context)->button_color);
-    save(settings);
 }
 
 static void choose_side_buttons(void *context, int index)
@@ -295,8 +281,86 @@ static void choose_side_buttons(void *context, int index)
     save(context);
 }
 
+static int current_wheel_lock(const void *context)
+{
+    return (int)settings_of(context)->wheel_lock;
+}
+
+static void choose_wheel_lock(void *context, int index)
+{
+    editable_settings(context)->wheel_lock = (WheelLockMode)index;
+    save(context);
+}
+
+static int current_gapless(const void *context)
+{
+    return settings_of(context)->gapless ? 0 : 1;
+}
+
+static void choose_gapless(void *context, int index)
+{
+    editable_settings(context)->gapless = index == 0;
+    hal_audio_set_gapless(index == 0);
+    save(context);
+}
+
+static int current_clicker(const void *context)
+{
+    return settings_of(context)->clicker ? 1 : 0;
+}
+
+static void choose_clicker(void *context, int index)
+{
+    editable_settings(context)->clicker = index == 1;
+    save(context);
+}
+
+static int current_bluetooth_off(const void *context)
+{
+    return settings_of(context)->bluetooth_off;
+}
+
+static void choose_bluetooth_off(void *context, int index)
+{
+    editable_settings(context)->bluetooth_off = (uint8_t)index;
+    save(context);
+}
+
+static int current_dim(const void *context)
+{
+    return settings_of(context)->dim;
+}
+
+static void choose_dim(void *context, int index)
+{
+    editable_settings(context)->dim = (uint8_t)index;
+    save(context);
+}
+
+static int current_return(const void *context)
+{
+    return settings_of(context)->now_playing_return;
+}
+
+static void choose_return(void *context, int index)
+{
+    editable_settings(context)->now_playing_return = (uint8_t)index;
+    save(context);
+}
+
+static int current_language(const void *context)
+{
+    return settings_of(context)->language - 1;
+}
+
+static void choose_language(void *context, int index)
+{
+    editable_settings(context)->language = (uint8_t)(index + 1);
+    hal_lang_load(index == 1);
+    save(context);
+}
+
 static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
-    [CHOICE_THEME] = {"Theme", THEME_OPTIONS, THEME_COUNT, current_theme, choose_theme, NULL},
     [CHOICE_SHUFFLE] = {"Shuffle", SHUFFLE_OPTIONS, SHUFFLE_MODE_COUNT, current_shuffle, choose_shuffle, NULL},
     [CHOICE_REPEAT] = {"Repeat", REPEAT_OPTIONS, REPEAT_MODE_COUNT, current_repeat, choose_repeat, NULL},
     [CHOICE_SLEEP] = {"Sleep timer", SLEEP_OPTIONS, SLEEP_TIMER_OPTION_COUNT, current_sleep, choose_sleep, NULL},
@@ -311,9 +375,17 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
     [CHOICE_REPLAY_GAIN] = {"ReplayGain", REPLAY_GAIN_OPTIONS, REPLAY_GAIN_MODE_COUNT, current_replay_gain,
                             choose_replay_gain, NULL},
     [CHOICE_USB_MODE] = {"USB mode", USB_MODE_OPTIONS, USB_MODE_COUNT, current_usb_mode, choose_usb_mode, NULL},
-    [CHOICE_COLOR] = {"Button colour", COLOR_OPTIONS, BUTTON_COLOR_COUNT, current_color, choose_color, NULL},
     [CHOICE_SIDE_BUTTONS] = {"Side buttons", SIDE_BUTTON_OPTIONS, SIDE_BUTTONS_COUNT, current_side_buttons,
                              choose_side_buttons, NULL},
+    [CHOICE_WHEEL_LOCK] = {"Wheel lock", WHEEL_LOCK_OPTIONS, WHEEL_LOCK_MODE_COUNT, current_wheel_lock,
+                           choose_wheel_lock, NULL},
+    [CHOICE_GAPLESS] = {"Gapless", GAPLESS_OPTIONS, 2, current_gapless, choose_gapless, NULL},
+    [CHOICE_CLICKER] = {"Clicker", CLICKER_OPTIONS, 2, current_clicker, choose_clicker, NULL},
+    [CHOICE_BLUETOOTH_OFF] = {"Bluetooth off", BLUETOOTH_OFF_OPTIONS, BLUETOOTH_OFF_OPTION_COUNT,
+                              current_bluetooth_off, choose_bluetooth_off, NULL},
+    [CHOICE_DIM] = {"Dim before off", DIM_OPTIONS, DIM_OPTION_COUNT, current_dim, choose_dim, NULL},
+    [CHOICE_LANGUAGE] = {"Language", LANGUAGE_OPTIONS, 2, current_language, choose_language, NULL},
+    [CHOICE_RETURN] = {"Back to Now Playing", RETURN_OPTIONS, RETURN_OPTION_COUNT, current_return, choose_return, NULL},
 };
 
 static ScreenAction open_choice(void *context)
@@ -322,7 +394,7 @@ static ScreenAction open_choice(void *context)
     SettingsScreens *screens = entry->owner;
     const SettingChoice *choice = entry->choice;
     ChoiceConfig config = {
-        .title = choice->options == COLOR_OPTIONS ? "Colours" : choice->title,
+        .title = choice->title,
         .options = choice->options,
         .option_count = choice->option_count,
         .current = choice->current,
@@ -346,6 +418,57 @@ static const char *choice_value(const void *context)
     return entry->choice->options[current];
 }
 
+static void enter_volume_limit(void *context, uint32_t now_ms)
+{
+    SettingsScreens *screens = context;
+    (void)now_ms;
+    screens->volume_limit_value = screens->context.store->settings.volume_limit;
+}
+
+static ScreenAction volume_limit_key(void *context, KeyEvent event, uint32_t now_ms)
+{
+    SettingsScreens *screens = context;
+    (void)now_ms;
+    Navigation navigation = navigation_from_key(event);
+    int value = screens->volume_limit_value;
+    if (navigation.intent == NAVIGATION_NEXT || navigation.intent == NAVIGATION_PREVIOUS) {
+        value += navigation.intent == NAVIGATION_NEXT ? 1 : -1;
+        screens->volume_limit_value = (uint8_t)(value < 1 ? 1 : value > SETTINGS_VOLUME_MAX ? SETTINGS_VOLUME_MAX : value);
+        return screen_action_none();
+    }
+    if (navigation.intent == NAVIGATION_SELECT) {
+        editable_settings(&screens->context)->volume_limit = screens->volume_limit_value;
+        player_set_volume_limit(screens->context.player, screens->volume_limit_value);
+        save(&screens->context);
+        return screen_action_pop();
+    }
+    return navigation_exit_action(event);
+}
+
+static void draw_volume_limit(void *context, Canvas *canvas)
+{
+    const SettingsScreens *screens = context;
+    const Theme *theme = screens->theme;
+    canvas_fill_rect(canvas, theme_content_area(theme), COLOR_RGB(255, 255, 255));
+    header_draw(canvas, theme, "Volume Limit");
+    int width = theme->metrics.screen_width;
+    static const char *const LINES[] = {"Set maximum volume", "Press OK to set"};
+    for (int line = 0; line < 2; line++) {
+        TextStyle style = {.font = line ? theme->fonts.small : theme->fonts.body,
+                           .color = line ? theme->colors.text_secondary : theme->colors.text};
+        Rect area = label_centered_area(style.font, (Rect){0, line ? 196 : 116, width, 20}, LINES[line]);
+        label_draw(canvas, style, (Label){area, LINES[line]});
+    }
+    now_playing_draw_volume_row(canvas, (Rect){theme->metrics.padding, 152, width - 2 * theme->metrics.padding, 17},
+                                screens->volume_limit_value);
+}
+
+static const char *volume_limit_label(const void *context)
+{
+    const SettingsScreens *screens = ((const Screen *)context)->context;
+    return screens->context.store->settings.volume_limit < SETTINGS_VOLUME_MAX ? "On" : "Off";
+}
+
 static ScreenAction request_rescan(void *context)
 {
     SettingsContext *settings = context;
@@ -353,6 +476,12 @@ static ScreenAction request_rescan(void *context)
         *settings->rescan_requested = true;
     }
     return screen_action_none();
+}
+
+ScreenAction settings_screens_open_language(SettingsScreens *screens)
+{
+    screens->entries[CHOICE_LANGUAGE] = (SettingsEntry){.choice = &CHOICES[CHOICE_LANGUAGE], .owner = screens};
+    return open_choice(&screens->entries[CHOICE_LANGUAGE]);
 }
 
 static MenuItem make_choice_item(SettingsScreens *screens, int choice_index)
@@ -375,7 +504,14 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
     /* 1. Playback Category */
     screens->playback_items[0] = make_choice_item(screens, CHOICE_SHUFFLE);
     screens->playback_items[1] = make_choice_item(screens, CHOICE_REPEAT);
-    screens->playback_items[2] = make_choice_item(screens, CHOICE_REPLAY_GAIN);
+    screens->volume_limit = (Screen){.title = "Volume Limit", .context = screens,
+                                     .enter = enter_volume_limit, .handle_key = volume_limit_key,
+                                     .draw = draw_volume_limit};
+    screens->playback_items[2] = (MenuItem){.label = "Volume Limit", .select = menu_open_screen,
+                                            .context = &screens->volume_limit, .value = volume_limit_label,
+                                            .opens = true};
+    screens->playback_items[3] = make_choice_item(screens, CHOICE_REPLAY_GAIN);
+    screens->playback_items[4] = make_choice_item(screens, CHOICE_CLICKER);
     menu_screen_init(&screens->playback_menu, (MenuConfig){
         .title = "Playback",
         .items = screens->playback_items,
@@ -385,7 +521,7 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
 
     /* 2. Audio Category */
     screens->audio_items[0] = (MenuItem){
-        .label = "Equalizer",
+        .label = "EQ",
         .select = open_equalizer,
         .context = screens,
         .value = equalizer_value,
@@ -393,10 +529,12 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
     };
     screens->audio_items[1] = make_choice_item(screens, CHOICE_GAIN);
     screens->audio_items[2] = make_choice_item(screens, CHOICE_OUTPUT);
+    screens->audio_items[4] = make_choice_item(screens, CHOICE_GAPLESS);
+    bluetooth_screen_init(&screens->bluetooth, theme);
     screens->audio_items[3] = (MenuItem){
         .label = "Bluetooth",
-        .select = menu_open_screen,
-        .context = bluetooth_screen_init(&screens->bluetooth, theme),
+        .select = bluetooth_screen_open,
+        .context = &screens->bluetooth,
         .opens = true
     };
     menu_screen_init(&screens->audio_menu, (MenuConfig){
@@ -409,10 +547,11 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
     /* 3. Display & Controls Category */
     screens->display_items[0] = make_choice_item(screens, CHOICE_BRIGHTNESS);
     screens->display_items[1] = make_choice_item(screens, CHOICE_TIMEOUT);
-    screens->display_items[2] = make_choice_item(screens, CHOICE_COLOR);
+    screens->display_items[2] = make_choice_item(screens, CHOICE_DIM);
     screens->display_items[3] = make_choice_item(screens, CHOICE_SIDE_BUTTONS);
     screens->display_items[4] = make_choice_item(screens, CHOICE_START);
-    screens->display_items[5] = make_choice_item(screens, CHOICE_THEME);
+    screens->display_items[5] = make_choice_item(screens, CHOICE_WHEEL_LOCK);
+    screens->display_items[6] = make_choice_item(screens, CHOICE_RETURN);
     menu_screen_init(&screens->display_menu, (MenuConfig){
         .title = "Display & Controls",
         .items = screens->display_items,
@@ -423,6 +562,7 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
     /* 4. Power & Sleep Category */
     screens->power_items[0] = make_choice_item(screens, CHOICE_SLEEP);
     screens->power_items[1] = make_choice_item(screens, CHOICE_AUTO_OFF);
+    screens->power_items[2] = make_choice_item(screens, CHOICE_BLUETOOTH_OFF);
     menu_screen_init(&screens->power_menu, (MenuConfig){
         .title = "Power & Sleep",
         .items = screens->power_items,
@@ -438,12 +578,6 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
         .context = &screens->context,
         .opens = false
     };
-    screens->system_items[2] = (MenuItem){
-        .label = "Stats",
-        .select = menu_open_screen,
-        .context = stats_screen_init(&screens->stats, context.player ? context.player->library : NULL, theme),
-        .opens = true
-    };
     menu_screen_init(&screens->system_menu, (MenuConfig){
         .title = "System",
         .items = screens->system_items,
@@ -453,35 +587,43 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
 
     /* Top-Level Settings Menu */
     screens->items[0] = (MenuItem){
+        .label = "About",
+        .select = menu_open_screen,
+        .context = stats_screen_init(&screens->stats, context.player ? context.player->library : NULL, theme),
+        .opens = true
+    };
+    screens->items[1] = (MenuItem){
         .label = "Playback",
         .select = menu_open_screen,
         .context = &screens->playback_menu.screen,
         .opens = true
     };
-    screens->items[1] = (MenuItem){
+    screens->items[2] = (MenuItem){
         .label = "Audio",
         .select = menu_open_screen,
         .context = &screens->audio_menu.screen,
         .opens = true
     };
-    screens->items[2] = (MenuItem){
+    screens->items[3] = (MenuItem){
         .label = "Display & Controls",
         .select = menu_open_screen,
         .context = &screens->display_menu.screen,
         .opens = true
     };
-    screens->items[3] = (MenuItem){
+    screens->items[4] = (MenuItem){
         .label = "Power & Sleep",
         .select = menu_open_screen,
         .context = &screens->power_menu.screen,
         .opens = true
     };
-    screens->items[4] = (MenuItem){
+    screens->items[5] = (MenuItem){
         .label = "System",
         .select = menu_open_screen,
         .context = &screens->system_menu.screen,
         .opens = true
     };
+
+    screens->items[6] = make_choice_item(screens, CHOICE_LANGUAGE);
 
     MenuConfig menu = {.title = "Settings",
                        .items = screens->items,

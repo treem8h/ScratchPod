@@ -1,5 +1,7 @@
 #include "core/string_builder.h"
 
+#include "core/lang.h"
+
 enum {
     MAX_DECIMAL_DIGITS = 10,
     DECIMAL_BASE = 10
@@ -25,6 +27,7 @@ void string_builder_append_char(StringBuilder *builder, char character)
 
 void string_builder_append(StringBuilder *builder, const char *text)
 {
+    text = lang_text(text);
     for (const char *cursor = text; *cursor != '\0'; cursor++) {
         string_builder_append_char(builder, *cursor);
     }

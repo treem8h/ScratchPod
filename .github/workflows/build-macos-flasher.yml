@@ -3,6 +3,7 @@ name: Build macOS flasher
 # PyInstaller cannot cross-compile a .app, so GitHub's macOS runners build the
 # two double-clickable test builds. Download them from the run's Artifacts
 # section: flash-neo-macos-apple-silicon.zip or flash-neo-macos-intel.zip.
+# Firmware images are not in git: put the app next to a ScratchPod package.
 
 on:
   workflow_dispatch:
@@ -51,31 +52,12 @@ jobs:
       - name: Test and build flash-neo.app
         run: python tools/build_flash_neo_macos.py --output "build/NeoPod-macos-${{ matrix.arch }}"
 
-      - name: Assemble ready-to-test package
-        run: |
-          set -euo pipefail
-          OUT="build/NeoPod-macos-${{ matrix.arch }}"
-          PKG="build/NeoPod-macos-${{ matrix.arch }}-test"
-          IMAGE="$(find release -maxdepth 1 -name 'DP3_V*.IMG' -print | sort -V | tail -1)"
-          test -n "$IMAGE"
-          test -f release/SHA256SUMS.txt
-          test -d release/sd-card/.echo
-          rm -rf "$PKG"
-          mkdir -p "$PKG"
-          cp "$IMAGE" release/SHA256SUMS.txt "$PKG"/
-          cp -R release/sd-card "$PKG"/
-          ditto "$OUT/flash-neo.app" "$PKG/flash-neo.app"
-          ditto -c -k --sequesterRsrc --keepParent "$PKG" \
-            "build/NeoPod-macos-${{ matrix.arch }}-ready-to-test.zip"
-          ls -lh "build/NeoPod-macos-${{ matrix.arch }}-ready-to-test.zip"
-
       - name: Upload macOS test build
         uses: actions/upload-artifact@v4
         with:
           name: flash-neo-macos-${{ matrix.arch }}
           if-no-files-found: error
           path: |
-            build/NeoPod-macos-${{ matrix.arch }}-ready-to-test.zip
             build/NeoPod-macos-${{ matrix.arch }}/flash-neo-macos.zip
             build/NeoPod-macos-${{ matrix.arch }}/FLASHER-SHA256SUMS-macos.txt
             build/NeoPod-macos-${{ matrix.arch }}/flash-neo.py

@@ -1,25 +1,18 @@
 #include "stopwatch_screen.h"
 
 #include "core/format.h"
-#include "core/string_builder.h"
-#include "hal/system.h"
 #include "ui/header.h"
 #include "ui/label.h"
 #include "ui/navigation.h"
 
 enum {
     TIME_TOP = 50,
-    CLOCK_TOP = 100,
     LINE_HEIGHT = 24
 };
 
 static void refresh(StopwatchScreen *stopwatch, uint32_t now_ms)
 {
     format_duration(now_ms - stopwatch->started_ms, stopwatch->text, sizeof stopwatch->text);
-    StringBuilder builder = string_builder_make(stopwatch->clock, sizeof stopwatch->clock);
-    string_builder_append(&builder, "CPU ");
-    string_builder_append_unsigned(&builder, hal_system_clock_mhz());
-    string_builder_append(&builder, " MHz");
 }
 
 static void enter(void *context, uint32_t now_ms)
@@ -54,11 +47,8 @@ static void draw(void *context, Canvas *canvas)
     Rect content = theme_content_area(theme);
     header_draw(canvas, theme, stopwatch->screen.title);
     TextStyle time = {.font = theme->fonts.title, .color = theme->colors.text};
-    TextStyle clock = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
     draw_centered(canvas, time, (Rect){content.x, TIME_TOP, content.width, LINE_HEIGHT},
                   stopwatch->text);
-    draw_centered(canvas, clock, (Rect){content.x, CLOCK_TOP, content.width, LINE_HEIGHT},
-                  stopwatch->clock);
 }
 
 Screen *stopwatch_screen_init(StopwatchScreen *stopwatch, const Theme *theme)

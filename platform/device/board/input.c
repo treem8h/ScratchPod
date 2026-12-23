@@ -23,9 +23,19 @@ static const GpioPin OK_KEY = {2, 14};
 static const GpioPin WHEEL_A = {2, 12};
 static const GpioPin WHEEL_B = {2, 13};
 static uint8_t wheel_state;
+static uint8_t fast_state;
+static uint8_t fast_candidate;
+static volatile uint32_t wheel_count;
+static const int8_t WHEEL_STEPS[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
+
+static uint8_t wheel_pins(void)
+{
+    return (uint8_t)((gpio_read(WHEEL_A) ? 2u : 0u) | (gpio_read(WHEEL_B) ? 1u : 0u));
+}
 #endif
 
 enum {
+    WHEEL_EVENT_RESERVE = 6,
     SCANS_PER_BATTERY_READING = 20,
     BOOT_READING_WAIT_MS = 2
 };
@@ -81,7 +91,9 @@ void board_input_start(void)
     gpio_input(WHEEL_A);
     gpio_mux(WHEEL_B, GPIO_FUNCTION_GPIO);
     gpio_input(WHEEL_B);
-    wheel_state = (uint8_t)((gpio_read(WHEEL_A) ? 2u : 0u) | (gpio_read(WHEEL_B) ? 1u : 0u));
+    wheel_state = wheel_pins();
+    fast_state = wheel_state;
+    fast_candidate = wheel_state;
 #endif
     battery_gauge_init(&gauge);
     start_conversion(ADC_KEY_CHANNEL);
@@ -91,11 +103,10 @@ void board_input_start(void)
 void board_input_sample(uint32_t now_ms)
 {
 #ifdef ECHO_BOARD_NEO
-    static const int8_t steps[16] = {0, 1, -1, 0, -1, 0, 0, 1, 1, 0, 0, -1, 0, -1, 1, 0};
-    uint8_t state = (uint8_t)((gpio_read(WHEEL_A) ? 2u : 0u) | (gpio_read(WHEEL_B) ? 1u : 0u));
-    int8_t step = steps[(wheel_state << 2) | state];
+    uint8_t state = wheel_pins();
+    int8_t step = WHEEL_STEPS[(wheel_state << 2) | state];
     wheel_state = state;
-    if (step != 0) {
+    if (step != 0 && scanner.count + 2 <= KEY_SCANNER_QUEUE_CAPACITY - WHEEL_EVENT_RESERVE) {
         Key key = step > 0 ? KEY_WHEEL_DOWN : KEY_WHEEL_UP;
         key_scanner_push_transition(&scanner, (HalKeyTransition){key, true, now_ms});
         key_scanner_push_transition(&scanner, (HalKeyTransition){key, false, now_ms});
@@ -115,6 +126,33 @@ void board_input_sample(uint32_t now_ms)
     scans++;
     battery_pending = scans % SCANS_PER_BATTERY_READING == 0;
     start_conversion(battery_pending ? ADC_BATTERY_CHANNEL : ADC_KEY_CHANNEL);
+}
+
+void board_wheel_sample(void)
+{
+#ifdef ECHO_BOARD_NEO
+    uint8_t state = wheel_pins();
+    if (state != fast_candidate) {
+        fast_candidate = state;
+        return;
+    }
+    wheel_count += (uint32_t)(int32_t)WHEEL_STEPS[(fast_state << 2) | state];
+    fast_state = state;
+#endif
+}
+
+uint8_t board_keys_sampled(void)
+{
+    return scanner.last_sample;
+}
+
+uint32_t board_wheel_count(void)
+{
+#ifdef ECHO_BOARD_NEO
+    return wheel_count;
+#else
+    return 0;
+#endif
 }
 
 BatteryGauge board_battery_gauge(void)

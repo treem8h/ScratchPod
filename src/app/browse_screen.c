@@ -3,6 +3,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include "core/format.h"
 #include "core/string_builder.h"
 #include "hal/audio.h"
 #include "hal/clock.h"
@@ -23,6 +24,8 @@ static const char FAVORITES_TITLE[] = "Favorites";
 static const char AUDIOBOOKS_TITLE[] = "Audiobooks";
 static const char PODCASTS_TITLE[] = "Podcasts";
 static const char STAR[] = "\xE2\x98\x85";
+static const char RESUME_LABEL[] = "Resume";
+enum { RESUME_TIME_CAPACITY = 16 };
 
 static int min_of(int first, int second)
 {
@@ -85,8 +88,17 @@ static uint32_t source_position(const BrowseScreen *browse, int index)
     return browse->favorites_only ? browse->pool->favorite_albums[index] : (uint32_t)index;
 }
 
+static int resume_offset(const BrowseScreen *browse)
+{
+    return browse->resume_row ? 1 : 0;
+}
+
 static bool item_at(const BrowseScreen *browse, int index, BrowseItem *item)
 {
+    index -= resume_offset(browse);
+    if (index < 0) {
+        return false;
+    }
     return browse_item(browse->pool->config.library, browse->query, source_position(browse, index),
                        item);
 }
@@ -122,6 +134,8 @@ static void describe_spoken(const BrowseScreen *browse, BrowseItem item, char *d
     spoken_store_describe(spoken, row);
 }
 
+static void load_resume_row(const BrowseScreen *browse, BrowseRows *rows, int row);
+
 static void load_row(BrowseScreen *browse, BrowseRows *rows, int row, int index)
 {
     BrowseText text = {rows->labels[row], BROWSE_LABEL_CAPACITY, rows->details[row],
@@ -129,6 +143,10 @@ static void load_row(BrowseScreen *browse, BrowseRows *rows, int row, int index)
     BrowseItem item;
     rows->details[row][0] = '\0';
     rows->opens[row] = false;
+    if (index < resume_offset(browse)) {
+        load_resume_row(browse, rows, row);
+        return;
+    }
     if (!item_at(browse, index, &item) ||
         !browse_item_text(browse->pool->config.library, browse->query, item, text)) {
         rows->labels[row][0] = '\0';
@@ -241,7 +259,8 @@ static ScreenAction start_list(BrowseScreen *browse, BrowseQuery source, uint32_
     PlayerListStart start = {.source = source,
                              .position = position,
                              .seed = hal_clock_microseconds(),
-                             .in_order = browse->shelf != SPOKEN_NONE};
+                             .in_order = browse->shelf != SPOKEN_NONE,
+                             .from_start = browse->in_book};
     if (!player_play_from(config->player, start)) {
         return screen_action_none();
     }
@@ -253,7 +272,64 @@ static ScreenAction play_from(BrowseScreen *browse, int index)
     if (is_loaded_track(browse, index)) {
         return screen_action_push(browse->pool->config.now_playing);
     }
-    return start_list(browse, browse->query, (uint32_t)index);
+    return start_list(browse, browse->query, (uint32_t)(index - resume_offset(browse)));
+}
+
+static bool playing_folder(const BrowseScreen *browse, uint16_t folder)
+{
+    LibraryTrack record;
+    PlayerStatus status = player_status(browse->pool->config.player);
+    return status.has_track && status.state != PLAYER_IDLE &&
+           library_read_track(browse->pool->config.library, status.track, &record) &&
+           record.folder == folder;
+}
+
+static bool resume_point(const BrowseScreen *browse, uint16_t *chapter, uint32_t *position_ms)
+{
+    const BrowsePoolConfig *config = &browse->pool->config;
+    Bookmark bookmark;
+    if (playing_folder(browse, browse->book)) {
+        PlayerStatus status = player_status(config->player);
+        *position_ms = status.position_ms;
+        return spoken_chapter_of(config->library, status.track, chapter);
+    }
+    if (config->spoken == NULL || !spoken_store_book(config->spoken, browse->book, &bookmark) ||
+        bookmark_finished(bookmark)) {
+        return false;
+    }
+    *chapter = spoken_store_resume_chapter(config->spoken, browse->book);
+    *position_ms = bookmark.position_ms;
+    return true;
+}
+
+static void load_resume_row(const BrowseScreen *browse, BrowseRows *rows, int row)
+{
+    uint16_t chapter = 0;
+    uint32_t position_ms = 0;
+    char time[RESUME_TIME_CAPACITY];
+    StringBuilder label = string_builder_make(rows->labels[row], BROWSE_LABEL_CAPACITY);
+    string_builder_append(&label, RESUME_LABEL);
+    if (!resume_point(browse, &chapter, &position_ms)) {
+        return;
+    }
+    format_duration(position_ms, time, sizeof time);
+    StringBuilder detail = string_builder_make(rows->details[row], BROWSE_DETAIL_CAPACITY);
+    string_builder_append(&detail, "Ch ");
+    string_builder_append_unsigned(&detail, (uint32_t)chapter + 1u);
+    string_builder_append(&detail, " \xC2\xB7 ");
+    string_builder_append(&detail, time);
+}
+
+static void refresh_book(BrowseScreen *browse)
+{
+    uint16_t chapter = 0;
+    uint32_t position_ms = 0;
+    browse->resume_row = false;
+    browse->count = browse_count(browse->pool->config.library, browse->query);
+    if (browse->in_book && resume_point(browse, &chapter, &position_ms)) {
+        browse->resume_row = true;
+        browse->count++;
+    }
 }
 
 static ScreenAction open_child(BrowseScreen *browse, BrowseItem item)
@@ -270,44 +346,53 @@ static ScreenAction open_child(BrowseScreen *browse, BrowseItem item)
     return screen_action_push(next);
 }
 
-static bool playing_folder(const BrowseScreen *browse, uint16_t folder)
-{
-    LibraryTrack record;
-    PlayerStatus status = player_status(browse->pool->config.player);
-    return status.has_track && status.state != PLAYER_IDLE &&
-           library_read_track(browse->pool->config.library, status.track, &record) &&
-           record.folder == folder;
-}
-
-static ScreenAction resume_book(BrowseScreen *browse, BrowseItem item)
-{
-    const BrowsePoolConfig *config = &browse->pool->config;
-    LibraryFolder folder;
-    BrowseQuery child;
-    if (config->spoken == NULL || !library_read_folder(config->library, item.index, &folder) ||
-        folder.track_count == 0 || !browse_child(browse->query, item, &child)) {
-        return open_child(browse, item);
-    }
-    if (playing_folder(browse, item.index)) {
-        if (player_status(config->player).state == PLAYER_PAUSED) {
-            player_toggle_pause(config->player);
-        }
-        return screen_action_push(config->now_playing);
-    }
-    uint16_t chapter = spoken_store_resume_chapter(config->spoken, item.index);
-    return start_list(browse, child, (uint32_t)folder.subfolder_count + chapter);
-}
-
 static bool resumes_books(const BrowseScreen *browse, BrowseItem item)
 {
     return browse->shelf == SPOKEN_AUDIOBOOK && browse->shelf_root &&
            item.kind == BROWSE_ITEM_FOLDER;
 }
 
+static ScreenAction open_book(BrowseScreen *browse, BrowseItem item)
+{
+    ScreenAction action = open_child(browse, item);
+    if (action.target != NULL) {
+        BrowseScreen *book = &browse->pool->screens[browse->level + 1];
+        book->in_book = true;
+        book->book = item.index;
+        refresh_book(book);
+    }
+    return action;
+}
+
+static ScreenAction resume_book(BrowseScreen *browse)
+{
+    const BrowsePoolConfig *config = &browse->pool->config;
+    LibraryFolder folder;
+    if (config->spoken == NULL || !library_read_folder(config->library, browse->book, &folder) ||
+        folder.track_count == 0) {
+        return screen_action_none();
+    }
+    if (playing_folder(browse, browse->book)) {
+        if (player_status(config->player).state == PLAYER_PAUSED) {
+            player_toggle_pause(config->player);
+        }
+        return screen_action_push(config->now_playing);
+    }
+    uint16_t chapter = spoken_store_resume_chapter(config->spoken, browse->book);
+    browse->in_book = false;
+    ScreenAction action =
+        start_list(browse, browse->query, (uint32_t)folder.subfolder_count + chapter);
+    browse->in_book = true;
+    return action;
+}
+
 static ScreenAction select_row(void *context, int index)
 {
     BrowseScreen *browse = context;
     BrowseItem item;
+    if (index < resume_offset(browse)) {
+        return resume_book(browse);
+    }
     if (!item_at(browse, index, &item)) {
         return screen_action_none();
     }
@@ -315,7 +400,7 @@ static ScreenAction select_row(void *context, int index)
         return play_from(browse, index);
     }
     if (resumes_books(browse, item)) {
-        return resume_book(browse, item);
+        return open_book(browse, item);
     }
     return open_child(browse, item);
 }
@@ -358,7 +443,7 @@ static ScreenAction toggle_favorite(void *context, int index)
     }
     FavoriteResult result = favorites_store_toggle_album(config->favorites, item.index);
     if (config->toast != NULL) {
-        toast_show(config->toast, favorites_store_message(result), browse->now_ms);
+        toast_show_icon(config->toast, favorites_store_message(result), TOAST_ICON_CHECK, browse->now_ms);
     }
     forget_rows(browse);
     if (browse->favorites_only) {
@@ -389,7 +474,7 @@ static ScreenAction queue_song(BrowsePool *pool, bool next)
     PlayerUpNextResult result = next ? player_play_next(player, actions->track)
                                      : player_add_to_up_next(player, actions->track);
     if (pool->config.toast != NULL) {
-        toast_show(pool->config.toast, up_next_message(result, next), actions->now_ms);
+        toast_show_icon(pool->config.toast, up_next_message(result, next), TOAST_ICON_CHECK, actions->now_ms);
     }
     return screen_action_pop();
 }
@@ -451,6 +536,10 @@ static void enter(void *context, uint32_t now_ms)
     BrowseScreen *browse = context;
     forget_rows(browse);
     browse->now_ms = now_ms;
+    if (browse->in_book) {
+        refresh_book(browse);
+        list_view_select(&browse->list, browse->list.selected, now_ms);
+    }
     if (browse->favorites_only) {
         collect_favorites(browse);
     }
@@ -519,6 +608,9 @@ Screen *browse_pool_open(BrowsePool *pool, int level, BrowseQuery query)
     browse->favorites_only = false;
     browse->shelf = SPOKEN_NONE;
     browse->shelf_root = false;
+    browse->in_book = false;
+    browse->resume_row = false;
+    browse->book = 0;
     browse->count = browse_count(pool->config.library, query);
     browse_title(pool->config.library, query, browse->title, sizeof browse->title);
     browse->model = (ListModel){.context = browse,
@@ -529,6 +621,8 @@ Screen *browse_pool_open(BrowsePool *pool, int level, BrowseQuery query)
                                 .section = is_lettered(query.kind) ? row_section : NULL};
     list_view_init(&browse->list, &browse->model, pool->config.theme, 0);
     browse->screen = (Screen){
+        .calm = true,
+        .idle_returns = true,
         .title = browse->title,
         .context = browse,
         .enter = enter,

@@ -250,6 +250,24 @@ static void a_queued_track_follows_without_a_gap(void)
     CHECK_EQUAL(10u, status.position_ms);
 }
 
+static void gapless_off_puts_silence_between_queued_tracks(void)
+{
+    start_engine();
+    audio_engine_set_gap_ms(&engine, 10);
+    CHECK(audio_engine_play(&engine, "odd_blocks_16", 0, 3));
+    audio_engine_queue_next(&engine, "lpc_16_44k_stereo", 4);
+    pump_until_full(0);
+    CHECK(ring_holds("odd_blocks_16", 0, 0, 3001, 16));
+    for (uint32_t frame = 3001; frame < 3001 + 441; frame++) {
+        CHECK_EQUAL(0u, ring[2 * frame] | ring[2 * frame + 1]);
+    }
+    CHECK(ring_holds("lpc_16_44k_stereo", 0, 3001 + 441, 3000, 16));
+    audio_engine_pump(&engine, 3001 + 440);
+    CHECK_EQUAL(3u, audio_engine_status(&engine).token);
+    audio_engine_pump(&engine, 3001 + 441);
+    CHECK_EQUAL(4u, audio_engine_status(&engine).token);
+}
+
 static void the_status_describes_the_playing_tracks_stream(void)
 {
     start_engine();
@@ -512,6 +530,7 @@ int main(void)
         TEST_CASE(twenty_four_bit_audio_reaches_the_ring_exactly),
         TEST_CASE(the_end_of_a_track_without_a_next_one_stops_and_goes_silent),
         TEST_CASE(a_queued_track_follows_without_a_gap),
+        TEST_CASE(gapless_off_puts_silence_between_queued_tracks),
         TEST_CASE(the_status_describes_the_playing_tracks_stream),
         TEST_CASE(the_stream_description_follows_the_audio_into_the_next_track),
         TEST_CASE(a_next_track_at_another_rate_waits_for_the_ring_to_drain),

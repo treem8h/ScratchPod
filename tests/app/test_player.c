@@ -319,6 +319,22 @@ static void volume_changes_are_clamped_and_sent(void)
     CHECK_EQUAL(0, fake_hal_audio_volume());
 }
 
+static void the_volume_limit_caps_the_volume_and_lowers_it_at_once(void)
+{
+    Player *started = playing(0);
+    player_change_volume(started, 20);
+    player_set_volume_limit(started, 20);
+    CHECK_EQUAL(20, player_status(started).volume);
+    CHECK_EQUAL(20, fake_hal_audio_volume());
+    player_change_volume(started, 5);
+    CHECK_EQUAL(20, player_status(started).volume);
+    player_set_volume_limit(started, 0);
+    CHECK_EQUAL(1, player_status(started).volume);
+    player_set_volume_limit(started, 200);
+    player_change_volume(started, 100);
+    CHECK_EQUAL(HAL_AUDIO_VOLUME_MAX, player_status(started).volume);
+}
+
 static void changing_shuffle_keeps_the_current_track_playing(void)
 {
     Player *started = playing(0);
@@ -533,6 +549,55 @@ static void play_after_a_release_starts_the_output_again(void)
     CHECK_EQUAL(PLAYER_PLAYING, player_status(started).state);
 }
 
+static void a_long_pause_powers_the_output_down_and_play_resumes_there(void)
+{
+    Player *p = playing(0);
+    player_toggle_pause(p);
+    fake_hal_audio_set_position(42000);
+    CHECK(!player_release_when_paused(p, 1000, 15000));
+    CHECK(!player_release_when_paused(p, 15999, 15000));
+    CHECK_EQUAL(0, fake_hal_audio_release_count());
+    CHECK(player_release_when_paused(p, 16000, 15000));
+    CHECK_EQUAL(1, fake_hal_audio_release_count());
+    CHECK_EQUAL(PLAYER_PAUSED, player_status(p).state);
+    CHECK_EQUAL(42000, player_status(p).position_ms);
+    CHECK(!player_release_when_paused(p, 99000, 15000));
+    CHECK_EQUAL(1, fake_hal_audio_release_count());
+    player_toggle_pause(p);
+    CHECK_EQUAL(2, fake_hal_audio_play_count());
+    CHECK_EQUAL(42000, fake_hal_audio_play_start());
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(p).state);
+}
+
+static void playing_or_a_zero_limit_never_releases_the_output(void)
+{
+    Player *p = playing(0);
+    CHECK(!player_release_when_paused(p, 0, 15000));
+    CHECK(!player_release_when_paused(p, 60000, 15000));
+    player_toggle_pause(p);
+    CHECK(!player_release_when_paused(p, 60000, 0));
+    CHECK(!player_release_when_paused(p, 90000, 0));
+    player_toggle_pause(p);
+    player_toggle_pause(p);
+    CHECK(!player_release_when_paused(p, 100000, 15000));
+    CHECK(!player_release_when_paused(p, 114999, 15000));
+    CHECK_EQUAL(0, fake_hal_audio_release_count());
+}
+
+static void a_released_pause_still_resumes_when_the_headphones_return(void)
+{
+    Player *p = playing(0);
+    fake_hal_audio_set_jack(HAL_AUDIO_JACK_NONE);
+    player_update(p, 100);
+    CHECK_EQUAL(PLAYER_PAUSED, player_status(p).state);
+    CHECK(!player_release_when_paused(p, 200, 15000));
+    CHECK(player_release_when_paused(p, 20000, 15000));
+    fake_hal_audio_set_jack(HAL_AUDIO_JACK_SINGLE_ENDED);
+    player_update(p, 21000);
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(p).state);
+    CHECK_EQUAL(2, fake_hal_audio_play_count());
+}
+
 static void manually_paused_music_stays_paused_on_reconnect(void)
 {
     Player *p = playing(0);
@@ -583,10 +648,112 @@ static void manual_play_then_pause_cancels_automatic_resume(void)
     CHECK_EQUAL(PLAYER_PAUSED, player_status(p).state);
 }
 
+#if defined(ECHO_NEO_SIM)
+static void without_headphones_play_is_refused(void)
+{
+    Player *paused = playing(0);
+    player_toggle_pause(paused);
+    fake_hal_set_milliseconds(10000);
+    fake_hal_audio_set_jack(HAL_AUDIO_JACK_NONE);
+    uint32_t refusals = paused->refusal_count;
+    player_toggle_pause(paused);
+    CHECK_EQUAL(PLAYER_PAUSED, player_status(paused).state);
+    CHECK_EQUAL(refusals + 1, paused->refusal_count);
+    CHECK_EQUAL(HAL_AUDIO_PROBLEM_NO_HEADPHONES, paused->refusal.problem);
+    CHECK(!player_play_list(paused, back_in_black(), 1, SEED));
+    char text[48];
+    player_refusal_text(paused->refusal, text, sizeof text);
+    CHECK(strcmp("Connect headphones", text) == 0);
+}
+
+static void bluetooth_or_an_unsettled_jack_still_allows_play(void)
+{
+    Player *paused = playing(0);
+    player_toggle_pause(paused);
+    fake_hal_audio_set_jack(HAL_AUDIO_JACK_NONE);
+    fake_hal_set_milliseconds(1000);
+    player_toggle_pause(paused);
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(paused).state);
+    player_toggle_pause(paused);
+    fake_hal_set_milliseconds(10000);
+    fake_hal_bluetooth()->state = HAL_BLUETOOTH_CONNECTED;
+    player_toggle_pause(paused);
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(paused).state);
+}
+#endif
+
+static BrowseQuery best_of_something(void)
+{
+    return (BrowseQuery){.kind = BROWSE_ALBUM_TRACKS,
+                         .group = LIBRARY_ARTISTS,
+                         .subject = 1,
+                         .artist = LIBRARY_NONE};
+}
+
+static void a_borrowed_player_returns_to_the_queue_track_and_position(void)
+{
+    Player *started = playing(1);
+    fake_hal_audio_set_position(42000);
+    CHECK(player_save(started));
+    uint32_t size = 0;
+    uint8_t saved[RESUME_STATE_SIZE];
+    memcpy(saved, fake_hal_file_bytes(PLAYER_RESUME_PATH, &size), sizeof saved);
+    PlayerSnapshot before = player_snapshot(started);
+    player_hold_saves(started, true);
+    CHECK(player_play_list(started, best_of_something(), 0, SEED));
+    player_seek(started, 60000);
+    CHECK(path_is(fake_hal_audio_playing_path(), HELP_PATH));
+    player_toggle_pause(started);
+    CHECK(memcmp(saved, fake_hal_file_bytes(PLAYER_RESUME_PATH, &size), sizeof saved) == 0);
+    player_return_to(started, &before);
+    PlayerStatus status = player_status(started);
+    CHECK_EQUAL(SHOOT_TO_THRILL, status.track);
+    CHECK_EQUAL(PLAYER_PLAYING, status.state);
+    CHECK(path_is(fake_hal_audio_playing_path(), SHOOT_TO_THRILL_PATH));
+    CHECK_EQUAL(42000, fake_hal_audio_play_start());
+    CHECK_EQUAL(2, status.place.number);
+    ResumeState state;
+    CHECK(resume_state_decode(fake_hal_file_bytes(PLAYER_RESUME_PATH, &size), RESUME_STATE_SIZE, &state));
+    CHECK_EQUAL(SHOOT_TO_THRILL, state.track);
+    CHECK_EQUAL(BACK_IN_BLACK, state.plan.source.subject);
+}
+
+static void a_borrowed_player_that_was_paused_stays_paused(void)
+{
+    Player *started = playing(0);
+    fake_hal_audio_set_position(9000);
+    player_toggle_pause(started);
+    PlayerSnapshot before = player_snapshot(started);
+    player_hold_saves(started, true);
+    CHECK(player_play_list(started, best_of_something(), 1, SEED));
+    player_return_to(started, &before);
+    PlayerStatus status = player_status(started);
+    CHECK_EQUAL(HELLS_BELLS, status.track);
+    CHECK_EQUAL(PLAYER_PAUSED, status.state);
+    CHECK_EQUAL(9000, status.position_ms);
+    CHECK_EQUAL(HAL_AUDIO_PAUSED, fake_hal_audio_state());
+    player_toggle_pause(started);
+    CHECK(path_is(fake_hal_audio_playing_path(), HELLS_BELLS_PATH));
+    CHECK_EQUAL(9000, fake_hal_audio_play_start());
+}
+
+static void a_borrowed_idle_player_goes_back_to_idle(void)
+{
+    Player *idle = fresh_player();
+    PlayerSnapshot before = player_snapshot(idle);
+    player_hold_saves(idle, true);
+    CHECK(player_play_list(idle, best_of_something(), 0, SEED));
+    player_return_to(idle, &before);
+    CHECK(!player_status(idle).has_track);
+    CHECK_EQUAL(PLAYER_IDLE, player_status(idle).state);
+    CHECK_EQUAL(HAL_AUDIO_PAUSED, fake_hal_audio_state());
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(manually_paused_music_stays_paused_on_reconnect),
+        TEST_CASE(the_volume_limit_caps_the_volume_and_lowers_it_at_once),
         TEST_CASE(bluetooth_loss_pauses_and_stream_ready_reconnect_resumes),
         TEST_CASE(manual_play_then_pause_cancels_automatic_resume),
         TEST_CASE(playing_a_list_starts_the_selected_track),
@@ -605,6 +772,9 @@ int main(void)
         TEST_CASE(seeking_moves_the_playing_track),
         TEST_CASE(seeking_a_resumed_track_moves_where_it_will_start),
         TEST_CASE(pausing_and_resuming_follow_the_toggle),
+        TEST_CASE(a_borrowed_player_returns_to_the_queue_track_and_position),
+        TEST_CASE(a_borrowed_player_that_was_paused_stays_paused),
+        TEST_CASE(a_borrowed_idle_player_goes_back_to_idle),
         TEST_CASE(an_unplayable_track_is_skipped),
         TEST_CASE(a_chosen_track_that_cannot_open_is_skipped),
         TEST_CASE(a_next_track_that_cannot_open_is_skipped_around_with_repeat_all),
@@ -634,6 +804,13 @@ int main(void)
         TEST_CASE(a_session_resumes_inside_an_added_song),
         TEST_CASE(releasing_the_output_pauses_where_the_track_was),
         TEST_CASE(play_after_a_release_starts_the_output_again),
+        TEST_CASE(a_long_pause_powers_the_output_down_and_play_resumes_there),
+        TEST_CASE(playing_or_a_zero_limit_never_releases_the_output),
+        TEST_CASE(a_released_pause_still_resumes_when_the_headphones_return),
+#if defined(ECHO_NEO_SIM)
+        TEST_CASE(without_headphones_play_is_refused),
+        TEST_CASE(bluetooth_or_an_unsettled_jack_still_allows_play),
+#endif
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

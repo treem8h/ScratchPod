@@ -169,6 +169,8 @@ add_library(echo_device_logic STATIC
     audio_engine.c
     audio_math.c
     pcm_transition.c
+    scratch_mixer.c
+    scratch_wav.c
     backlight.c
     battery_gauge.c
     boot_power.c

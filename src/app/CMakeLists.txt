@@ -1,9 +1,11 @@
 add_library(echo_app STATIC
     app.c
+    battery_log.c
     bluetooth_manager.c
     boot_image.c
     card_files.c
     app_screens.c
+    games_menu.c
     browse_screen.c
     cover_cache.c
     default_theme.c
@@ -11,14 +13,12 @@ add_library(echo_app STATIC
     diagnostics_values.c
     diagnostics_rows.c
     $<IF:$<BOOL:${ECHO_RELEASE}>,diagnostics_menu_release.c,diagnostics_menu.c>
-    draw_profile.c
-    frame_overlay.c
-    home_art.c
     library_rescan.c
     music_check.c
     library_store.c
     lock_screen.c
     player.c
+    ratings_store.c
     settings_screens.c
     settings_store.c
     spoken_store.c
@@ -27,9 +27,12 @@ add_library(echo_app STATIC
     screens/cover_flow_screen.c
     screens/custom_eq_screen.c
     screens/equalizer_screen.c
-    screens/save_preset_screen.c
     screens/font_sample_screen.c
+    screens/clock_screen.c
+    screens/lyrics_screen.c
+    screens/quiz_screen.c
     screens/now_playing_screen.c
+    screens/search_screen.c
     screens/up_next_screen.c
     screens/stopwatch_screen.c
     screens/test_pattern_screen.c

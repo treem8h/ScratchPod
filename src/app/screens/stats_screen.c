@@ -1,19 +1,20 @@
 #include "stats_screen.h"
 
 #include "core/string_builder.h"
+#include "hal/system.h"
 #include "ui/header.h"
 #include "ui/list_navigation.h"
 
 
 static const char *const LABELS[] = {
-    "Total songs", "Artists", "Albums", "Music hours"
+    "Songs", "Artists", "Albums", "Music hours", "Version"
 };
-static int count(const void *context) { (void)context; return 4; }
+static int count(const void *context) { (void)context; return 5; }
 static const char *label(const void *context, int index) { (void)context; return LABELS[index]; }
 static const char *detail(const void *context, int index)
 {
     const StatsScreen *s = context;
-    return s->values[index];
+    return index == 4 ? hal_system_version() : s->values[index];
 }
 static void copy_text(char *buffer, const char *text)
 {
@@ -83,15 +84,15 @@ static void draw(void *context, Canvas *canvas)
     StatsScreen *s = context;
     Rect content = theme_content_area(s->theme);
     canvas_fill_rect(canvas, content, s->theme->colors.background);
-    header_draw(canvas, s->theme, "Stats");
+    header_draw(canvas, s->theme, "About");
     list_view_draw(&s->list, canvas, content, s->now_ms);
 }
 Screen *stats_screen_init(StatsScreen *s, const Library *library, const Theme *theme)
 {
     *s = (StatsScreen){.theme = theme, .library = library};
     s->model = (ListModel){.context = s, .count = count, .label = label, .detail = detail,
-                          .detail_max_width = 112};
-    s->screen = (Screen){.title = "Stats", .context = s, .enter = enter,
+                          .detail_max_width = 124};
+    s->screen = (Screen){.title = "About", .context = s, .enter = enter,
                          .update = update, .handle_key = handle_key, .draw = draw};
     return &s->screen;
 }

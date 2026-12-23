@@ -9,7 +9,7 @@ tested image, SHA256
 The source and assets are published together. The numbered development notes
 below record intermediate hypotheses and their validation status at the time;
 the current hardware confirmation supersedes V170's earlier pending status.
-See [user guide](bluetooth.md) and [release notes](../release/RELEASE-v1.7.0.md).
+See [user guide](bluetooth.md) and [NeoPod v1.7.0 release notes](https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware/blob/main/release/RELEASE-v1.7.0.md).
 
 ## V170 DAC mute isolation
 

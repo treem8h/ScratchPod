@@ -2,26 +2,25 @@
 
 #include "core/string_builder.h"
 #include "gfx/text.h"
+#include "ui/glyphs.h"
 #include "ui/icons.h"
 #include "ui/label.h"
 
 enum {
     BORDER = 1,
     FILL_INSET = 2,
-    NUB_DIVISOR = 5,
-    BOLT_WIDTH_TENTHS = 6,
-    TENTHS = 10,
-    FULL_PERCENT = 100
+    FULL_PERCENT = 100,
+    IPOD_BATTERY_WIDTH = 26,
+    IPOD_BATTERY_HEIGHT = 13,
+    IPOD_BATTERY_INSET = 13 + IPOD_BATTERY_WIDTH,
+    IPOD_BATTERY_Y = 5,
+    IPOD_PLAY_INSET = IPOD_BATTERY_INSET + 7 + 15,
+    IPOD_PLAY_Y = 4
 };
 
 static int icon_top(const Theme *theme)
 {
     return (theme->metrics.header_height - theme->metrics.status_icon_size) / 2 + 1;
-}
-
-static int nub_width(int size)
-{
-    return size / NUB_DIVISOR > 0 ? size / NUB_DIVISOR : 1;
 }
 
 Rect status_bar_playback_area(const Theme *theme)
@@ -37,66 +36,11 @@ Rect status_bar_bluetooth_area(const Theme *theme)
                   playback.width, playback.height};
 }
 
-Rect status_bar_battery_area(const Theme *theme)
-{
-    int size = theme->metrics.status_icon_size;
-    int width = 2 * size + nub_width(size);
-    return (Rect){theme->metrics.screen_width - theme->metrics.padding - width, icon_top(theme),
-                  width, size};
-}
-
 int status_bar_battery_fill_width(uint8_t percent, int inner_width)
 {
     int clamped = percent < FULL_PERCENT ? percent : FULL_PERCENT;
     int width = clamped * inner_width / FULL_PERCENT;
     return clamped > 0 && width == 0 ? 1 : width;
-}
-
-void status_bar_percent_text(uint8_t percent, char *text, size_t capacity)
-{
-    StringBuilder builder = string_builder_make(text, capacity);
-    string_builder_append_unsigned(&builder, percent < FULL_PERCENT ? percent : FULL_PERCENT);
-    string_builder_append_char(&builder, '%');
-}
-
-static int percent_gap(const Theme *theme)
-{
-    return theme->metrics.padding / 2 > 0 ? theme->metrics.padding / 2 : 1;
-}
-
-Rect status_bar_bolt_area(const Theme *theme)
-{
-    Rect battery = status_bar_battery_area(theme);
-    int width = theme->metrics.status_icon_size * BOLT_WIDTH_TENTHS / TENTHS;
-    int bolt_width = width > 0 ? width : 1;
-    return (Rect){battery.x - percent_gap(theme) - bolt_width, battery.y, bolt_width,
-                  battery.height};
-}
-
-Rect status_bar_percent_area(const Theme *theme, const char *text, bool charging)
-{
-    Rect beside = charging ? status_bar_bolt_area(theme) : status_bar_battery_area(theme);
-    int width = text_width(theme->fonts.small, text);
-    return (Rect){beside.x - percent_gap(theme) - width, beside.y, width, beside.height};
-}
-
-static void draw_percent(Canvas *canvas, const Theme *theme, uint8_t percent, bool charging)
-{
-    char text[STATUS_BAR_PERCENT_CAPACITY];
-    status_bar_percent_text(percent, text, sizeof text);
-    Rect area = status_bar_percent_area(theme, text, charging);
-    TextStyle style = {.font = theme->fonts.small, .color = theme->colors.header_text};
-    label_draw(canvas, style,
-               (Label){.area = label_centered_area(style.font, area, text), .text = text});
-}
-
-static Color fill_color(const Theme *theme, StatusBarState state)
-{
-    if (state.charging) {
-        return theme->colors.success;
-    }
-    return state.battery_percent <= STATUS_BAR_LOW_BATTERY_PERCENT ? theme->colors.danger
-                                                                   : theme->colors.header_text;
 }
 
 static void draw_outline(Canvas *canvas, Rect body, Color color)
@@ -109,39 +53,58 @@ static void draw_outline(Canvas *canvas, Rect body, Color color)
                      color);
 }
 
-static void draw_battery(Canvas *canvas, const Theme *theme, StatusBarState state)
+static void draw_ipod_battery(Canvas *canvas, const Theme *theme, StatusBarState state)
 {
-    Rect area = status_bar_battery_area(theme);
-    int size = theme->metrics.status_icon_size;
-    Rect body = {area.x, area.y, 2 * size, size};
-    int nub = nub_width(size);
-    Rect tip = {body.x + body.width, area.y + size / 3, nub, size - 2 * (size / 3)};
-    Rect inner = {body.x + FILL_INSET, body.y + FILL_INSET, body.width - 2 * FILL_INSET,
-                  body.height - 2 * FILL_INSET};
-    Color color = theme->colors.header_text;
-    draw_outline(canvas, body, color);
-    canvas_fill_rect(canvas, tip, color);
+    static const struct {
+        uint8_t rows;
+        Color from;
+        Color to;
+    } BANDS[] = {
+        {3, COLOR_RGB(170, 208, 150), COLOR_RGB(213, 254, 184)},
+        {3, COLOR_RGB(198, 245, 167), COLOR_RGB(159, 226, 118)},
+        {3, COLOR_RGB(109, 174, 70), COLOR_RGB(79, 138, 41)},
+        {2, COLOR_RGB(84, 141, 49), COLOR_RGB(85, 125, 59)},
+    };
+    Rect body = {theme->metrics.screen_width - IPOD_BATTERY_INSET, IPOD_BATTERY_Y, IPOD_BATTERY_WIDTH, IPOD_BATTERY_HEIGHT};
+    Rect inner = {body.x + 1, body.y + 1, body.width - 2, body.height - 2};
+    Color edge = COLOR_RGB(118, 130, 104);
+    canvas_fill_rect(canvas, inner, COLOR_RGB(230, 234, 228));
+    draw_outline(canvas, body, edge);
+    canvas_fill_rect(canvas, (Rect){body.x + body.width, body.y + 3, 2, body.height - 6},
+                     COLOR_RGB(138, 143, 139));
     inner.width = status_bar_battery_fill_width(state.battery_percent, inner.width);
-    canvas_fill_rect(canvas, inner, fill_color(theme, state));
+    if (!state.charging && state.battery_percent <= STATUS_BAR_LOW_BATTERY_PERCENT) {
+        canvas_fill_rect(canvas, inner, theme->colors.danger);
+    } else {
+        for (unsigned band = 0; band < sizeof BANDS / sizeof BANDS[0]; band++) {
+            canvas_fill_gradient(canvas, (Rect){inner.x, inner.y, inner.width, BANDS[band].rows},
+                                 BANDS[band].from, BANDS[band].to);
+            inner.y += BANDS[band].rows;
+        }
+    }
+    if (state.charging) {
+        icon_draw_bolt(canvas, (Rect){body.x + 10, body.y + 1, 6, body.height - 2}, edge);
+    }
 }
 
 void status_bar_draw(Canvas *canvas, const Theme *theme, StatusBarState state)
 {
-    Rect icon = status_bar_playback_area(theme);
-    Color color = theme->colors.header_text;
-    if (state.playback == STATUS_PLAYBACK_PLAYING) {
-        icon_draw_play(canvas, icon, color);
-    } else if (state.playback == STATUS_PLAYBACK_PAUSED) {
-        icon_draw_pause(canvas, icon, color);
+    int play_x = theme->metrics.screen_width - IPOD_PLAY_INSET;
+    if (state.playback != STATUS_PLAYBACK_NONE) {
+        glyph_draw(canvas,
+                   state.playback == STATUS_PLAYBACK_PLAYING ? &GLYPH_STATUS_PLAY
+                                                             : &GLYPH_STATUS_PAUSE,
+                   (Point){play_x, IPOD_PLAY_Y}, COLOR_RGB(40, 110, 158), COLOR_RGB(68, 196, 244),
+                   COLOR_RGB(58, 126, 170));
     }
-    if (state.bluetooth_on && (state.bluetooth_connected || (state.now_ms / 500u) % 2u == 0)) {
-        icon_draw_bluetooth(canvas, status_bar_bluetooth_area(theme), color);
+    if (state.bluetooth_on) {
+        bool blue = state.bluetooth_connected;
+        glyph_draw(canvas, &GLYPH_STATUS_BLUETOOTH, (Point){play_x - 4 - GLYPH_STATUS_BLUETOOTH.width, IPOD_PLAY_Y},
+                   blue ? COLOR_RGB(40, 110, 158) : COLOR_RGB(110, 112, 116),
+                   blue ? COLOR_RGB(68, 196, 244) : COLOR_RGB(178, 180, 184),
+                   blue ? COLOR_RGB(58, 126, 170) : COLOR_RGB(128, 130, 134));
     }
     if (state.battery_known) {
-        draw_battery(canvas, theme, state);
-        if (state.charging) {
-            icon_draw_bolt(canvas, status_bar_bolt_area(theme), theme->colors.success);
-        }
-        if (!theme->ipod) draw_percent(canvas, theme, state.battery_percent, state.charging);
+        draw_ipod_battery(canvas, theme, state);
     }
 }

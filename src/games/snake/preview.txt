@@ -1,0 +1,56 @@
+# Cable Snake: title, a Classic run, Maze, Beat, game over
+gif snake.gif 2
+wait 6
+png title.png
+tap ok
+wait 20
+png ready.png
+wait 30
+wheel 1
+wait 20
+wheel -1
+wait 30
+tap down
+wait 25
+tap up
+wait 40
+hold ok 30
+wheel 1
+wait 30
+png classic.png
+wait 200
+png over.png
+gif stop
+release down
+tap down
+wait 6
+wheel 2
+wait 4
+gif maze.gif 2
+tap ok
+wait 60
+png maze.png
+wheel -1
+wait 30
+wheel 1
+wait 300
+gif stop
+tap down
+wait 6
+wheel 1
+wait 4
+gif beat.gif 2
+tap ok
+wait 50
+wheel 1
+wait 40
+wheel 1
+wait 40
+wheel -1
+wait 60
+png beat.png
+wait 200
+gif stop
+power
+wait 6
+png paused.png

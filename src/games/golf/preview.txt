@@ -1,0 +1,31 @@
+gif golf.gif 2
+wait 10
+png title.png
+tap ok
+wait 30
+png intro.png
+wait 40
+png aim.png
+wheel -6
+wait 10
+press ok
+wait 18
+png charge.png
+release ok
+wait 90
+png roll.png
+tap up
+wait 10
+png map.png
+tap up
+wait 10
+tap down
+wait 10
+png scores.png
+tap ok
+wait 10
+power
+wait 10
+png paused.png
+tap ok
+wait 10

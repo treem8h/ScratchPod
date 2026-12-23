@@ -43,19 +43,6 @@ enum {
     LONG_NAME_COUNT = sizeof LONG_NAME_ITEMS / sizeof LONG_NAME_ITEMS[0]
 };
 
-static ScreenAction toggle_frame_time(void *context)
-{
-    AppOptions *options = context;
-    options->show_frame_time = !options->show_frame_time;
-    return screen_action_none();
-}
-
-static const char *frame_time_value(const void *context)
-{
-    const AppOptions *options = context;
-    return options->show_frame_time ? "On" : "Off";
-}
-
 static ScreenAction toggle_power_taps(void *context)
 {
     AppOptions *options = context;
@@ -322,22 +309,16 @@ void diagnostics_menu_build(AppScreens *screens, AppOptions *options, const Them
         app_screens_open_item("Fonts", font_sample_screen_init(&screens->font_sample, theme));
     screens->diagnostics_items[2] = app_screens_open_item("Long names", long_names);
     screens->diagnostics_items[3] = (MenuItem){
-        .label = "Frame time",
-        .select = toggle_frame_time,
-        .context = options,
-        .value = frame_time_value,
-    };
-    screens->diagnostics_items[4] = (MenuItem){
         .label = "Firmware", .select = NULL, .context = NULL, .value = diagnostics_row_firmware};
     screens->clock = (ClockOption){.failed = false};
-    screens->diagnostics_items[5] = (MenuItem){.label = "CPU clock",
+    screens->diagnostics_items[4] = (MenuItem){.label = "CPU clock",
                                                .select = cycle_clock,
                                                .context = &screens->clock,
                                                .value = clock_value};
-    screens->diagnostics_items[6] =
+    screens->diagnostics_items[5] =
         app_screens_open_item("Stopwatch", stopwatch_screen_init(&screens->stopwatch, theme));
     screens->tone = (ToneOption){.tried = false, .result = HAL_TONE_PLAYED};
-    screens->diagnostics_items[7] = (MenuItem){.label = "Test tone",
+    screens->diagnostics_items[6] = (MenuItem){.label = "Test tone",
                                                .select = play_test_tone,
                                                .context = &screens->tone,
                                                .value = tone_value};
@@ -347,84 +328,84 @@ void diagnostics_menu_build(AppScreens *screens, AppOptions *options, const Them
         .sample_rate = HIGH_TONE_RATE, .tried = false, .stopped = false, .result = HAL_TONE_PLAYED};
     screens->tone_176 = (DmaToneOption){
         .sample_rate = TONE_176_RATE, .tried = false, .stopped = false, .result = HAL_TONE_PLAYED};
-    screens->diagnostics_items[8] = (MenuItem){.label = "DMA tone",
+    screens->diagnostics_items[7] = (MenuItem){.label = "DMA tone",
                                                .select = toggle_dma_tone,
                                                .context = &screens->dma_tone,
                                                .value = dma_tone_value};
-    screens->diagnostics_items[9] = (MenuItem){
+    screens->diagnostics_items[8] = (MenuItem){
         .label = "Boot clocks", .select = NULL, .context = NULL, .value = boot_clocks_value};
-    screens->diagnostics_items[10] =
+    screens->diagnostics_items[9] =
         (MenuItem){.label = "Boot PLL", .select = NULL, .context = NULL, .value = boot_pll_value};
     screens->loop = (LoopOption){.run = false};
-    screens->diagnostics_items[11] = (MenuItem){.label = "Loop cycles",
+    screens->diagnostics_items[10] = (MenuItem){.label = "Loop cycles",
                                                 .select = run_loop_benchmark,
                                                 .context = &screens->loop,
                                                 .value = loop_value};
     screens->core1 = (Core1Option){.run = false};
-    screens->diagnostics_items[12] = (MenuItem){.label = "Core 1",
+    screens->diagnostics_items[11] = (MenuItem){.label = "Core 1",
                                                 .select = run_core1_test,
                                                 .context = &screens->core1,
                                                 .value = core1_value};
     screens->core1_decode = (Core1DecodeOption){.run = false};
-    screens->diagnostics_items[13] = (MenuItem){.label = "Core 1 decode",
+    screens->diagnostics_items[12] = (MenuItem){.label = "Core 1 decode",
                                                 .select = run_core1_decode_test,
                                                 .context = &screens->core1_decode,
                                                 .value = core1_decode_value};
-    screens->diagnostics_items[14] = (MenuItem){
+    screens->diagnostics_items[13] = (MenuItem){
         .label = "Battery", .select = NULL, .context = NULL, .value = diagnostics_row_battery};
-    screens->diagnostics_items[15] =
+    screens->diagnostics_items[14] =
         (MenuItem){.label = "Boot hold", .select = NULL, .context = NULL, .value = boot_hold_value};
-    screens->diagnostics_items[16] = (MenuItem){
+    screens->diagnostics_items[15] = (MenuItem){
         .label = "Last start", .select = NULL, .context = NULL, .value = diagnostics_row_start};
-    screens->diagnostics_items[17] = (MenuItem){
+    screens->diagnostics_items[16] = (MenuItem){
         .label = "Last step", .select = NULL, .context = NULL, .value = diagnostics_row_last_step};
-    screens->diagnostics_items[18] = (MenuItem){.label = "Last battery",
+    screens->diagnostics_items[17] = (MenuItem){.label = "Last battery",
                                                 .select = NULL,
                                                 .context = NULL,
                                                 .value = diagnostics_row_last_battery};
-    screens->diagnostics_items[19] =
+    screens->diagnostics_items[18] =
         app_screens_open_item("Bluetooth", bluetooth_screen_init(&screens->bluetooth, theme));
-    screens->diagnostics_items[20] =
+    screens->diagnostics_items[19] =
         (MenuItem){.label = "Stall test", .select = run_stall_test, .context = NULL, .value = NULL};
     screens->high_ram = (HighRamOption){.run = false};
-    screens->diagnostics_items[22] = (MenuItem){.label = "High RAM",
+    screens->diagnostics_items[21] = (MenuItem){.label = "High RAM",
                                                 .select = run_high_ram_test,
                                                 .context = &screens->high_ram,
                                                 .value = high_ram_value};
-    screens->diagnostics_items[21] = (MenuItem){.label = "Power taps",
+    screens->diagnostics_items[20] = (MenuItem){.label = "Power taps",
                                                 .select = toggle_power_taps,
                                                 .context = options,
                                                 .value = power_taps_value};
-    screens->diagnostics_items[23] = (MenuItem){.label = "Jack 3.5",
+    screens->diagnostics_items[22] = (MenuItem){.label = "Jack 3.5",
                                                 .select = NULL,
                                                 .context = NULL,
                                                 .value = diagnostics_row_jack_single_ended};
-    screens->diagnostics_items[24] = (MenuItem){.label = "Headphones",
+    screens->diagnostics_items[23] = (MenuItem){.label = "Headphones",
                                                 .select = NULL,
                                                 .context = NULL,
                                                 .value = diagnostics_row_headphones};
     screens->core1_accel = (Core1AccelOption){.run = false};
-    screens->diagnostics_items[25] = (MenuItem){.label = "LPC accel",
+    screens->diagnostics_items[24] = (MenuItem){.label = "LPC accel",
                                                 .select = run_core1_accel_test,
                                                 .context = &screens->core1_accel,
                                                 .value = core1_accel_value};
-    screens->diagnostics_items[26] = (MenuItem){.label = "Tone 192k",
+    screens->diagnostics_items[25] = (MenuItem){.label = "Tone 192k",
                                                 .select = toggle_dma_tone,
                                                 .context = &screens->high_rate_tone,
                                                 .value = dma_tone_value};
-    screens->diagnostics_items[27] = (MenuItem){
+    screens->diagnostics_items[26] = (MenuItem){
         .label = "Watchdog test", .select = run_watchdog_test, .context = NULL, .value = NULL};
-    screens->diagnostics_items[28] = (MenuItem){.label = "Tone 176k",
+    screens->diagnostics_items[27] = (MenuItem){.label = "Tone 176k",
                                                 .select = toggle_dma_tone,
                                                 .context = &screens->tone_176,
                                                 .value = dma_tone_value};
-    screens->diagnostics_items[29] = (MenuItem){
+    screens->diagnostics_items[28] = (MenuItem){
         .label = "USB HW2 HW3", .select = NULL, .context = NULL, .value = usb_config_value};
-    screens->diagnostics_items[30] =
+    screens->diagnostics_items[29] =
         (MenuItem){.label = "USB HW4 CFG", .select = NULL, .context = NULL, .value = usb_phy_value};
-    screens->diagnostics_items[31] =
+    screens->diagnostics_items[30] =
         (MenuItem){.label = "USB RX TX", .select = NULL, .context = NULL, .value = usb_fifo_value};
-    screens->diagnostics_items[32] = (MenuItem){
+    screens->diagnostics_items[31] = (MenuItem){
         .label = "Last USB", .select = NULL, .context = NULL, .value = diagnostics_row_usb_last};
     app_screens_build_menu(&screens->diagnostics, "Diagnostics", screens->diagnostics_items,
                            DIAGNOSTICS_ITEM_COUNT, theme);

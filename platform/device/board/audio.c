@@ -11,6 +11,7 @@
 #include "device/audio_engine.h"
 #include "device/audio_math.h"
 #include "device/pcm_transition.h"
+#include "device/scratch_mixer.h"
 #include "device/dac_sequence.h"
 #include "device/dma_loop.h"
 #include "device/flac_source.h"
@@ -23,6 +24,7 @@
 #include "hal/clock.h"
 #include "hal/storage.h"
 #include "hal/system.h"
+#include "irq.h"
 
 enum {
     RING_BLOCKS = 7,
@@ -39,7 +41,14 @@ enum {
     TONE_AMPLITUDE = 9000,
     MILLISECONDS_PER_SECOND = 1000,
     JACK_POLL_MS = 10,
-    SNIFF_BYTES = 36
+    SNIFF_BYTES = 36,
+    GAP_MS = 2000,
+    BED_FRAMES = 1024,
+    BED_WORDS = BED_FRAMES * WORDS_PER_FRAME,
+    BED_RATE = 44100,
+    BED_RETRY_MS = 1000,
+    SETTLE_MS = 300,
+    BED_LOG_BYTES = 256
 };
 
 typedef enum SourceKind {
@@ -64,64 +73,13 @@ static bool output_failed;
 static FlacSource software_source;
 static Core1Source core1_source;
 static bool using_core1;
-#ifdef ECHO_BOARD_NEO
-static uint8_t sniff_magic[4];
-static HalToneResult neo_output_result;
-static void neo_audio_log(const char *path, const char *reason)
-{
-    static char text[4096];
-    StringBuilder b = string_builder_make(text, sizeof text);
-    string_builder_append(&b, "EchoPod Neo V147 playback diagnostic\nreason=");
-    string_builder_append(&b, reason);
-    string_builder_append(&b, "\npath=");
-    string_builder_append(&b, path);
-    string_builder_append(&b, "\nmagic=");
-    for (unsigned i=0; i<4; i++) {
-        static const char hex[] = "0123456789abcdef";
-        string_builder_append_char(&b, hex[sniff_magic[i] >> 4]);
-        string_builder_append_char(&b, hex[sniff_magic[i] & 15u]);
-    }
-    string_builder_append(&b, "\ncore1=");
-    string_builder_append_unsigned(&b, using_core1 ? 1u : 0u);
-    string_builder_append(&b, "\noutput_result=");
-    string_builder_append_unsigned(&b, (uint32_t)neo_output_result);
-    HalToneDetail d = hal_audio_tone_detail();
-    string_builder_append(&b, "\ni2c_stage=");
-    string_builder_append_unsigned(&b, d.stage);
-    string_builder_append(&b, "\ni2c_pending=");
-    string_builder_append_unsigned(&b, d.pending);
-    string_builder_append(&b, "\nprobe_gpio1_output=");
-    string_builder_append_unsigned(&b, dac_path_probe_gpio1());
-    string_builder_append(&b, "\nprobe_gpio2_output=");
-    string_builder_append_unsigned(&b, dac_path_probe_gpio2());
-    string_builder_append(&b, "\nprobe_gpio2_direction=");
-    string_builder_append_unsigned(&b, dac_path_probe_gpio2_direction());
-    string_builder_append(&b, "\ndevice_id=");
-    string_builder_append_unsigned(&b, dac_path_device_id());
-    string_builder_append(&b, "\ngpio0_output=");
-    string_builder_append_unsigned(&b, register_read(GPIO0_BASE + GPIO_DATA));
-    string_builder_append(&b, "\ngpio0_direction=");
-    string_builder_append_unsigned(&b, register_read(GPIO0_BASE + GPIO_DIRECTION));
-    string_builder_append(&b, "\ngpio2_output=");
-    string_builder_append_unsigned(&b, register_read(GPIO2_BASE + GPIO_DATA));
-    string_builder_append(&b, "\ngpio2_direction=");
-    string_builder_append_unsigned(&b, register_read(GPIO2_BASE + GPIO_DIRECTION));
-    string_builder_append(&b, "\ngpio2_input=");
-    string_builder_append_unsigned(&b, register_read(GPIO2_BASE + GPIO_INPUT_LEVEL));
-    string_builder_append(&b, "\ni2c0_pin_group=");
-    string_builder_append_unsigned(&b, register_read(GRF_BASE + 0xBCu));
-    string_builder_append(&b, "\n");
-    for (size_t i=b.length; i<sizeof text; i++) text[i]='\n';
-    (void)hal_file_write("/.echo/neo-audio.txt", text, sizeof text);
-}
-#endif
 static bool resume_after_clock_change;
 static bool paused_before_clock_change;
 static uint32_t position_before_clock_change;
 static AudioEngine engine;
 static DmaItem items[RING_BLOCKS];
 static DmaItem silence_item, resume_item;
-static uint32_t silence_words[64];
+static uint32_t silence_words[BED_WORDS];
 static bool silence_active;
 static bool quiet_tail_valid;
 static uint32_t quiet_tail_end;
@@ -164,6 +122,75 @@ static uint32_t larger(uint32_t a, uint32_t b)
     return a > b ? a : b;
 }
 
+static void update_consumed(void);
+
+static volatile bool scratch_live;
+static uint32_t scratch_consumed;
+static uint32_t scratch_position;
+static uint32_t scratch_produced;
+static bool bed_wanted;
+static uint32_t bed_failed_ms;
+static uint32_t settle_ms;
+static struct {
+    uint16_t starts;
+    uint16_t fails;
+    uint8_t step;
+    uint8_t code;
+    uint16_t peak;
+    uint32_t ticks;
+} bed_log;
+static volatile bool bed_on;
+static uint32_t bed_consumed;
+static uint32_t bed_position;
+static uint32_t bed_produced;
+
+static uint32_t bed_dma_position(void)
+{
+    return dma_loop_position(dmac_source(), (uint32_t)(uintptr_t)silence_words, BED_WORDS) /
+           WORDS_PER_FRAME;
+}
+
+static volatile bool click_pending;
+
+void hal_audio_click(void)
+{
+    click_pending = true;
+}
+
+void board_audio_scratch_tick(void)
+{
+    if (click_pending && scratch_live && transferring) {
+        click_pending = false;
+        uint32_t at = dma_loop_position(dmac_source(), (uint32_t)(uintptr_t)music_ring, RING_WORDS) / WORDS_PER_FRAME;
+        uint32_t live = scratch_consumed + (at + RING_FRAMES - scratch_position) % RING_FRAMES;
+        uint32_t guard = path_rate / 500;
+        uint32_t room = scratch_produced - live;
+        if ((int32_t)room > (int32_t)guard) {
+            scratch_click_mix(music_ring, RING_FRAMES, live + guard, room - guard, path_rate);
+        }
+    }
+    click_pending = false;
+    if (bed_on && silence_active) {
+        uint32_t position = bed_dma_position();
+        bed_consumed += (position + BED_FRAMES - bed_position) % BED_FRAMES;
+        bed_position = position;
+        uint32_t buffered = scratch_bed_clear(silence_words, BED_FRAMES, bed_consumed, &bed_produced);
+        board_scratch_mix(silence_words, BED_FRAMES, bed_consumed, buffered, path_rate);
+        bed_log.ticks++;
+        int32_t sample = (int32_t)silence_words[(bed_consumed + path_rate / 200) % BED_FRAMES * 2] >> 16;
+        uint16_t level = (uint16_t)(sample < 0 ? -sample : sample);
+        bed_log.peak = level > bed_log.peak ? level : bed_log.peak;
+        return;
+    }
+    if (!scratch_live || !transferring) {
+        return;
+    }
+    uint32_t position =
+        dma_loop_position(dmac_source(), (uint32_t)(uintptr_t)music_ring, RING_WORDS) / WORDS_PER_FRAME;
+    uint32_t live = scratch_consumed + (position + RING_FRAMES - scratch_position) % RING_FRAMES;
+    board_scratch_mix(music_ring, RING_FRAMES, live, scratch_produced - live, path_rate);
+}
+
 static void pump(uint32_t consumed_frames)
 {
     uint32_t frames = audio_engine_stats(&engine).frames;
@@ -175,6 +202,15 @@ static void pump(uint32_t consumed_frames)
     audio_engine_pump(&engine, consumed_frames);
     if (using_core1) {
         core1_source_fill(&core1_source);
+    }
+    if (transferring && audio_engine_status(&engine).state == AUDIO_ENGINE_PLAYING) {
+        update_consumed();
+        uint32_t primask = irq_save();
+        scratch_consumed = consumed;
+        scratch_position = last_position;
+        scratch_produced = engine.produced;
+        scratch_live = true;
+        irq_restore(primask);
     }
     uint32_t elapsed_us = hal_clock_microseconds() - decode_started_us;
     stats.busy_us += elapsed_us;
@@ -219,9 +255,6 @@ static SourceKind kind_of(const char *path)
     }
     uint8_t magic[SNIFF_BYTES] = {0};
     bool read = input.size >= SNIFF_BYTES && input.read(input.context, 0, magic, sizeof magic);
-#ifdef ECHO_BOARD_NEO
-    for (unsigned i=0; i<4; i++) sniff_magic[i] = magic[i];
-#endif
     close_file(NULL);
     if (!read || tag_is(magic, "fLaC")) {
         return SOURCE_FLAC;
@@ -451,11 +484,13 @@ static void bluetooth_quiet(bool keep_clock)
 
 static bool start_silence(void)
 {
+    scratch_live = false;
+    bed_on = false;
     dmac_suspend();
     update_consumed();
     if (engine_ready) audio_engine_observe(&engine, consumed);
     dmac_stop();
-    silence_item = dma_loop_item((uint32_t)(uintptr_t)silence_words, 64,
+    silence_item = dma_loop_item((uint32_t)(uintptr_t)silence_words, BED_WORDS,
                                   (uint32_t)(uintptr_t)&silence_item);
     silence_active = dmac_start_loop(&silence_item);
     transferring = false;
@@ -465,6 +500,7 @@ static bool start_silence(void)
 
 static void stop_transfer(void)
 {
+    scratch_live = false;
     if (!transferring) {
         return;
     }
@@ -508,20 +544,19 @@ static bool ensure_path(uint32_t rate)
     }
     stop_path();
     HalToneResult result = dac_path_start(rate);
-#ifdef ECHO_BOARD_NEO
-    neo_output_result = result;
-#endif
     if (result != HAL_TONE_PLAYED) {
         return false;
     }
     path_up = true;
     path_rate = rate;
     dac_path_output_on();
+    settle_ms = hal_clock_milliseconds() | 1u;
     return true;
 }
 
 static bool start_transfer(uint32_t words, bool audible)
 {
+    scratch_live = false;
     if (audible) bluetooth_fade_in(0, path_rate / 100);
     if (silence_active) {
         dmac_stop();
@@ -596,17 +631,11 @@ bool hal_audio_play(const char *path, uint32_t start_ms, uint32_t token)
     stop_transfer();
     output_failed = false;
     if (!audio_engine_play(&engine, path, start_ms, token)) {
-#ifdef ECHO_BOARD_NEO
-        neo_audio_log(path, "file or decoder open failed");
-#endif
         return false;
     }
     if (!start_output(true)) {
         output_failed = true;
         audio_engine_stop(&engine);
-#ifdef ECHO_BOARD_NEO
-        neo_audio_log(path, "DAC or audio output start failed");
-#endif
         return false;
     }
     return true;
@@ -620,6 +649,7 @@ void hal_audio_queue_next(const char *path, uint32_t token)
 
 void hal_audio_pause(void)
 {
+    scratch_live = false;
     ensure_engine();
     if (transferring && board_bluetooth_routed()) {
         stop_transfer();
@@ -739,6 +769,12 @@ void hal_audio_set_eq(bool enabled, const int8_t *gains)
 {
     ensure_engine();
     audio_engine_set_eq(&engine, enabled, gains);
+}
+
+void hal_audio_set_gapless(bool gapless)
+{
+    ensure_engine();
+    audio_engine_set_gap_ms(&engine, gapless ? 0 : GAP_MS);
 }
 
 void hal_audio_set_replay_gain_mode(ReplayGainMode mode)
@@ -894,9 +930,131 @@ static void poll_jack(void)
     }
 }
 
+static void clear_bed(void)
+{
+    for (uint32_t index = 0; index < BED_WORDS; index++) {
+        silence_words[index] = 0;
+    }
+}
+
+static void start_bed(void)
+{
+    if (!silence_active) {
+        ensure_audio_clock();
+        HalToneResult result = HAL_TONE_PLAYED;
+        bool started = path_up || transferring;
+        if (!started) {
+            stop_path();
+            result = dac_path_start(BED_RATE);
+            started = result == HAL_TONE_PLAYED;
+            if (started) {
+                path_up = true;
+                path_rate = BED_RATE;
+                dac_path_output_on();
+            }
+        }
+        bed_log.step = started ? 2 : 1;
+        bed_log.code = (uint8_t)result;
+        if (!started || !start_silence()) {
+            bed_log.fails++;
+            bed_failed_ms = hal_clock_milliseconds() | 1u;
+            return;
+        }
+    }
+    bed_log.starts++;
+    clear_bed();
+    uint32_t primask = irq_save();
+    bed_position = bed_dma_position();
+    bed_consumed = bed_produced = consumed;
+    bed_on = true;
+    irq_restore(primask);
+    dac_path_set_muted(false);
+    board_bluetooth_audio_mute(false);
+    settle_ms = hal_clock_milliseconds() | 1u;
+}
+
+static void stop_bed(void)
+{
+    board_delay_ms(BED_FRAMES * MILLISECONDS_PER_SECOND / path_rate + 5);
+    bed_on = false;
+    bool paused = engine_ready && audio_engine_status(&engine).state != AUDIO_ENGINE_STOPPED;
+    bluetooth_quiet(paused && board_bluetooth_routed());
+    dac_path_set_muted(true);
+    clear_bed();
+    if (!paused) board_audio_shut_down();
+}
+
+static void serve_bed(void)
+{
+    bool music = engine_ready && transferring && audio_engine_status(&engine).state == AUDIO_ENGINE_PLAYING;
+    bool resting = bed_failed_ms != 0 && hal_clock_milliseconds() - bed_failed_ms < BED_RETRY_MS;
+    bool want = bed_wanted && !resting && !tone_active && !music;
+    bool running = bed_on && silence_active;
+    if (want && running) {
+        if (dac_path_is_muted()) dac_path_set_muted(false);
+        board_bluetooth_audio_mute(false);
+        return;
+    }
+    if (want == running) return;
+    if (want) {
+        start_bed();
+    } else {
+        stop_bed();
+    }
+}
+
+#ifdef ECHO_DEV_LOGS
+static void write_bed_log(void)
+{
+    char text[BED_LOG_BYTES];
+    StringBuilder line = string_builder_make(text, sizeof text);
+    const uint32_t values[] = {bed_log.starts, bed_log.fails, bed_log.step, bed_log.code, bed_log.ticks,
+                               bed_log.peak, path_rate, path_up, silence_active, bed_on, dmac_running(),
+                               dac_path_is_muted(), dac_path_applied_volume(), board_bluetooth_routed(),
+                               engine_ready ? (uint32_t)audio_engine_status(&engine).state : 9u};
+    static const char *const NAMES[] = {"starts=", " fails=", " step=", " code=", " ticks=", " peak=",
+                                        " rate=", " path=", " silence=", " bed=", " dma=", " muted=",
+                                        " vol=", " bt=", " engine="};
+    string_builder_append(&line, "Scratch bed: ");
+    for (uint32_t i = 0; i < sizeof values / sizeof values[0]; i++) {
+        string_builder_append(&line, NAMES[i]);
+        string_builder_append_unsigned(&line, values[i]);
+    }
+    while (line.length + 1 < sizeof text) {
+        string_builder_append_char(&line, ' ');
+    }
+    text[sizeof text - 1] = '\n';
+    static const char LOG_PATH[] = "/.echo/neo-audio.txt";
+    HalReserveResult reserved = hal_file_reserve(LOG_PATH, sizeof text);
+    if (reserved == HAL_RESERVE_EXISTS || reserved == HAL_RESERVE_CREATED) {
+        (void)hal_file_write(LOG_PATH, text, sizeof text);
+    }
+    bed_log.starts = bed_log.fails = bed_log.peak = 0;
+    bed_log.step = bed_log.code = 0;
+    bed_log.ticks = 0;
+}
+#endif
+
+void hal_audio_set_scratch_bed(bool on)
+{
+    if (bed_wanted && !on) {
+#ifdef ECHO_DEV_LOGS
+        write_bed_log();
+#endif
+        bed_wanted = false;
+        serve_bed();
+    }
+    bed_failed_ms = on ? bed_failed_ms : 0;
+    bed_wanted = on;
+}
+
 void hal_audio_service(void)
 {
     poll_jack();
+    if (settle_ms != 0 && hal_clock_milliseconds() - settle_ms >= SETTLE_MS && !dac_path_is_muted()) {
+        settle_ms = 0;
+        dac_path_reassert();
+    }
     if ((transferring || tone_active) && dac_path_take_underrun()) {
         stats.output_underruns++;
     }
@@ -904,8 +1062,9 @@ void hal_audio_service(void)
         stream_service();
         return;
     }
+    serve_bed();
     if (silence_active) {
-        shut_down_when_idle();
+        if (!bed_on) shut_down_when_idle();
         return;
     }
     if (!engine_ready || !transferring || tone_active) {
@@ -1028,6 +1187,7 @@ void board_audio_after_clock_change(void)
 
 void board_audio_shut_down(void)
 {
+    bed_wanted = false;
     if (engine_ready) {
         audio_engine_stop(&engine);
     }
@@ -1035,6 +1195,11 @@ void board_audio_shut_down(void)
     stop_path();
     board_core1_stop();
     using_core1 = false;
+}
+
+void hal_audio_release(void)
+{
+    board_audio_shut_down();
 }
 
 uint8_t board_audio_volume_level(void)

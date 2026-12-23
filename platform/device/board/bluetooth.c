@@ -62,6 +62,7 @@ static bool routed;
 static bool stream_requested;
 static bool audio_muted;
 
+#ifdef ECHO_DEV_LOGS
 typedef struct TraceEntry {
     uint32_t ms;
     uint8_t kind, length, bytes[10];
@@ -77,6 +78,10 @@ static void trace(uint8_t kind, const uint8_t *bytes, uint8_t length)
     history_next = (uint8_t)((history_next + 1) % 64);
     if (history_count < 64) ++history_count;
 }
+#else
+static bool trace_pending;
+#define trace(kind, bytes, length) ((void)(bytes))
+#endif
 
 static void uart_write(uint32_t offset, uint32_t value)
 {
@@ -96,6 +101,7 @@ static void pins_off(void)
     gpio_output(UART_PIN_B, false);
     gpio_mux(UART_PIN_A, GPIO_FUNCTION_GPIO);
     gpio_output(UART_PIN_A, false);
+    cru_gate(UART1_GATE, false);
 }
 
 void board_bluetooth_off(void)
@@ -320,6 +326,11 @@ void hal_bluetooth_set_stream(bool on)
     follow_stream();
 }
 
+bool board_bluetooth_powered(void)
+{
+    return powered;
+}
+
 bool board_bluetooth_routed(void)
 {
     return stream_requested && module.status.state == HAL_BLUETOOTH_CONNECTED;
@@ -334,11 +345,12 @@ void board_bluetooth_audio_mute(bool mute)
 
 void hal_bluetooth_save_trace(void)
 {
+#ifdef ECHO_DEV_LOGS
     if (!trace_pending || module.status.state == HAL_BLUETOOTH_CONNECTED) return;
     trace_pending = false;
     static char text[4096];
     StringBuilder builder = string_builder_make(text, sizeof text);
-    string_builder_append(&builder, "NeoPod V175 Bluetooth: T=TX R=RX S=state A=audio mute P=power\nstate=");
+    string_builder_append(&builder, "Bluetooth: T=TX R=RX S=state A=audio mute P=power\nstate=");
     string_builder_append_unsigned(&builder, module.status.state);
     string_builder_append(&builder, " requested=");
     string_builder_append_unsigned(&builder, stream_requested);
@@ -361,4 +373,5 @@ void hal_bluetooth_save_trace(void)
         string_builder_append_char(&builder, '\n');
     }
     hal_file_write("/.echo/neo-bt.txt", text, (uint32_t)builder.length);
+#endif
 }

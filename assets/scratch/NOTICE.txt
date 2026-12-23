@@ -1,0 +1,15 @@
+ScratchPod scratch samples
+==========================
+
+01_ahh.wav, 02_uooh_tuo.wav, 03_uh_uh.wav, 04_it's_fresh.wav, 05_beep.wav
+
+Five short mono 16-bit 22,050 Hz WAV samples for the Scratch mode. The build
+copies them to /.echo/scratch/ in the SD-card tree; Scratch plays every WAV
+it finds there, in name order (OK picks the next one).
+
+They are distributed with ScratchPod with the rights holder's permission and
+may be freely redistributed together with ScratchPod or on their own. They
+carry no metadata.
+
+To use your own sounds, put any mono or stereo 16-bit PCM WAV files in
+/.echo/scratch/ on the card (short ones work best).

@@ -127,6 +127,8 @@ typedef struct AudioEngine {
     ReplayGainMode replay_gain_mode;
     uint32_t replay_gain_mult;
     uint32_t target_replay_gain_mult;
+    uint32_t gap_ms;
+    uint32_t gap_frames;
 } AudioEngine;
 
 void audio_engine_init(AudioEngine *engine, AudioEngineConfig config);
@@ -136,6 +138,7 @@ void audio_engine_set_replay_gain_mode(AudioEngine *engine, ReplayGainMode mode)
 ReplayGainMode audio_engine_replay_gain_mode(const AudioEngine *engine);
 uint32_t audio_engine_replay_gain_mult(const AudioEngine *engine);
 void audio_engine_set_dsp_bypass(AudioEngine *engine, bool bypass);
+void audio_engine_set_gap_ms(AudioEngine *engine, uint32_t gap_ms);
 bool audio_engine_dsp_bypass(const AudioEngine *engine);
 bool audio_engine_play(AudioEngine *engine, const char *path, uint32_t start_ms, uint32_t token);
 const char *audio_engine_current_path(const AudioEngine *engine);

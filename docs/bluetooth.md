@@ -21,24 +21,29 @@ turning Bluetooth off.
 4. Wait for **Connected**. Audio starts automatically once the connection settles.
 
 Finding a device does not pair it. Only selecting its result requests a new
-pairing. Background reconnect is paused while browsing Pair new device;
-leaving cancels discovery. Choose Search again if needed.
+pairing. Leaving Pair new device cancels discovery. Choose Search again if needed.
 
-## Saved devices and automatic reconnect
+## Saved devices (no automatic reconnect since 1.9.1)
 
 Up to six device addresses/names are stored in **`.echo/bluetooth.bin`** on the
-MicroSD card. While Bluetooth is On, NeoPod tries the preferred saved device
-first, then other saved devices. An unavailable device is retried later; allow
-several seconds after switching headphones on. Automatic reconnect uses the
-reconnect command and never falls back to a new pairing request.
+MicroSD card. Since 1.9.1 NeoPod never connects on its own: no background
+retries, no reconnect on play or on wake, and no module restarts the user did
+not cause. Connect by choosing a device from the main-menu **Headphones** row
+or from **Settings > Bluetooth**. The Headphones row shows the connected device,
+"Connecting" only while a connect you started is running, and otherwise the
+last device. If a connect you started fails, the module is restarted once and
+the same device is tried again. Headphones that connect to the player by
+themselves (a saved device) are accepted. The module protocol has no command
+for a non-connectable or low-power idle state; with nothing connected NeoPod
+only polls the module status.
 
 Under **Saved devices**, choose a device and select:
 
 - **Connect:** connect to that saved device, enabling Bluetooth if necessary.
-- **Disconnect:** end the connection and suppress automatic reconnect until
-  you choose Connect or toggle Bluetooth Off/On.
+- **Disconnect:** end the connection; the player also refuses that device
+  connecting by itself until you choose Connect or toggle Bluetooth Off/On.
 - **Forget device:** confirm removal of the saved NeoPod record and disconnect
-  it if active. It will no longer be targeted for automatic reconnect.
+  it if active.
 
 Forget does not erase the headphones' own saved pairing record or claim to
 erase the module's internal bond-key database. Remove the player from the
@@ -60,8 +65,8 @@ unmute. Normal wired playback and explicit volume controls remain available.
 
 - **No devices appear:** check headphone pairing mode and select Search again.
 - **Cannot add a device:** the list holds six devices; forget one first if full.
-- **Device does not reconnect:** check Bluetooth is On. If you chose Disconnect,
-  choose Connect or toggle Off/On to resume automatic reconnect.
+- **Device does not reconnect:** choose it from the Headphones row; the player
+  no longer reconnects by itself.
 - **Could not save settings:** check the MicroSD card is present and writable.
 - **Unexpected disconnect:** turn Bluetooth Off before connecting USB. If
   available, `.echo/neo-bt.txt` contains the recent UART commands, replies and

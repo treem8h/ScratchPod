@@ -6,7 +6,6 @@
 #include "default_theme.h"
 #include "fake_hal.h"
 #include "fixture_library.h"
-#include "frame_overlay.h"
 #include "gfx/text.h"
 #include "hal/display.h"
 #include "hal/system.h"
@@ -24,8 +23,7 @@ enum {
     KEY_HOLD_MS = 30,
     FULL_FRAME_PIXELS = HAL_DISPLAY_WIDTH * HAL_DISPLAY_HEIGHT,
     HOME_DIAGNOSTICS_INDEX = 2,
-    DIAGNOSTICS_FRAME_TIME_INDEX = 3,
-    DIAGNOSTICS_FIRMWARE_INDEX = 4,
+    DIAGNOSTICS_FIRMWARE_INDEX = 3,
     MUSIC_ARTISTS_INDEX = 1,
     MUSIC_ALBUMS_INDEX = 3,
     MUSIC_FOLDERS_INDEX = 5,
@@ -66,10 +64,21 @@ enum {
     DIAGNOSTICS_POWER_TAPS_INDEX = 21,
     FIFTEEN_MINUTES_MS = 15 * 60 * 1000,
     GOODBYE_MS = 1000,
-    SPLASH_FADE_MS = 600,
-    SPLASH_MS = 1100,
+    SPLASH_FADE_MS = 150,
+    SPLASH_MS = 250,
     HALF_BATTERY = 50
 };
+
+static void start_with_language_chosen(void)
+{
+    SettingsStore chosen;
+    settings_store_load(&chosen);
+    if (chosen.settings.language == 0) {
+        chosen.settings.language = 1;
+        (void)settings_store_save(&chosen);
+    }
+    app_start();
+}
 
 static const char HELLS_BELLS_PATH[] = "/AC DC/Back In Black/1-01 - Hells Bells.flac";
 static const char SHOOT_TO_THRILL_PATH[] = "/AC DC/Back In Black/1-02 - Shoot to Thrill.flac";
@@ -82,7 +91,7 @@ static void start_app(void)
     fake_hal_reset();
     now_ms = START_MS;
     fake_hal_set_milliseconds(now_ms);
-    app_start();
+    start_with_language_chosen();
 }
 
 static void start_app_with_library(void)
@@ -97,7 +106,7 @@ static void start_app_with_library(void)
     fake_hal_add_file("/.echo/build.tmp", NULL, 16 * 1024 * 1024);
     now_ms = START_MS;
     fake_hal_set_milliseconds(now_ms);
-    app_start();
+    start_with_language_chosen();
 }
 
 static void step(void)
@@ -149,7 +158,7 @@ static void restart_app(void)
 {
     now_ms += 10;
     fake_hal_set_milliseconds(now_ms);
-    app_start();
+    start_with_language_chosen();
 }
 
 static void move_down(int times)
@@ -169,12 +178,6 @@ static void move_up(int times)
 static bool title_is(const char *expected)
 {
     return strcmp(expected, app_screen_title()) == 0;
-}
-
-static bool overlay_visible(void)
-{
-    Rect area = frame_overlay_area();
-    return fake_hal_pixel(area.x, area.y) == frame_overlay_background();
 }
 
 static void audio_gets_a_turn_after_every_strip(void)
@@ -233,72 +236,6 @@ static void a_long_back_returns_home_from_deep_screens(void)
     CHECK_EQUAL(3, app_screen_depth());
     hold_back();
     CHECK_EQUAL(1, app_screen_depth());
-}
-
-static void the_frame_overlay_is_off_until_enabled_in_diagnostics(void)
-{
-    start_app();
-    step();
-    CHECK(!overlay_visible());
-    move_down(HOME_DIAGNOSTICS_INDEX);
-    tap(KEY_PLAY);
-    CHECK(title_is("Diagnostics"));
-    move_down(DIAGNOSTICS_FRAME_TIME_INDEX);
-    tap(KEY_PLAY);
-    CHECK(overlay_visible());
-}
-
-static void the_frame_overlay_splits_the_frame_time(void)
-{
-    char text[FRAME_OVERLAY_TEXT_CAPACITY];
-    FrameBreakdown breakdown = {
-        .total_us = 190400, .update_us = 12000, .draw_us = 119600, .send_us = 58200};
-    frame_overlay_format(breakdown, text, sizeof text);
-    CHECK(strcmp("190 u12 d120 s58", text) == 0);
-}
-
-static void the_frame_overlay_splits_the_drawing(void)
-{
-    char text[FRAME_OVERLAY_TEXT_CAPACITY];
-    uint32_t parts[DRAW_PART_COUNT] = {[DRAW_PART_COVERS] = 9400, [DRAW_PART_REFLECTIONS] = 3100,
-                                       [DRAW_PART_TEXT] = 2000,   [DRAW_PART_BACKDROP] = 600,
-                                       [DRAW_PART_HASH] = 1500,   [DRAW_PART_AUDIO] = 0};
-    frame_overlay_format_parts(parts, text, sizeof text);
-    CHECK(strcmp("c9 r3 t2 b1 h2 a0", text) == 0);
-}
-
-static void the_frame_overlay_shows_the_audio_numbers(void)
-{
-    char text[FRAME_OVERLAY_TEXT_CAPACITY];
-    HalAudioStats stats = {.buffered_ms = 340,
-                           .underruns = 2,
-                           .output_underruns = 7,
-                           .decode_total_us = 100000,
-                           .busy_us = 640000,
-                           .elapsed_us = 1000000};
-    frame_overlay_format_audio(stats, text, sizeof text);
-    CHECK(strcmp("b340 x2 o7 L64%", text) == 0);
-}
-
-static void the_frame_overlay_shows_average_and_longest_block_times(void)
-{
-    char text[FRAME_OVERLAY_TEXT_CAPACITY];
-    HalAudioStats stats = {.blocks = 4,
-                           .decode_total_us = 92000,
-                           .decode_max_us = 38400,
-                           .read_total_us = 20000,
-                           .read_max_us = 11600};
-    frame_overlay_format_block_times(stats, text, sizeof text);
-    CHECK(strcmp("d23/38 c5/12", text) == 0);
-}
-
-static void the_frame_overlay_shows_zero_before_any_block(void)
-{
-    char text[FRAME_OVERLAY_TEXT_CAPACITY];
-    frame_overlay_format_block_times((HalAudioStats){0}, text, sizeof text);
-    CHECK(strcmp("d0/0 c0/0", text) == 0);
-    frame_overlay_format_audio((HalAudioStats){0}, text, sizeof text);
-    CHECK(strcmp("b0 x0 o0 L0%", text) == 0);
 }
 
 static void open_music_entry(int index)
@@ -850,7 +787,7 @@ static void start_on_a_fresh_card(HalReserveResult result)
     fake_hal_set_reserve_result(result);
     now_ms = START_MS;
     fake_hal_set_milliseconds(now_ms);
-    app_start();
+    start_with_language_chosen();
 }
 
 static void a_fresh_card_gets_the_player_files_and_a_first_scan(void)
@@ -1331,16 +1268,28 @@ static bool area_has_color(Rect area, Color color)
     return false;
 }
 
+static uint32_t area_sum(Rect area)
+{
+    uint32_t sum = 0;
+    for (int y = area.y; y < area.y + area.height; y++) {
+        for (int x = area.x; x < area.x + area.width; x++) {
+            sum = sum * 31u + fake_hal_pixel(x, y);
+        }
+    }
+    return sum;
+}
+
 static void the_header_shows_the_play_state_and_battery(void)
 {
     start_app_with_library();
     fake_hal_set_battery((HalBattery){.known = true, .percent = HALF_BATTERY, .charging = false});
-    Color icon = DEFAULT_THEME.colors.header_text;
     step();
-    CHECK(!area_has_color(status_bar_playback_area(&DEFAULT_THEME), icon));
-    CHECK(area_has_color(status_bar_battery_area(&DEFAULT_THEME), icon));
+    Rect battery = {DEFAULT_THEME.metrics.screen_width - 39, 5, 26, 13};
+    Rect play = {DEFAULT_THEME.metrics.screen_width - 61, 4, 15, 14};
+    CHECK(area_has_color(battery, COLOR_RGB(118, 130, 104)));
+    uint32_t idle = area_sum(play);
     play_first_album_track();
-    CHECK(area_has_color(status_bar_playback_area(&DEFAULT_THEME), icon));
+    CHECK(area_sum(play) != idle);
 }
 
 static void stopping_the_app_saves_the_session(void)
@@ -1742,12 +1691,6 @@ int main(void)
         TEST_CASE(selecting_music_opens_the_music_menu),
         TEST_CASE(back_returns_to_the_previous_screen),
         TEST_CASE(a_long_back_returns_home_from_deep_screens),
-        TEST_CASE(the_frame_overlay_is_off_until_enabled_in_diagnostics),
-        TEST_CASE(the_frame_overlay_splits_the_frame_time),
-        TEST_CASE(the_frame_overlay_splits_the_drawing),
-        TEST_CASE(the_frame_overlay_shows_the_audio_numbers),
-        TEST_CASE(the_frame_overlay_shows_average_and_longest_block_times),
-        TEST_CASE(the_frame_overlay_shows_zero_before_any_block),
         TEST_CASE(diagnostics_shows_the_firmware_version_from_the_hal),
         TEST_CASE(albums_open_from_the_library),
         TEST_CASE(album_rows_show_a_chevron_and_track_rows_do_not),

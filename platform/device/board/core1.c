@@ -5,6 +5,7 @@
 #include "codec/flac.h"
 #include "device/core1_control.h"
 #include "device/image_crc.h"
+#include "device/updater.h"
 #include "emmc.h"
 #include "hal/clock.h"
 #include "hal/storage.h"
@@ -31,13 +32,16 @@ enum {
     STAGING_SECTORS = STAGING_WORDS * WORD_BYTES / SECTOR_BYTES
 };
 
-static uint32_t staging[STAGING_WORDS];
+#define staging (*(uint32_t(*)[STAGING_WORDS])updater_spare_chunk)
+_Static_assert(STAGING_WORDS * WORD_BYTES <= UPDATER_CHUNK_BYTES, "staging fits the updater chunk");
 static bool streaming;
 static bool accel_known;
 static uint32_t accel_classes;
 
 static HalCore1Accel run_accel_test(void);
 static Core1Program streaming_program;
+static uint32_t placed_bytes;
+static uint32_t placements;
 static FlacBits header_bits;
 
 static uint32_t bus_read(void *context, uint32_t address)
@@ -142,6 +146,8 @@ static Core1Result place_program(Core1Program program)
         }
     }
     hal_file_close(&file);
+    placements++;
+    placed_bytes = size;
     if (!loaded || crc != expected_crc) {
         return CORE1_BAD_REPLY;
     }
@@ -202,6 +208,17 @@ bool board_core1_start_stream(Core1Program program)
     streaming = true;
     streaming_program = program;
     return true;
+}
+
+bool board_core1_flac_room(uint32_t offset)
+{
+    return streaming && streaming_program == CORE1_PROGRAM_FLAC && placed_bytes > 0 &&
+           placed_bytes <= offset;
+}
+
+uint32_t board_core1_placements(void)
+{
+    return placements;
 }
 
 void board_core1_stop(void)

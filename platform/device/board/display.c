@@ -5,6 +5,8 @@
 #include "device/backlight.h"
 #include "device/panel.h"
 #include "gpio.h"
+#include "hal/audio.h"
+#include "hal/bluetooth.h"
 #include "hal/clock.h"
 #include "hal/display.h"
 #include "registers.h"
@@ -26,10 +28,14 @@ enum {
     RESET_LOW_MS = 150,
     RESET_SETTLE_MS = 30,
     RESET_READY_MS = 120,
-    CLEAR_ROWS = 10,
     PWM_GATE = 0x90,
     PWM_RESET = 0x17,
-    PWM_RESET_MS = 1
+    PWM_RESET_MS = 1,
+    PANEL_SLEEP_IN = 0x10,
+    PANEL_SLEEP_OUT = 0x11,
+    PANEL_WAKE_MS = 6,
+    PANEL_SLEEP_GAP_MS = 130,
+    PANEL_WAKE_SPINS = 1000000
 };
 
 static const GpioPin BACKLIGHT = {2, 4};
@@ -42,6 +48,8 @@ static bool pwm_running;
 static uint32_t pwm_period;
 static bool ramping;
 static uint32_t ramp_started_ms;
+static bool panel_asleep;
+static uint32_t panel_changed_ms;
 
 static void write_port(uint32_t word)
 {
@@ -94,6 +102,17 @@ static void bus_delay(void *context, uint32_t milliseconds)
 
 static const PanelBus BUS = {bus_command, bus_data, bus_pixels, bus_delay, NULL};
 
+#ifdef ECHO_BOARD_NEO
+static PanelRate panel_rate;
+
+static void use_rate(uint8_t rate)
+{
+    if (rate != 0) {
+        panel_set_rate(&BUS, rate);
+    }
+}
+#endif
+
 static void mux_panel_pins(void)
 {
     for (uint8_t pin = PANEL_FIRST_BUS_PIN; pin <= PANEL_LAST_BUS_PIN; pin++) {
@@ -125,10 +144,30 @@ static void pulse_reset(uint32_t settle_ms)
 
 void board_display_clear(void)
 {
-    static uint16_t black[HAL_DISPLAY_WIDTH * CLEAR_ROWS];
-    for (int y = 0; y < HAL_DISPLAY_HEIGHT; y += CLEAR_ROWS) {
-        hal_display_write(0, y, HAL_DISPLAY_WIDTH, CLEAR_ROWS, black);
+    panel_begin_write(&BUS, (PanelWindow){0, 0, HAL_DISPLAY_WIDTH, HAL_DISPLAY_HEIGHT});
+    for (uint32_t byte = 0; byte < 2u * HAL_DISPLAY_WIDTH * HAL_DISPLAY_HEIGHT; byte++) {
+        send_byte(0, true);
     }
+}
+
+static void panel_sleep(void)
+{
+    if (panel_asleep || hal_clock_milliseconds() - panel_changed_ms < PANEL_SLEEP_GAP_MS) {
+        return;
+    }
+    bus_command(NULL, PANEL_SLEEP_IN);
+    panel_asleep = true;
+    panel_changed_ms = hal_clock_milliseconds();
+}
+
+static bool panel_wake(void)
+{
+    if (!panel_asleep) {
+        return false;
+    }
+    bus_command(NULL, PANEL_SLEEP_OUT);
+    panel_asleep = false;
+    return true;
 }
 
 static void stop_pwm(void)
@@ -193,6 +232,10 @@ bool board_display_lit(void)
 
 void board_backlight_full(void)
 {
+    if (panel_wake()) {
+        for (volatile uint32_t spin = 0; spin < PANEL_WAKE_SPINS; spin++) {
+        }
+    }
     ramping = false;
     backlight_on = true;
     drive_backlight(true);
@@ -207,6 +250,9 @@ static void start_fade_in(void)
 
 void board_display_service(void)
 {
+#ifdef ECHO_BOARD_NEO
+    use_rate(panel_rate_idle(&panel_rate, hal_clock_milliseconds()));
+#endif
     if (!ramping) {
         return;
     }
@@ -236,9 +282,10 @@ void board_display_after_clock_change(void)
 
 void board_display_start(void)
 {
+    panel_asleep = false;
     brightness = HAL_DISPLAY_BRIGHTNESS_MAX;
     backlight_on = true;
-    drive_backlight(true);
+    drive_backlight(false);
     mux_panel_pins();
     gpio_output(PANEL_RESET, true);
     set_bus_idle();
@@ -250,10 +297,15 @@ void board_display_start(void)
     panel_send_init(&BUS, PANEL_VARIANT_B);
 #endif
     board_display_clear();
+    panel_changed_ms = hal_clock_milliseconds();
+    drive_backlight(true);
 }
 
 void hal_display_write(int x, int y, int width, int height, const uint16_t *pixels)
 {
+#ifdef ECHO_BOARD_NEO
+    use_rate(panel_rate_write(&panel_rate, hal_clock_milliseconds()));
+#endif
     panel_begin_write(&BUS, (PanelWindow){x, y, width, height});
     bus_pixels(NULL, pixels, (uint32_t)(width * height));
 }
@@ -268,10 +320,21 @@ void hal_display_set_power(bool on)
     bool was_on = backlight_on;
     backlight_on = on;
     ramping = false;
+    while (on && panel_asleep && hal_clock_milliseconds() - panel_changed_ms < PANEL_SLEEP_GAP_MS) {
+        hal_audio_service();
+        hal_bluetooth_service();
+    }
+    if (on && panel_wake()) {
+        board_delay_ms(PANEL_WAKE_MS);
+        panel_changed_ms = hal_clock_milliseconds();
+    }
     if (on && !was_on) {
         start_fade_in();
     } else {
         apply_backlight();
+    }
+    if (!on) {
+        panel_sleep();
     }
     board_start_record_step_done();
 }

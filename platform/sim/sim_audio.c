@@ -267,6 +267,15 @@ void hal_audio_resume(void)
     unlock();
 }
 
+void hal_audio_release(void)
+{
+    lock();
+    close_track(next_track());
+    close_track(current_track());
+    audio.state = HAL_AUDIO_STOPPED;
+    unlock();
+}
+
 void hal_audio_seek(uint32_t position_ms)
 {
     lock();

@@ -44,6 +44,9 @@ typedef struct BrowseScreen {
     bool favorites_only;
     SpokenKind shelf;
     bool shelf_root;
+    bool in_book;
+    bool resume_row;
+    uint16_t book;
     char title[BROWSE_TITLE_CAPACITY];
     ListModel model;
     ListView list;

@@ -6,32 +6,7 @@
 #include "default_theme.h"
 #include "fake_hal.h"
 #include "fixture_library.h"
-
-enum {
-    TEXT_CAPACITY = 48
-};
-
-static const HalAudioFormat HI_RES_FLAC = {.codec = HAL_AUDIO_CODEC_FLAC,
-                                           .sample_rate = 96000,
-                                           .bits_per_sample = 24,
-                                           .channels = 2,
-                                           .bitrate_kbps = 2304};
-static const HalAudioFormat MP3 = {
-    .codec = HAL_AUDIO_CODEC_MP3, .sample_rate = 44100, .channels = 2, .bitrate_kbps = 320};
-
-static bool stream_text_is(HalAudioFormat format, const char *expected)
-{
-    char buffer[TEXT_CAPACITY];
-    now_playing_stream_text(format, buffer, sizeof buffer);
-    return strcmp(expected, buffer) == 0;
-}
-
-static bool detail_text_is(PlayerStatus status, const char *expected)
-{
-    char buffer[TEXT_CAPACITY];
-    now_playing_detail_text(&status, buffer, sizeof buffer);
-    return strcmp(expected, buffer) == 0;
-}
+#include "ratings_store.h"
 
 static NowPlayingCommand command(Key key, KeyGesture gesture)
 {
@@ -134,8 +109,8 @@ static void skips_and_pauses_show_a_badge_for_the_new_state(void)
 
 static void the_volume_bar_stays_longer_than_a_badge(void)
 {
-    CHECK(now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_VOLUME, 1000, 2499));
-    CHECK(!now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_VOLUME, 1000, 2500));
+    CHECK(now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_VOLUME, 1000, 2999));
+    CHECK(!now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_VOLUME, 1000, 3000));
     CHECK(now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_NEXT, 1000, 1699));
     CHECK(!now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_NEXT, 1000, 1700));
     CHECK(!now_playing_feedback_visible(NOW_PLAYING_FEEDBACK_NONE, 1000, 1000));
@@ -162,49 +137,13 @@ static void progress_stays_inside_the_bar(void)
     CHECK_EQUAL(0, now_playing_progress_width(5000, 0, 300));
 }
 
-static void the_codec_has_a_short_name(void)
-{
-    CHECK(strcmp("FLAC", now_playing_codec_name(HAL_AUDIO_CODEC_FLAC)) == 0);
-    CHECK(strcmp("MP3", now_playing_codec_name(HAL_AUDIO_CODEC_MP3)) == 0);
-    CHECK(strcmp("WAV", now_playing_codec_name(HAL_AUDIO_CODEC_WAV)) == 0);
-    CHECK(strcmp("", now_playing_codec_name(HAL_AUDIO_CODEC_UNKNOWN)) == 0);
-}
-
-static void lossless_streams_show_bit_depth_and_rate(void)
-{
-    CHECK(stream_text_is(HI_RES_FLAC, "24-bit \xC2\xB7 96 kHz"));
-}
-
-static void lossy_streams_show_only_the_rate(void)
-{
-    CHECK(stream_text_is(MP3, "44.1 kHz"));
-}
-
-static void an_unknown_stream_shows_nothing(void)
-{
-    CHECK(stream_text_is((HalAudioFormat){.codec = HAL_AUDIO_CODEC_UNKNOWN}, ""));
-}
-
-static void the_detail_line_shows_bitrate_and_place(void)
-{
-    PlayerStatus status = {.format = HI_RES_FLAC, .place = {3, 10}};
-    CHECK(detail_text_is(status, "2,304 kbps \xC2\xB7 3 of 10"));
-}
-
-static void the_detail_line_leaves_out_what_is_unknown(void)
-{
-    CHECK(detail_text_is((PlayerStatus){.place = {3, 10}}, "3 of 10"));
-    CHECK(detail_text_is((PlayerStatus){.format = MP3}, "320 kbps"));
-    CHECK(detail_text_is((PlayerStatus){0}, ""));
-}
-
 static FixtureLibrary fixture;
 static Player player;
 static Theme portrait;
 static NowPlayingScreen playing_screen;
 static Screen *screen;
 
-static void select_seek_bar(void)
+static void open_now_playing(void)
 {
     fake_hal_reset();
     const Library *library = fixture_library_open(&fixture);
@@ -219,19 +158,132 @@ static void select_seek_bar(void)
     screen = now_playing_screen_init(&playing_screen, (NowPlayingConfig){
         .player = &player, .library = library, .theme = &portrait});
     screen->enter(screen->context, 0);
-    for (int i = 0; i < 5; i++) {
+}
+
+static void select_rating_page(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_MENU, KEY_GESTURE_LONG_PRESS}, 10);
+    CHECK(playing_screen.controls_active);
+    for (int i = 0; i < 3; i++) {
         screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 10);
     }
-    CHECK_EQUAL(5, playing_screen.selected_button);
+    CHECK_EQUAL(4, playing_screen.selected_button);
+}
+
+static void one_ok_pauses_and_opens_the_controls_on_play_pause(void)
+{
+    open_now_playing();
+    KeyEvent ok = {KEY_PLAY, KEY_GESTURE_PRESS};
+    screen->handle_key(screen->context, ok, 20);
+    CHECK(playing_screen.controls_active);
+    CHECK_EQUAL(1, playing_screen.selected_button);
+    CHECK_EQUAL(PLAYER_PAUSED, player_status(&player).state);
+    screen->handle_key(screen->context, ok, 30);
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 40);
+    CHECK(!playing_screen.scrubbing);
+    CHECK_EQUAL(2, playing_screen.selected_button);
+    screen->handle_key(screen->context, ok, 50);
+    CHECK_EQUAL(1, player_status(&player).track);
+    screen->update(screen->context, 50 + NOW_PLAYING_CONTROLS_MS);
+    CHECK(!playing_screen.controls_active);
+}
+
+static void the_wheel_previews_and_a_rest_cancels_without_seeking(void)
+{
+    open_now_playing();
+    for (uint32_t i = 0; i < 3; i++) {
+        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20 + i);
+    }
+    CHECK(playing_screen.scrubbing);
+    CHECK(!playing_screen.controls_active);
+    CHECK_EQUAL(25000u, playing_screen.scrub_position_ms);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 40);
+    CHECK_EQUAL(20000u, playing_screen.scrub_position_ms);
+    screen->update(screen->context, 40 + NOW_PLAYING_SCRUB_IDLE_MS - 1);
+    CHECK(playing_screen.scrubbing);
+    CHECK_EQUAL(0, fake_hal_audio_seek_count());
+    screen->update(screen->context, 40 + NOW_PLAYING_SCRUB_IDLE_MS);
+    CHECK(!playing_screen.scrubbing);
+    CHECK_EQUAL(0, fake_hal_audio_seek_count());
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
+}
+
+static void ok_confirms_a_wheel_preview_without_pausing(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 1000);
+    CHECK(!playing_screen.scrubbing);
+    CHECK(!playing_screen.controls_active);
+    CHECK_EQUAL(1, fake_hal_audio_seek_count());
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
+}
+
+static void back_closes_the_controls_row_and_stays(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
+    CHECK(playing_screen.controls_active);
+    ScreenAction action =
+        screen->handle_key(screen->context, (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, 30);
+    CHECK_EQUAL(SCREEN_ACTION_NONE, action.type);
+    CHECK(!playing_screen.controls_active);
+}
+
+static void back_cancels_a_wheel_scrub_and_ok_jumps_at_once(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
+    screen->handle_key(screen->context, (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, 30);
+    CHECK(!playing_screen.scrubbing);
+    screen->update(screen->context, 5000);
+    CHECK_EQUAL(0, fake_hal_audio_seek_count());
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 5010);
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 5020);
+    CHECK(!playing_screen.scrubbing);
+    CHECK_EQUAL(1, fake_hal_audio_seek_count());
+    CHECK_EQUAL(5000u, fake_hal_audio_last_seek());
+}
+
+static Color ipod_pixel(int x, int y)
+{
+    static Color pixels[240 * 320];
+    Canvas canvas = canvas_make(pixels, (Rect){0, 0, 240, 320});
+    screen->draw(screen->context, &canvas);
+    return canvas_pixel_at(&canvas, x, y);
+}
+
+static void the_volume_row_replaces_the_progress_for_two_seconds(void)
+{
+    open_now_playing();
+    screen->update(screen->context, 1000);
+    CHECK_EQUAL(COLOR_RGB(255, 255, 255), ipod_pixel(30, 279));
+    now_playing_show_volume(&playing_screen, 1000);
+    CHECK(ipod_pixel(30, 279) != COLOR_RGB(255, 255, 255));
+    CHECK(ipod_pixel(12, 287) != COLOR_RGB(255, 255, 255));
+    screen->update(screen->context, 1000 + NOW_PLAYING_VOLUME_FEEDBACK_MS - 1);
+    CHECK(ipod_pixel(30, 279) != COLOR_RGB(255, 255, 255));
+    screen->update(screen->context, 1000 + NOW_PLAYING_VOLUME_FEEDBACK_MS);
+    CHECK_EQUAL(COLOR_RGB(255, 255, 255), ipod_pixel(30, 279));
+}
+
+static void showing_the_volume_ends_a_scrub_without_seeking(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
+    now_playing_show_volume(&playing_screen, 30);
+    CHECK(!playing_screen.scrubbing);
+    screen->update(screen->context, 5000);
+    CHECK_EQUAL(0, fake_hal_audio_seek_count());
 }
 
 static void wheel_selects_seek_and_ok_commits_only_the_preview(void)
 {
-    select_seek_bar();
-    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
     CHECK(playing_screen.scrubbing);
-    CHECK_EQUAL(10000u, playing_screen.scrub_position_ms);
-    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 30);
     CHECK_EQUAL(15000u, playing_screen.scrub_position_ms);
     CHECK_EQUAL(0, fake_hal_audio_seek_count());
     CHECK_EQUAL(10000u, player_status(&player).position_ms);
@@ -244,16 +296,14 @@ static void wheel_selects_seek_and_ok_commits_only_the_preview(void)
 
 static void seek_can_be_cancelled_and_clamps_at_both_ends(void)
 {
-    select_seek_bar();
+    open_now_playing();
     player_toggle_pause(&player);
-    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
     for (int i = 0; i < 4; i++)
         screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 30);
     CHECK_EQUAL(0u, playing_screen.scrub_position_ms);
     screen->handle_key(screen->context, (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, 40);
     CHECK(!playing_screen.scrubbing);
     CHECK_EQUAL(0, fake_hal_audio_seek_count());
-    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 50);
     for (int i = 0; i < 1000; i++)
         screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_REPEAT}, 60);
     CHECK_EQUAL(playing_screen.status.duration_ms, playing_screen.scrub_position_ms);
@@ -261,37 +311,34 @@ static void seek_can_be_cancelled_and_clamps_at_both_ends(void)
     CHECK_EQUAL(PLAYER_PAUSED, player_status(&player).state);
 }
 
-static void seek_focus_wraps_and_survives_editing_timeout(void)
+static void the_controls_row_wraps_and_has_no_seek_page(void)
 {
-    select_seek_bar();
-    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
-    CHECK_EQUAL(0, playing_screen.selected_button);
-    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 30);
-    CHECK_EQUAL(5, playing_screen.selected_button);
+    select_rating_page();
+    for (int page = 5; page <= 7; page++) {
+        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
+        CHECK_EQUAL(page % 6, playing_screen.selected_button);
+    }
+    for (int page = 0; page < 3; page++) {
+        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 30);
+    }
+    CHECK_EQUAL(4, playing_screen.selected_button);
     screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 40);
-    screen->update(screen->context, 10000);
-    CHECK(playing_screen.scrubbing);
-    player_skip(&player, 1);
-    screen->update(screen->context, 10001);
+    CHECK(playing_screen.rating_mode);
     CHECK(!playing_screen.scrubbing);
 }
 
-static void volume_is_followed_by_mode_then_seek_and_four_modes_cycle(void)
+static void next_is_followed_by_mode_then_seek_and_four_modes_cycle(void)
 {
-    select_seek_bar();
+    select_rating_page();
     KeyEvent next = {KEY_WHEEL_DOWN, KEY_GESTURE_PRESS};
     KeyEvent previous = {KEY_WHEEL_UP, KEY_GESTURE_PRESS};
     KeyEvent ok = {KEY_PLAY, KEY_GESTURE_PRESS};
     screen->handle_key(screen->context, previous, 20);
-    CHECK_EQUAL(4, playing_screen.selected_button);
-    screen->handle_key(screen->context, previous, 21);
     CHECK_EQUAL(3, playing_screen.selected_button);
-    screen->handle_key(screen->context, ok, 22);
-    CHECK(playing_screen.volume_mode);
-    screen->handle_key(screen->context, ok, 23);
-    CHECK(!playing_screen.volume_mode);
+    screen->handle_key(screen->context, previous, 21);
+    CHECK_EQUAL(2, playing_screen.selected_button);
     screen->handle_key(screen->context, next, 24);
-    CHECK_EQUAL(4, playing_screen.selected_button);
+    CHECK_EQUAL(3, playing_screen.selected_button);
     for (int cycle = 0; cycle < 2; cycle++) {
         screen->handle_key(screen->context, ok, 30);
         CHECK_EQUAL(SHUFFLE_SONGS, player_status(&player).shuffle);
@@ -311,7 +358,7 @@ static void volume_is_followed_by_mode_then_seek_and_four_modes_cycle(void)
     CHECK_EQUAL(0, fake_hal_audio_seek_count());
     CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
     screen->handle_key(screen->context, next, 60);
-    CHECK_EQUAL(5, playing_screen.selected_button);
+    CHECK_EQUAL(4, playing_screen.selected_button);
     player_set_shuffle(&player, SHUFFLE_ALBUMS, 123);
     player_set_repeat(&player, REPEAT_ONE);
     screen->update(screen->context, 70);
@@ -319,21 +366,21 @@ static void volume_is_followed_by_mode_then_seek_and_four_modes_cycle(void)
     CHECK_EQUAL(REPEAT_ONE, playing_screen.status.repeat);
 }
 
-static void controls_remain_visible_for_four_seconds_after_movement(void)
+static void controls_remain_visible_for_three_seconds_after_movement(void)
 {
-    select_seek_bar();
-    screen->update(screen->context, 4009);
+    select_rating_page();
+    screen->update(screen->context, 3009);
     CHECK(playing_screen.controls_active);
-    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 4009);
-    screen->update(screen->context, 8008);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 3009);
+    screen->update(screen->context, 6008);
     CHECK(playing_screen.controls_active);
-    screen->update(screen->context, 8009);
+    screen->update(screen->context, 6009);
     CHECK(!playing_screen.controls_active);
 }
 
 static void render_preview(const char *path, int mode)
 {
-    select_seek_bar();
+    select_rating_page();
     if (mode == 1) {
         screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
         screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 30);
@@ -365,32 +412,73 @@ static void render_preview(const char *path, int mode)
 
 static void the_ipod_theme_keeps_seek_controls(void)
 {
-    select_seek_bar();
-    portrait.ipod = true;
-    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 20);
-    CHECK(playing_screen.scrubbing);
+    open_now_playing();
     screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 30);
+    CHECK(playing_screen.scrubbing);
     CHECK_EQUAL(15000u, playing_screen.scrub_position_ms);
     screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 40);
     CHECK(!playing_screen.scrubbing);
     CHECK_EQUAL(1, fake_hal_audio_seek_count());
 }
 
+static void the_ipod_face_is_white_with_a_glossy_bar_beside_the_times(void)
+{
+    select_rating_page();
+    screen->update(screen->context, 10000);
+    static Color pixels[240 * 320];
+    Canvas canvas = canvas_make(pixels, (Rect){0, 0, 240, 320});
+    screen->draw(screen->context, &canvas);
+    CHECK_EQUAL(COLOR_RGB(255, 255, 255), canvas_pixel_at(&canvas, 4, 120));
+    CHECK_EQUAL(COLOR_RGB(237, 237, 237), canvas_pixel_at(&canvas, 150, 279));
+    CHECK_EQUAL(COLOR_RGB(255, 255, 255), canvas_pixel_at(&canvas, 150, 276));
+}
+
+static void ok_on_the_rating_page_sets_stars_saved_by_track_path(void)
+{
+    select_rating_page();
+    fake_hal_add_file("/.echo/ratings.bin", NULL, RATINGS_FILE_BYTES);
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 30);
+    CHECK(playing_screen.rating_mode);
+    uint8_t volume = player_status(&player).volume;
+    screen->handle_key(screen->context, (KeyEvent){KEY_VOLUME_DOWN, KEY_GESTURE_PRESS}, 35);
+    CHECK_EQUAL(volume - 1, player_status(&player).volume);
+    CHECK(playing_screen.rating_mode);
+    for (int i = 0; i < 7; i++) {
+        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 40);
+    }
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 50);
+    CHECK_EQUAL(4, playing_screen.rating);
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 60);
+    CHECK(!playing_screen.rating_mode);
+    CHECK_EQUAL(4, playing_screen.rating);
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
+    uint32_t key = ratings_track_key(fixture_library_open(&fixture), player_status(&player).track);
+    CHECK_EQUAL(4, ratings_store_get(key));
+    CHECK_EQUAL(0, ratings_store_get(key ^ 0x100u));
+    CHECK(ratings_store_set(key ^ 0x100u, 2));
+    CHECK(ratings_store_set(key, 0));
+    CHECK_EQUAL(0, ratings_store_get(key));
+    CHECK_EQUAL(2, ratings_store_get(key ^ 0x100u));
+}
+
 int main(int argc, char **argv)
 {
     static const TestCase cases[] = {
         TEST_CASE(the_ipod_theme_keeps_seek_controls),
-        TEST_CASE(controls_remain_visible_for_four_seconds_after_movement),
-        TEST_CASE(volume_is_followed_by_mode_then_seek_and_four_modes_cycle),
+        TEST_CASE(ok_on_the_rating_page_sets_stars_saved_by_track_path),
+        TEST_CASE(one_ok_pauses_and_opens_the_controls_on_play_pause),
+        TEST_CASE(the_wheel_previews_and_a_rest_cancels_without_seeking),
+        TEST_CASE(ok_confirms_a_wheel_preview_without_pausing),
+        TEST_CASE(back_closes_the_controls_row_and_stays),
+        TEST_CASE(back_cancels_a_wheel_scrub_and_ok_jumps_at_once),
+        TEST_CASE(the_volume_row_replaces_the_progress_for_two_seconds),
+        TEST_CASE(showing_the_volume_ends_a_scrub_without_seeking),
+        TEST_CASE(the_ipod_face_is_white_with_a_glossy_bar_beside_the_times),
+        TEST_CASE(controls_remain_visible_for_three_seconds_after_movement),
+        TEST_CASE(next_is_followed_by_mode_then_seek_and_four_modes_cycle),
         TEST_CASE(wheel_selects_seek_and_ok_commits_only_the_preview),
         TEST_CASE(seek_can_be_cancelled_and_clamps_at_both_ends),
-        TEST_CASE(seek_focus_wraps_and_survives_editing_timeout),
-        TEST_CASE(the_codec_has_a_short_name),
-        TEST_CASE(lossless_streams_show_bit_depth_and_rate),
-        TEST_CASE(lossy_streams_show_only_the_rate),
-        TEST_CASE(an_unknown_stream_shows_nothing),
-        TEST_CASE(the_detail_line_shows_bitrate_and_place),
-        TEST_CASE(the_detail_line_leaves_out_what_is_unknown),
+        TEST_CASE(the_controls_row_wraps_and_has_no_seek_page),
         TEST_CASE(a_volume_tap_changes_the_volume),
         TEST_CASE(holding_volume_up_skips_forward_and_volume_down_skips_back),
         TEST_CASE(play_toggles_pause_and_a_long_play_starts_seeking),

@@ -1,0 +1,37 @@
+gif soli.gif 2
+wait 50
+png deal.png
+wheel 1
+wait 4
+wheel 1
+wait 4
+wheel 1
+wait 6
+png cursor.png
+tap ok
+wait 4
+png holding.png
+wait 8
+tap ok
+wait 12
+png moved.png
+wheel -12
+wait 6
+tap ok
+wait 12
+tap ok
+wait 12
+tap ok
+wait 12
+png drawn.png
+tap up
+wait 12
+tap down
+wait 14
+png undo.png
+power
+wait 6
+png menu.png
+tap ok
+wait 10
+gif stop

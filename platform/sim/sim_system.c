@@ -1,4 +1,9 @@
 #include "hal/system.h"
+
+#include <stddef.h>
+
+#include "core/lang.h"
+#include "hal/storage.h"
 #include "library/library_scan.h"
 
 enum {
@@ -10,6 +15,21 @@ static uint32_t clock_mhz = BOOT_CLOCK_MHZ;
 const char *hal_system_version(void)
 {
     return "simulator";
+}
+
+bool hal_lang_load(bool italian)
+{
+    static uint32_t pack[LANG_PACK_BYTES / 4];
+    HalFile file;
+    bool loaded = italian && hal_file_open(&file, "/.echo/lingua-it.bin");
+    if (loaded) {
+        loaded = file.size > LANG_HEADER_BYTES && file.size <= sizeof pack &&
+                 hal_file_read(file, 0, pack, file.size) && pack[1] <= file.size &&
+                 lang_pack_valid(pack);
+        hal_file_close(&file);
+    }
+    lang_use(loaded ? pack : NULL, 0, UINTPTR_MAX);
+    return loaded;
 }
 
 HalBootClocks hal_system_boot_clocks(void)

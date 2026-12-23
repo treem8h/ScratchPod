@@ -132,9 +132,19 @@ The computer picks each album's cover the way the player does: the picture insid
 | Play | Select; a song plays the list from that song. Hold on an album for Favorites, hold on a song for Play Next / Add to Up Next | Play / pause; hold to seek |
 | Menu | | Opens Up Next |
 | Back | Back; hold to go home | Back; hold to go home |
-| Power | Screen off or on; hold 2 s to turn off | Same |
+| Power | Back (screen off or on at the main menu); hold 1 s to lock, 3 s to turn off | Same |
 
 With the screen off, ▶‖ still pauses and resumes, a tap of vol± changes the volume and holding vol± skips tracks (or jumps 30 s / 15 s in audiobooks and podcasts).
+
+## Neo extras
+
+On the Fosi DAP Neo:
+
+- **Clicker** (Settings → Playback): a short click in the headphones on each wheel step, as on classic click-wheel players. It is only heard while music plays; set it to Off for an untouched signal.
+- **Volume Limit** (Settings → Playback): turn the wheel to the highest volume you want and press OK.
+- **Rating and lyrics** (Now Playing): press OK to show the controls, then turn past Seek. On *Rating*, OK starts rating, the wheel sets 0 to 5 stars and OK saves them (in `/.echo/ratings.bin`). On *Lyrics*, OK shows the song's `LYRICS` tag (FLAC); timed LRC lyrics follow the song.
+- **Search** (Music → Search): turn to a letter and press OK to add it; *Space*, *Delete* and *Done* are at the end of the strip. Done moves into the results, Back returns to the letters.
+- **Extras**: Alarms, Clock, Games → Music Quiz, Sleep Timer and Stopwatch. The player has no battery-backed clock: the time survives the screen turning off but must be set again after the player is switched off. While an alarm is on, the player does not switch itself off.
 
 ## Audiobooks and podcasts
 

@@ -107,15 +107,15 @@ static void all_presets_are_valid_and_non_null(void)
             CHECK(preset->gains[band] <= EQ_GAIN_MAX);
         }
     }
-    const EqPreset *flat = eq_preset(0);
+    const EqPreset *flat = eq_preset(EQ_PRESET_FLAT);
     CHECK(strcmp(flat->name, "Flat") == 0);
     for (int band = 0; band < EQ_BAND_COUNT; band++) {
         CHECK(flat->gains[band] == 0);
     }
-    const EqPreset *acoustic = eq_preset(1);
+    const EqPreset *acoustic = eq_preset(0);
     CHECK(strcmp(acoustic->name, "Acoustic") == 0);
-    CHECK(acoustic->gains[0] == 1);
-    CHECK(acoustic->gains[4] == 2);
+    CHECK(acoustic->gains[0] == 5);
+    CHECK(strcmp(eq_preset(EQ_PRESET_COUNT - 1)->name, "Vocal Booster") == 0);
     const EqPreset *custom = eq_preset(EQ_PRESET_CUSTOM);
     CHECK(strcmp(custom->name, "Custom") == 0);
 }

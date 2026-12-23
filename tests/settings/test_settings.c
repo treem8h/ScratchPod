@@ -42,7 +42,7 @@ static void rewrite_checksum(uint8_t *bytes)
 static void defaults_are_comfortable(void)
 {
     Settings settings = settings_defaults();
-    CHECK_EQUAL(7, settings.brightness);
+    CHECK_EQUAL(5, settings.brightness);
     CHECK_EQUAL(30000, settings_screen_timeout_ms(&settings));
     CHECK_EQUAL(GAIN_LOW, settings.gain);
     CHECK_EQUAL(OUTPUT_AUTO, settings.output);
@@ -98,7 +98,7 @@ static void the_usb_mode_and_dac_volume_are_saved_at_bytes_fifteen_and_sixteen(v
     Settings settings = custom_settings();
     uint8_t bytes[SETTINGS_FILE_SIZE];
     settings_encode(&settings, bytes);
-    CHECK_EQUAL(8, bytes[VERSION_FIELD]);
+    CHECK_EQUAL(10, bytes[VERSION_FIELD]);
     CHECK_EQUAL(USB_MODE_DAC, bytes[USB_MODE_FIELD]);
     CHECK_EQUAL(37, bytes[DAC_VOLUME_FIELD]);
 }
@@ -142,7 +142,7 @@ static void a_newer_version_is_rejected(void)
     Settings settings = custom_settings();
     uint8_t bytes[SETTINGS_FILE_SIZE];
     settings_encode(&settings, bytes);
-    bytes[VERSION_FIELD] = 9;
+    bytes[VERSION_FIELD] = 11;
     rewrite_checksum(bytes);
     CHECK(!settings_decode(bytes, sizeof bytes, &settings));
 }
@@ -204,27 +204,6 @@ static void out_of_range_values_are_rejected(void)
     CHECK(!settings_decode(bytes, sizeof bytes, &settings));
 }
 
-static void button_colour_round_trips_and_legacy_files_keep_blue(void)
-{
-    Settings settings = custom_settings();
-    uint8_t bytes[SETTINGS_FILE_SIZE];
-    for (uint8_t color = 0; color < BUTTON_COLOR_COUNT; color++) {
-        settings.button_color = color;
-        settings_encode(&settings, bytes);
-        Settings restored;
-        CHECK(settings_decode(bytes, sizeof bytes, &restored));
-        CHECK_EQUAL(color, restored.button_color);
-    }
-    bytes[26] = BUTTON_COLOR_COUNT;
-    rewrite_checksum(bytes);
-    CHECK(!settings_decode(bytes, sizeof bytes, &settings));
-    bytes[VERSION_FIELD] = 6;
-    rewrite_checksum(bytes);
-    CHECK(settings_decode(bytes, sizeof bytes, &settings));
-    CHECK_EQUAL(0, settings.button_color);
-    CHECK_EQUAL(42, settings.volume);
-}
-
 static void side_button_mode_is_saved_validated_and_defaults_for_legacy_files(void)
 {
     Settings settings = custom_settings();
@@ -243,33 +222,185 @@ static void side_button_mode_is_saved_validated_and_defaults_for_legacy_files(vo
     CHECK_EQUAL(SIDE_BUTTONS_VOLUME, restored.side_buttons);
 }
 
-static void theme_is_saved_validated_and_defaults_for_older_settings(void)
+static void old_theme_and_colour_bytes_load_and_keep_the_other_settings(void)
 {
     Settings settings = custom_settings();
-    settings.theme = 1;
+    settings.side_buttons = SIDE_BUTTONS_HYBRID;
+    settings.wheel_lock = WHEEL_LOCK_20;
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&settings, bytes);
+    CHECK_EQUAL(1, bytes[220]);
+    for (int theme = 0; theme < 256; theme += 51) {
+        bytes[220] = (uint8_t)theme;
+        bytes[26] = (uint8_t)(255 - theme);
+        rewrite_checksum(bytes);
+        Settings restored;
+        CHECK(settings_decode(bytes, sizeof bytes, &restored));
+        CHECK_EQUAL(settings.volume, restored.volume);
+        CHECK_EQUAL(SIDE_BUTTONS_HYBRID, restored.side_buttons);
+        CHECK_EQUAL(WHEEL_LOCK_20, restored.wheel_lock);
+        CHECK_EQUAL(settings.brightness, restored.brightness);
+    }
+}
+
+static void the_clicker_defaults_on_and_survives_a_round_trip(void)
+{
+    CHECK(settings_defaults().clicker);
+    Settings settings = custom_settings();
+    settings.clicker = false;
     uint8_t bytes[SETTINGS_FILE_SIZE];
     settings_encode(&settings, bytes);
     Settings restored;
     CHECK(settings_decode(bytes, sizeof bytes, &restored));
-    CHECK_EQUAL(1, restored.theme);
-    CHECK_EQUAL(settings.volume, restored.volume);
-    bytes[220] = THEME_COUNT;
-    rewrite_checksum(bytes);
-    CHECK(!settings_decode(bytes, sizeof bytes, &restored));
-    bytes[VERSION_FIELD] = 7;
+    CHECK(!restored.clicker);
+    bytes[225] = 0;
     rewrite_checksum(bytes);
     CHECK(settings_decode(bytes, sizeof bytes, &restored));
-    CHECK_EQUAL(0, restored.theme);
-    CHECK_EQUAL(settings.button_color, restored.button_color);
+    CHECK(restored.clicker);
+    CHECK_EQUAL(SETTINGS_VOLUME_MAX, restored.volume_limit);
+    settings.volume_limit = 30;
+    settings_encode(&settings, bytes);
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK_EQUAL(30, restored.volume_limit);
+}
+
+static void a_188_file_keeps_every_setting_and_gets_the_new_defaults(void)
+{
+    Settings old = custom_settings();
+    old.eq_enabled = true;
+    old.wheel_lock = WHEEL_LOCK_20;
+    old.gapless = false;
+    old.scratch_volume = 55;
+    old.side_buttons = SIDE_BUTTONS_HYBRID;
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    settings_encode(&old, bytes);
+    for (int field = 225; field < 230; field++) {
+        bytes[field] = 0;
+    }
+    rewrite_checksum(bytes);
+    Settings restored;
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK_EQUAL(old.volume, restored.volume);
+    CHECK_EQUAL(old.dac_volume, restored.dac_volume);
+    CHECK_EQUAL(old.brightness, restored.brightness);
+    CHECK_EQUAL(old.repeat, restored.repeat);
+    CHECK_EQUAL(old.shuffle, restored.shuffle);
+    CHECK_EQUAL(old.wheel_lock, restored.wheel_lock);
+    CHECK_EQUAL(old.scratch_volume, restored.scratch_volume);
+    CHECK_EQUAL(old.side_buttons, restored.side_buttons);
+    CHECK(restored.eq_enabled);
+    CHECK(!restored.gapless);
+    CHECK(restored.clicker);
+    CHECK_EQUAL(SETTINGS_VOLUME_MAX, restored.volume_limit);
+    CHECK(!restored.alarm_on);
+    CHECK_EQUAL(SETTINGS_DEFAULT_ALARM_MINUTE, restored.alarm_minute);
+    old.alarm_on = true;
+    old.alarm_minute = SETTINGS_MINUTES_PER_DAY - 1;
+    settings_encode(&old, bytes);
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK(restored.alarm_on);
+    CHECK_EQUAL(SETTINGS_MINUTES_PER_DAY - 1, restored.alarm_minute);
+}
+
+static void bluetooth_off_defaults_to_five_minutes_and_survives_a_round_trip(void)
+{
+    Settings settings = settings_defaults();
+    CHECK_EQUAL(5u * 60000u, settings_bluetooth_off_ms(&settings));
+    CHECK_EQUAL(0, settings_bluetooth_off_option_minutes(0));
+    CHECK_EQUAL(15, settings_bluetooth_off_option_minutes(BLUETOOTH_OFF_OPTION_COUNT - 1));
+    CHECK_EQUAL(0, settings_bluetooth_off_option_minutes(BLUETOOTH_OFF_OPTION_COUNT));
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    Settings restored;
+    for (uint8_t option = 0; option < BLUETOOTH_OFF_OPTION_COUNT; option++) {
+        settings = custom_settings();
+        settings.bluetooth_off = option;
+        settings_encode(&settings, bytes);
+        CHECK(settings_decode(bytes, sizeof bytes, &restored));
+        CHECK_EQUAL(option, restored.bluetooth_off);
+        CHECK_EQUAL(settings.alarm_minute, restored.alarm_minute);
+    }
+    bytes[230] = 0;
+    rewrite_checksum(bytes);
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK_EQUAL(2, restored.bluetooth_off);
+    bytes[230] = BLUETOOTH_OFF_OPTION_COUNT + 1;
+    rewrite_checksum(bytes);
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK_EQUAL(2, restored.bluetooth_off);
+}
+
+static void the_language_starts_unchosen_and_survives_a_round_trip(void)
+{
+    Settings settings = settings_defaults();
+    CHECK_EQUAL(0, settings.language);
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    Settings restored;
+    for (uint8_t language = 0; language <= 2; language++) {
+        settings = custom_settings();
+        settings.language = language;
+        settings_encode(&settings, bytes);
+        CHECK(settings_decode(bytes, sizeof bytes, &restored));
+        CHECK_EQUAL(language, restored.language);
+        CHECK_EQUAL(settings.dim, restored.dim);
+    }
+}
+
+static void back_to_now_playing_defaults_to_ten_seconds_and_survives_a_round_trip(void)
+{
+    static const uint32_t MS[RETURN_OPTION_COUNT] = {0, 5000, 10000, 30000};
+    Settings settings = settings_defaults();
+    CHECK_EQUAL(10000u, settings_now_playing_return_ms(&settings));
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    Settings restored;
+    for (uint8_t option = 0; option < RETURN_OPTION_COUNT; option++) {
+        settings = custom_settings();
+        settings.now_playing_return = option;
+        settings_encode(&settings, bytes);
+        CHECK(settings_decode(bytes, sizeof bytes, &restored));
+        CHECK_EQUAL(MS[option], settings_now_playing_return_ms(&restored));
+    }
+    bytes[233] = 0;
+    settings = custom_settings();
+    settings_encode(&settings, bytes);
+    bytes[233] = 0;
+    CHECK(!settings_decode(bytes, sizeof bytes, &restored) || restored.now_playing_return == 2);
+}
+
+static void dim_defaults_to_ten_seconds_and_survives_a_round_trip(void)
+{
+    Settings settings = settings_defaults();
+    CHECK_EQUAL(10000u, settings_dim_lead_ms(&settings));
+    uint8_t bytes[SETTINGS_FILE_SIZE];
+    Settings restored;
+    for (uint8_t option = 0; option < DIM_OPTION_COUNT; option++) {
+        settings = custom_settings();
+        settings.dim = option;
+        settings_encode(&settings, bytes);
+        CHECK(settings_decode(bytes, sizeof bytes, &restored));
+        CHECK_EQUAL(option, restored.dim);
+        CHECK_EQUAL(option * 5000u, settings_dim_lead_ms(&restored));
+        CHECK_EQUAL(settings.bluetooth_off, restored.bluetooth_off);
+    }
+    bytes[231] = 0;
+    rewrite_checksum(bytes);
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK_EQUAL(2, restored.dim);
+    bytes[231] = DIM_OPTION_COUNT + 1;
+    rewrite_checksum(bytes);
+    CHECK(settings_decode(bytes, sizeof bytes, &restored));
+    CHECK_EQUAL(2, restored.dim);
 }
 
 int main(void)
 {
     static const TestCase cases[] = {
-        TEST_CASE(theme_is_saved_validated_and_defaults_for_older_settings),
+        TEST_CASE(old_theme_and_colour_bytes_load_and_keep_the_other_settings),
         TEST_CASE(side_button_mode_is_saved_validated_and_defaults_for_legacy_files),
-        TEST_CASE(button_colour_round_trips_and_legacy_files_keep_blue),
         TEST_CASE(defaults_are_comfortable),
+        TEST_CASE(back_to_now_playing_defaults_to_ten_seconds_and_survives_a_round_trip),
+        TEST_CASE(the_language_starts_unchosen_and_survives_a_round_trip),
+        TEST_CASE(the_clicker_defaults_on_and_survives_a_round_trip),
+        TEST_CASE(a_188_file_keeps_every_setting_and_gets_the_new_defaults),
         TEST_CASE(timeout_options_end_with_never),
         TEST_CASE(sleep_options_start_with_off),
         TEST_CASE(settings_survive_a_round_trip),
@@ -283,6 +414,8 @@ int main(void)
         TEST_CASE(a_dac_volume_above_the_top_is_rejected),
         TEST_CASE(an_unknown_usb_mode_is_rejected),
         TEST_CASE(a_newer_version_is_rejected),
+        TEST_CASE(bluetooth_off_defaults_to_five_minutes_and_survives_a_round_trip),
+        TEST_CASE(dim_defaults_to_ten_seconds_and_survives_a_round_trip),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

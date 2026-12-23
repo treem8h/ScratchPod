@@ -105,7 +105,7 @@ static void show_state(void)
     } else {
         append_format(&line);
     }
-    app_show_notice(TITLE, text);
+    app_show_notice_icon(TITLE, text, MESSAGE_ICON_AUDIO);
 }
 
 static void stop_output(void)

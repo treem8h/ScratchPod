@@ -22,8 +22,10 @@ echo_add_unit_test(NAME test_format SOURCES core/test_format.c LIBRARIES echo_co
 echo_add_unit_test(NAME test_random SOURCES core/test_random.c LIBRARIES echo_core)
 echo_add_unit_test(NAME test_permutation SOURCES core/test_permutation.c LIBRARIES echo_core)
 echo_add_unit_test(NAME test_hash SOURCES core/test_hash.c LIBRARIES echo_core)
+echo_add_unit_test(NAME test_lang SOURCES core/test_lang.c LIBRARIES echo_core)
 echo_add_unit_test(NAME test_power_policy SOURCES core/test_power_policy.c LIBRARIES echo_core)
 echo_add_unit_test(NAME test_low_battery SOURCES core/test_low_battery.c LIBRARIES echo_core)
+echo_add_unit_test(NAME test_idle_timer SOURCES core/test_idle_timer.c LIBRARIES echo_core)
 echo_add_unit_test(NAME test_color SOURCES gfx/test_color.c LIBRARIES echo_gfx)
 echo_add_unit_test(NAME test_rect SOURCES gfx/test_rect.c LIBRARIES echo_gfx)
 echo_add_unit_test(NAME test_canvas SOURCES gfx/test_canvas.c LIBRARIES echo_gfx)
@@ -33,6 +35,8 @@ echo_add_unit_test(NAME test_frame_diff SOURCES gfx/test_frame_diff.c LIBRARIES 
 echo_add_unit_test(NAME test_font SOURCES gfx/test_font.c gfx/tiny_font.c LIBRARIES echo_gfx)
 echo_add_unit_test(NAME test_text SOURCES gfx/test_text.c gfx/tiny_font.c LIBRARIES echo_gfx)
 echo_add_unit_test(NAME test_fonts SOURCES fonts/test_fonts.c LIBRARIES echo_fonts)
+echo_add_unit_test(NAME test_game SOURCES game/test_game.c LIBRARIES echo_game echo_fonts
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/game)
 
 add_library(echo_library_fixtures STATIC
     library/memory_source.c
@@ -45,6 +49,9 @@ if(ECHO_BOARD STREQUAL "neo" OR ECHO_BOARD STREQUAL "neo-sim")
     add_executable(neo_render_ui ../tools/render_ui_screens.c app/fake_hal.c)
     target_include_directories(neo_render_ui PRIVATE ${PROJECT_SOURCE_DIR}/src/app app)
     target_link_libraries(neo_render_ui PRIVATE echo_app echo_library_fixtures echo_options)
+    add_executable(neo_render_lang ../tools/render_lang_screens.c app/fake_hal.c)
+    target_include_directories(neo_render_lang PRIVATE ${PROJECT_SOURCE_DIR}/src/app app)
+    target_link_libraries(neo_render_lang PRIVATE echo_app echo_library_fixtures echo_options)
 endif()
 target_include_directories(echo_library_fixtures PUBLIC library)
 target_compile_definitions(echo_library_fixtures PRIVATE
@@ -132,13 +139,13 @@ echo_add_unit_test(NAME test_release_diagnostics
     LIBRARIES echo_app echo_library_fixtures
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
-echo_add_unit_test(NAME test_draw_profile
-    SOURCES app/test_draw_profile.c
-    LIBRARIES echo_app
-    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
-)
 echo_add_unit_test(NAME test_player
     SOURCES app/test_player.c app/fake_hal.c
+    LIBRARIES echo_app echo_library_fixtures
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+)
+echo_add_unit_test(NAME test_battery_log
+    SOURCES app/test_battery_log.c app/fake_hal.c
     LIBRARIES echo_app echo_library_fixtures
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
@@ -179,8 +186,19 @@ echo_add_unit_test(NAME test_now_playing_screen
 )
 if(ECHO_BOARD STREQUAL "neo" OR ECHO_BOARD STREQUAL "neo-sim")
     echo_add_unit_test(NAME test_neo_ok_controls
-        SOURCES app/test_neo_ok_controls.c app/fake_hal.c
+        SOURCES app/test_neo_ok_controls.c ${PROJECT_SOURCE_DIR}/src/app/screens/scratch_screen.c
+            app/fake_hal.c
         LIBRARIES echo_app echo_library_fixtures
+        PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    )
+    echo_add_unit_test(NAME test_language
+        SOURCES app/test_language.c app/fake_hal.c
+        LIBRARIES echo_app echo_library_fixtures
+        PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    )
+    echo_add_unit_test(NAME test_games_menu
+        SOURCES app/test_games_menu.c app/fake_hal.c
+        LIBRARIES echo_app echo_library_scan
         PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
     )
 endif()
@@ -194,8 +212,18 @@ echo_add_unit_test(NAME test_bluetooth_screen
     LIBRARIES echo_app echo_library_scan
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
+echo_add_unit_test(NAME test_extras
+    SOURCES app/test_extras.c app/fake_hal.c
+    LIBRARIES echo_app echo_library_fixtures
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+)
 echo_add_unit_test(NAME test_stopwatch_screen
     SOURCES app/test_stopwatch_screen.c app/fake_hal.c
+    LIBRARIES echo_app echo_library_scan
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+)
+echo_add_unit_test(NAME test_scratch_screen
+    SOURCES app/test_scratch_screen.c ${PROJECT_SOURCE_DIR}/src/app/screens/scratch_screen.c app/fake_hal.c
     LIBRARIES echo_app echo_library_scan
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
@@ -205,7 +233,7 @@ echo_add_unit_test(NAME test_test_pattern_screen
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
 
-foreach(device_test audio_math pcm_transition backlight battery_gauge watchdog panic_text stall_watch bt_module card_write core1_control start_record dac_sequence dma_loop flac_accel jack_sense key_ladder key_scanner msc panel pll sd_card stream_drift tick_clock updater usb_audio usb_audio_sink usb_device usb_fallback wav_source)
+foreach(device_test audio_math pcm_transition scratch_mixer scratch_wav backlight battery_gauge watchdog panic_text stall_watch bt_module card_write core1_control start_record dac_sequence dma_loop flac_accel jack_sense key_ladder key_scanner msc panel pll sd_card stream_drift tick_clock updater usb_audio usb_audio_sink usb_device usb_fallback wav_source)
     echo_add_unit_test(NAME test_${device_test}
         SOURCES device/test_${device_test}.c
         LIBRARIES echo_device_logic
@@ -339,6 +367,10 @@ endif()
 
 add_test(NAME no_comments
     COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check_no_comments.py ${PROJECT_SOURCE_DIR}
+)
+add_test(NAME glyphs_up_to_date
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/glyph_build.py
+        --output ${PROJECT_SOURCE_DIR}/src/ui/glyphs_data.c --check
 )
 
 find_program(CLANG_FORMAT clang-format)

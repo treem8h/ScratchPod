@@ -1,5 +1,76 @@
 # Changelog
 
+## ScratchPod 1.0 — 2026-12-23
+
+First public release of **ScratchPod**, based on NeoPod v1.8.2 by danielNZ27
+(itself a port of EchoPod by BasilSkyWalk). Modified by treem8h, 2026.
+Firmware image: `DP3_V200.IMG`. The firmware identifies itself as `ScratchPod 1.0`.
+
+Changes since NeoPod v1.8.2 (internally 1.8.3 to 1.9.4):
+
+**Languages**
+- English and Italian, switched at runtime in Settings > Language (kept in English,
+  like the classic player) and asked on the first start. The Italian text is
+  `/.echo/lingua-it.bin`; without it the player stays in English. The games follow
+  the chosen language (Quiz Italia and Parole in Giro stay Italian).
+
+**Scratch mode**
+- A turntable-style Scratch mode, loaded from the card (`/.echo/neo_scratch.bin`):
+  the wheel scratches the selected sample by position, VOL+ is the cut (held = mute),
+  VOL- the cue (held 1 s = leave), OK the motor / next sample, OK held + wheel the
+  Scratch volume. It plays over the music or, with nothing playing, on a silent bed.
+- Five scratch samples in `/.echo/scratch/` and an optional tuning file
+  `/.echo/scratch.txt`, read each time Scratch opens.
+
+**Interface**
+- One classic click-wheel player look: glossy title bar, Now Playing with tilted
+  cover and reflection, Cover Flow, volume bar on the VOL keys, centred HUD notices,
+  USB / USB DAC / charging screens, clicker on wheel detents.
+- Now Playing controls on a tap of OK; song ratings from Now Playing.
+- Lyrics for FLAC files (`LYRICS` / `UNSYNCEDLYRICS` tags); timed `[mm:ss]` lines
+  follow the song with a quiet highlight.
+- Music > Search with an on-screen letter wheel.
+- Equalizer as the classic preset list; Volume Limit; Gapless On/Off; wheel lock.
+- Audiobooks and Podcasts shelves always on the home menu.
+- Back to Now Playing: an idle menu returns to Now Playing while music plays
+  (Settings > Display & Controls, Off / 5 s / 10 s / 30 s, default 10 s).
+- Power: tap = back (screen off at the main menu), hold 1 s = lock at once
+  (music keeps playing), hold 3 s = turn off.
+- Settings > About: songs, artists, albums, music hours and version.
+- A short, dry mechanical clicker sound.
+
+**Extras**
+- Alarms, Clock, Sleep Timer, Stopwatch and Games.
+- Music Quiz built in, plus eleven original games on the card
+  (`/.echo/games/`): Groove Chain, Bass Defense, Cable Snake, Crate Breaker,
+  Crate Drop, Minigolf DJ, Note Runner, Parole in Giro, Quiz Italia, Solitario,
+  Vinyl Dash.
+- A small game SDK (`docs/game-sdk.md`) with a Mac harness and preview tool.
+
+**Battery and Bluetooth**
+- Core 1 and the main loop sleep between ticks, the panel sleeps with the screen
+  off and refreshes at about 45 Hz when still, static screens are drawn only when
+  they change, the audio output powers down after a 15 s pause, Dim before off.
+- Bluetooth connects only when you choose a device (two tries at start-up if the
+  last output was Bluetooth), turns off after 5 minutes with nothing connected,
+  when wired headphones are plugged in and in USB DAC mode.
+- Opt-in battery log (`/.echo/battery-log.on`).
+
+**Packaging**
+- Version string `ScratchPod 1.0`, no boot logo or text, image `DP3_V200.IMG`.
+- Licences and credits: `NOTICE`, `THIRD-PARTY-NOTICES.md`, `CREDITS.md`.
+- The NeoPod release binaries are no longer kept in git; they remain available
+  from the [NeoPod repository](https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware).
+
+**Upgrade:** see the README: copy the card files that the flasher does not
+copy (`neo_scratch.bin`, `games/`, `scratch/`, `scratch.txt`), flash
+`DP3_V200.IMG` from recovery, then let the flasher copy the six companions.
+Settings, library and saved Bluetooth devices are kept.
+
+## NeoPod history
+
+The entries below are NeoPod's own changelog, kept for reference.
+
 ## v1.8.2 — 2026-11-01
 
 Firmware image: `DP3_V182.IMG`. Production package: `NeoPod-v1.8.2.zip`.
@@ -81,7 +152,7 @@ Firmware image: `DP3_V171.IMG`.
 
 ## v1.7.0 — 2026-10-31
 
-Firmware image: `DP3_V170.IMG`. [Release notes and upgrade instructions](release/RELEASE-v1.7.0.md).
+Firmware image: `DP3_V170.IMG`. [Release notes and upgrade instructions](https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware/blob/main/release/RELEASE-v1.7.0.md).
 
 - Added working Bluetooth audio for the Neo, with Settings → Audio → Bluetooth, an On/Off toggle, explicit device discovery/pairing and up to six saved devices. Bluetooth defaults to Off and remembers the chosen setting.
 - Added saved-device Connect, Disconnect and confirmed Forget actions. Automatic reconnect uses saved addresses only, pauses in Pair new device and never falls back to the new-pair command. Device discovery and matching names do not authorize pairing.
@@ -95,9 +166,9 @@ Firmware image: `DP3_V170.IMG`. [Release notes and upgrade instructions](release
 
 ## v1.6.2 — 2026-10-31
 
-Firmware image: `DP3_V162.IMG`. See [release notes](release/RELEASE-v1.6.2.md) for details and upgrade instructions.
+Firmware image: `DP3_V162.IMG`. See [release notes](https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware/blob/main/release/RELEASE-v1.6.2.md) for details and upgrade instructions.
 
-- Added a separate **iPod Classic** theme under Settings → Display & Controls → Theme, with silver headers, white menus, blue highlights and a full-height home menu.
+- Added a separate **classic click-wheel player** theme under Settings → Display & Controls → Theme, with silver headers, white menus, blue highlights and a full-height home menu.
 - Added dark classic Now Playing with larger 184 × 184 artwork and blue progress, retaining NeoPod's playback, volume, shuffle/repeat and seek controls. Theme selection persists; the original theme and button colour remain available.
 - Replaced the text boot splash with full-screen 240 × 320 artwork loaded from `/.echo/boot.rgb565`, fading from black using the existing strip buffer. Missing or invalid artwork falls back to text. Added the artwork converter and packaging step.
 - Improved Cover Flow rendering speed during motion and capped animation time steps to prevent slow frames from snapping through transitions; smoothing returns at rest. Preserved readable text in the light theme.
