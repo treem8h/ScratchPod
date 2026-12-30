@@ -1,5 +1,6 @@
 #include "settings_screens.h"
 
+#include "core/lang.h"
 #include "hal/audio.h"
 #include "hal/clock.h"
 #include "hal/system.h"
@@ -25,11 +26,10 @@ enum {
     CHOICE_SIDE_BUTTONS = 11,
     CHOICE_WHEEL_LOCK = 12,
     CHOICE_GAPLESS = 13,
-    CHOICE_CLICKER = 14,
-    CHOICE_BLUETOOTH_OFF = 15,
-    CHOICE_DIM = 16,
-    CHOICE_LANGUAGE = 17,
-    CHOICE_RETURN = 18
+    CHOICE_BLUETOOTH_OFF = 14,
+    CHOICE_DIM = 15,
+    CHOICE_LANGUAGE = 16,
+    CHOICE_RETURN = 17
 };
 
 static const char *const LANGUAGE_OPTIONS[] = {"English", "Italiano"};
@@ -37,11 +37,10 @@ static const char *const RETURN_OPTIONS[RETURN_OPTION_COUNT] = {"Off", "5 s", "1
 static const char *const SHUFFLE_OPTIONS[SHUFFLE_MODE_COUNT] = {"Off", "Songs", "Albums"};
 static const char *const REPEAT_OPTIONS[REPEAT_MODE_COUNT] = {"Off", "One", "All"};
 static const char *const SIDE_BUTTON_OPTIONS[SIDE_BUTTONS_COUNT] = {
-    "Volume up/down", "Previous/next track", "Hybrid"
+    "Volume", "Tracks", "Both"
 };
 static const char *const WHEEL_LOCK_OPTIONS[WHEEL_LOCK_MODE_COUNT] = {"Off", "20 steps", "40 steps"};
 static const char *const GAPLESS_OPTIONS[] = {"On", "Off"};
-static const char *const CLICKER_OPTIONS[] = {"Off", "Headphones"};
 static const char *const SLEEP_OPTIONS[SLEEP_TIMER_OPTION_COUNT] = {
     "Off", "15 min", "30 min", "45 min", "60 min", "90 min", "120 min"};
 static const char *const SLEEP_MESSAGES[SLEEP_TIMER_OPTION_COUNT] = {
@@ -58,16 +57,11 @@ static const char *const TIMEOUT_OPTIONS[SCREEN_TIMEOUT_OPTION_COUNT] = {
 static const char *const BRIGHTNESS_OPTIONS[BRIGHTNESS_LEVEL_COUNT] = {"1", "2", "3", "4", "5",
                                                                        "6", "7", "8", "9", "10"};
 static const char *const GAIN_OPTIONS[GAIN_LEVEL_COUNT] = {"Low", "High"};
-#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
-static const char *const OUTPUT_OPTIONS[] = {"Auto", "3.5 mm"};
-static const char *const OUTPUT_MESSAGES[] = {
-    "Using the 3.5 mm output", "Using 3.5 mm volume levels"};
-#else
+#if !defined(ECHO_BOARD_NEO) && !defined(ECHO_NEO_SIM)
 static const char *const OUTPUT_OPTIONS[] = {"Auto", "3.5 mm", "4.4 mm"};
 static const char *const OUTPUT_MESSAGES[] = {
     "Volume follows the plugged jack", "Using 3.5 mm volume levels", "Using 4.4 mm volume levels"};
 #endif
-#define OUTPUT_OPTION_COUNT ((int)(sizeof OUTPUT_OPTIONS / sizeof OUTPUT_OPTIONS[0]))
 static const char *const START_OPTIONS[START_SCREEN_COUNT] = {
     "Main menu", "Now Playing", "Albums", "Artists", "Favorites", "Playlists", "Cover Flow"};
 static const char *const USB_MODE_OPTIONS[USB_MODE_COUNT] = {"Storage", "DAC"};
@@ -196,10 +190,11 @@ static void choose_gain(void *context, int index)
     apply_and_save(context);
 }
 
+#if !defined(ECHO_BOARD_NEO) && !defined(ECHO_NEO_SIM)
 static int current_output(const void *context)
 {
     int output = (int)settings_of(context)->output;
-    return output < OUTPUT_OPTION_COUNT ? output : OUTPUT_SINGLE_ENDED;
+    return output < 3 ? output : OUTPUT_SINGLE_ENDED;
 }
 
 static void choose_output(void *context, int index)
@@ -216,12 +211,9 @@ static const char *describe_output(int current)
     if (current != OUTPUT_AUTO || jack == HAL_AUDIO_JACK_NONE) {
         return OUTPUT_OPTIONS[current];
     }
-#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
-    return "Auto (3.5 mm)";
-#else
     return jack == HAL_AUDIO_JACK_BALANCED ? "Auto (4.4 mm)" : "Auto (3.5 mm)";
-#endif
 }
+#endif
 
 static int current_start(const void *context)
 {
@@ -304,17 +296,6 @@ static void choose_gapless(void *context, int index)
     save(context);
 }
 
-static int current_clicker(const void *context)
-{
-    return settings_of(context)->clicker ? 1 : 0;
-}
-
-static void choose_clicker(void *context, int index)
-{
-    editable_settings(context)->clicker = index == 1;
-    save(context);
-}
-
 static int current_bluetooth_off(const void *context)
 {
     return settings_of(context)->bluetooth_off;
@@ -350,7 +331,7 @@ static void choose_return(void *context, int index)
 
 static int current_language(const void *context)
 {
-    return settings_of(context)->language - 1;
+    return settings_of(context)->language == LANG_ITALIAN;
 }
 
 static void choose_language(void *context, int index)
@@ -363,14 +344,16 @@ static void choose_language(void *context, int index)
 static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
     [CHOICE_SHUFFLE] = {"Shuffle", SHUFFLE_OPTIONS, SHUFFLE_MODE_COUNT, current_shuffle, choose_shuffle, NULL},
     [CHOICE_REPEAT] = {"Repeat", REPEAT_OPTIONS, REPEAT_MODE_COUNT, current_repeat, choose_repeat, NULL},
-    [CHOICE_SLEEP] = {"Sleep timer", SLEEP_OPTIONS, SLEEP_TIMER_OPTION_COUNT, current_sleep, choose_sleep, NULL},
+    [CHOICE_SLEEP] = {"Sleep Timer", SLEEP_OPTIONS, SLEEP_TIMER_OPTION_COUNT, current_sleep, choose_sleep, NULL},
     [CHOICE_AUTO_OFF] = {"Auto off", AUTO_OFF_OPTIONS, AUTO_OFF_OPTION_COUNT, current_auto_off, choose_auto_off, NULL},
     [CHOICE_TIMEOUT] = {"Screen timeout", TIMEOUT_OPTIONS, SCREEN_TIMEOUT_OPTION_COUNT, current_timeout,
                         choose_timeout, NULL},
     [CHOICE_BRIGHTNESS] = {"Brightness", BRIGHTNESS_OPTIONS, BRIGHTNESS_LEVEL_COUNT, current_brightness,
                            choose_brightness, NULL},
     [CHOICE_GAIN] = {"Gain", GAIN_OPTIONS, GAIN_LEVEL_COUNT, current_gain, choose_gain, NULL},
-    [CHOICE_OUTPUT] = {"Output", OUTPUT_OPTIONS, OUTPUT_OPTION_COUNT, current_output, choose_output, describe_output},
+#if !defined(ECHO_BOARD_NEO) && !defined(ECHO_NEO_SIM)
+    [CHOICE_OUTPUT] = {"Output", OUTPUT_OPTIONS, 3, current_output, choose_output, describe_output},
+#endif
     [CHOICE_START] = {"Start screen", START_OPTIONS, START_SCREEN_COUNT, current_start, choose_start, NULL},
     [CHOICE_REPLAY_GAIN] = {"ReplayGain", REPLAY_GAIN_OPTIONS, REPLAY_GAIN_MODE_COUNT, current_replay_gain,
                             choose_replay_gain, NULL},
@@ -380,7 +363,6 @@ static const SettingChoice CHOICES[SETTINGS_CHOICE_COUNT] = {
     [CHOICE_WHEEL_LOCK] = {"Wheel lock", WHEEL_LOCK_OPTIONS, WHEEL_LOCK_MODE_COUNT, current_wheel_lock,
                            choose_wheel_lock, NULL},
     [CHOICE_GAPLESS] = {"Gapless", GAPLESS_OPTIONS, 2, current_gapless, choose_gapless, NULL},
-    [CHOICE_CLICKER] = {"Clicker", CLICKER_OPTIONS, 2, current_clicker, choose_clicker, NULL},
     [CHOICE_BLUETOOTH_OFF] = {"Bluetooth off", BLUETOOTH_OFF_OPTIONS, BLUETOOTH_OFF_OPTION_COUNT,
                               current_bluetooth_off, choose_bluetooth_off, NULL},
     [CHOICE_DIM] = {"Dim before off", DIM_OPTIONS, DIM_OPTION_COUNT, current_dim, choose_dim, NULL},
@@ -469,13 +451,33 @@ static const char *volume_limit_label(const void *context)
     return screens->context.store->settings.volume_limit < SETTINGS_VOLUME_MAX ? "On" : "Off";
 }
 
-static ScreenAction request_rescan(void *context)
+static const char *const RESCAN_OPTIONS[] = {"Cancel", "Rescan library"};
+
+static int current_rescan(const void *context)
+{
+    (void)context;
+    return 0;
+}
+
+static void choose_rescan(void *context, int index)
 {
     SettingsContext *settings = context;
-    if (settings->rescan_requested != NULL) {
+    if (index == 1 && settings->rescan_requested != NULL) {
         *settings->rescan_requested = true;
     }
-    return screen_action_none();
+}
+
+static ScreenAction request_rescan(void *context)
+{
+    SettingsScreens *screens = context;
+    ChoiceConfig config = {.title = "Rescan library",
+                           .options = RESCAN_OPTIONS,
+                           .option_count = 2,
+                           .current = current_rescan,
+                           .choose = choose_rescan,
+                           .context = &screens->context,
+                           .theme = screens->theme};
+    return screen_action_push(choice_screen_init(&screens->choice, config));
 }
 
 ScreenAction settings_screens_open_language(SettingsScreens *screens)
@@ -511,7 +513,6 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
                                             .context = &screens->volume_limit, .value = volume_limit_label,
                                             .opens = true};
     screens->playback_items[3] = make_choice_item(screens, CHOICE_REPLAY_GAIN);
-    screens->playback_items[4] = make_choice_item(screens, CHOICE_CLICKER);
     menu_screen_init(&screens->playback_menu, (MenuConfig){
         .title = "Playback",
         .items = screens->playback_items,
@@ -528,10 +529,14 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
         .opens = true
     };
     screens->audio_items[1] = make_choice_item(screens, CHOICE_GAIN);
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    screens->audio_items[3] = make_choice_item(screens, CHOICE_GAPLESS);
+#else
     screens->audio_items[2] = make_choice_item(screens, CHOICE_OUTPUT);
     screens->audio_items[4] = make_choice_item(screens, CHOICE_GAPLESS);
+#endif
     bluetooth_screen_init(&screens->bluetooth, theme);
-    screens->audio_items[3] = (MenuItem){
+    screens->audio_items[SETTINGS_AUDIO_COUNT - 2] = (MenuItem){
         .label = "Bluetooth",
         .select = bluetooth_screen_open,
         .context = &screens->bluetooth,
@@ -575,8 +580,8 @@ Screen *settings_screens_init(SettingsScreens *screens, SettingsContext context,
     screens->system_items[1] = (MenuItem){
         .label = "Rescan library",
         .select = request_rescan,
-        .context = &screens->context,
-        .opens = false
+        .context = screens,
+        .opens = true
     };
     menu_screen_init(&screens->system_menu, (MenuConfig){
         .title = "System",

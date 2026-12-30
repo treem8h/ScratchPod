@@ -100,6 +100,26 @@ static void a_full_stack_refuses_pushes(void)
     CHECK_EQUAL(0, fakes[FAKE_COUNT - 1].entered);
 }
 
+static void pushing_the_screen_below_the_top_goes_back_to_it(void)
+{
+    ScreenStack stack = stack_with_root();
+    CHECK(screen_stack_apply(&stack, screen_action_push(&fakes[1].screen), 200));
+    CHECK(screen_stack_apply(&stack, screen_action_push(&fakes[2].screen), 300));
+    CHECK(screen_stack_apply(&stack, screen_action_push(&fakes[1].screen), 400));
+    CHECK_EQUAL(2, screen_stack_depth(&stack));
+    CHECK(screen_stack_top(&stack) == &fakes[1].screen);
+}
+
+static void eight_folders_deep_still_leaves_room_for_now_playing(void)
+{
+    ScreenStack stack = stack_with_root();
+    for (int index = 1; index < 8; index++) {
+        CHECK(screen_stack_apply(&stack, screen_action_push(&fakes[index].screen), 200));
+    }
+    CHECK(screen_stack_apply(&stack, screen_action_push(&fakes[8].screen), 300));
+    CHECK_EQUAL(9, screen_stack_depth(&stack));
+}
+
 static void pushing_nothing_is_refused(void)
 {
     ScreenStack stack = stack_with_root();
@@ -134,6 +154,8 @@ int main(void)
         TEST_CASE(a_full_stack_refuses_pushes),
         TEST_CASE(pushing_nothing_is_refused),
         TEST_CASE(the_none_action_changes_nothing),
+        TEST_CASE(pushing_the_screen_below_the_top_goes_back_to_it),
+        TEST_CASE(eight_folders_deep_still_leaves_room_for_now_playing),
         TEST_CASE(screens_without_an_enter_callback_can_be_shown),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));

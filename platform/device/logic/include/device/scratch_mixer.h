@@ -109,7 +109,6 @@ void scratch_mixer_render(ScratchMixer *mixer, uint32_t *ring, uint32_t ring_fra
                           uint32_t frames);
 void scratch_mixer_skip(ScratchMixer *mixer, uint32_t frames);
 int32_t scratch_mixer_unit_speed(const ScratchMixer *mixer);
-void scratch_click_mix(uint32_t *ring, uint32_t ring_frames, uint32_t start, uint32_t room, uint32_t rate);
 uint32_t scratch_bed_clear(uint32_t *ring, uint32_t ring_frames, uint32_t consumed, uint32_t *produced);
 ScratchTuning scratch_tuning_defaults(void);
 void scratch_tuning_read(ScratchTuning *tuning, ScratchTuningReader *reader, const char *text,

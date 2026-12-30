@@ -7,14 +7,15 @@ void key_scanner_init(KeyScanner *scanner)
     *scanner = (KeyScanner){.power_armed = false};
 }
 
-static void push(KeyScanner *scanner, HalKeyTransition transition)
+static bool push(KeyScanner *scanner, HalKeyTransition transition)
 {
     if (scanner->count == KEY_SCANNER_QUEUE_CAPACITY) {
-        return;
+        return false;
     }
     uint32_t tail = (uint32_t)(scanner->head + scanner->count) % KEY_SCANNER_QUEUE_CAPACITY;
     scanner->queue[tail] = transition;
     scanner->count++;
+    return true;
 }
 
 static uint8_t gate_power(KeyScanner *scanner, uint8_t mask)
@@ -32,12 +33,12 @@ static void emit_changes(KeyScanner *scanner, uint8_t mask, uint32_t time_ms)
         bool pressed = pass == 1;
         for (int key = 0; key < KEY_COUNT; key++) {
             uint8_t bit = (uint8_t)(1u << key);
-            if ((changed & bit) != 0 && ((mask & bit) != 0) == pressed) {
-                push(scanner, (HalKeyTransition){(Key)key, pressed, time_ms});
+            if ((changed & bit) != 0 && ((mask & bit) != 0) == pressed &&
+                push(scanner, (HalKeyTransition){(Key)key, pressed, time_ms})) {
+                scanner->stable ^= bit;
             }
         }
     }
-    scanner->stable = mask;
 }
 
 void key_scanner_sample(KeyScanner *scanner, uint8_t pressed_mask, uint32_t time_ms)
@@ -62,5 +63,5 @@ bool key_scanner_next(KeyScanner *scanner, HalKeyTransition *transition)
 
 void key_scanner_push_transition(KeyScanner *scanner, HalKeyTransition transition)
 {
-    push(scanner, transition);
+    (void)push(scanner, transition);
 }

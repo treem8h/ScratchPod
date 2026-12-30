@@ -97,7 +97,7 @@ static void install(const UpdateFile *update, const UpdateStorage *storage, bool
     } else {
         app_show_notice("Update failed", "Copy the file again and retry before turning off.");
     }
-    board_wait_for_key();
+    board_wait_for_key(0);
 }
 
 void update_after_usb(void)
@@ -121,6 +121,6 @@ void update_after_usb(void)
         string_builder_append(&builder, name);
         string_builder_append(&builder, " isn't a valid image for this player.");
         app_show_notice("Update not installed", text);
-        board_wait_for_key();
+        board_wait_for_key(0);
     }
 }

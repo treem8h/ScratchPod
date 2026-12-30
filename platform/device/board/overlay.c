@@ -57,7 +57,8 @@ const void *hal_system_load_rescan_code(void)
     bool loaded = hal_file_read(file, 0, header, HEADER_BYTES);
     uint32_t size = le32((const uint8_t *)header + 4);
     loaded = loaded && le32((const uint8_t *)header) == OVERLAY_MAGIC &&
-             size >= HEADER_BYTES && size <= OVERLAY_CAPACITY && file.size == size;
+             size >= HEADER_BYTES && size <= OVERLAY_CAPACITY && file.size == size &&
+             (le32((const uint8_t *)header + 12) | 1u) == board_firmware_fingerprint();
     if (loaded) {
         loaded = hal_file_read(file, 0, (void *)(uintptr_t)OVERLAY_BASE, size);
     }

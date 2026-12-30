@@ -2,6 +2,7 @@
 #include <stdio.h>
 
 #include "check.h"
+#include "spoken_library.h"
 #include "core/hash.h"
 #include "default_theme.h"
 #include "fake_hal.h"
@@ -203,9 +204,9 @@ static void side_buttons_setting_offers_three_modes_and_saves_hybrid(void)
     CHECK(choice != NULL);
     if (!choice) return;
     CHECK_EQUAL(3, screens.choice.config.option_count);
-    CHECK(strcmp("Volume up/down", screens.choice.config.options[0]) == 0);
-    CHECK(strcmp("Previous/next track", screens.choice.config.options[1]) == 0);
-    CHECK(strcmp("Hybrid", screens.choice.config.options[2]) == 0);
+    CHECK(strcmp("Volume", screens.choice.config.options[0]) == 0);
+    CHECK(strcmp("Tracks", screens.choice.config.options[1]) == 0);
+    CHECK(strcmp("Both", screens.choice.config.options[2]) == 0);
     choice->enter(choice->context, 0);
     choice->handle_key(choice->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 10);
     choice->handle_key(choice->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 15);
@@ -284,6 +285,50 @@ static void about_shows_library_counts_duration_and_version(void)
                 (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, 2).type);
     stats->screen.enter(stats, 3);
 }
+static void rescan_asks_first_and_cancel_is_the_default(void)
+{
+    fake_hal_reset();
+    SettingsStore store = {.settings = settings_defaults()};
+    bool rescan = false;
+    SettingsScreens screens;
+    settings_screens_init(&screens, (SettingsContext){.store = &store, .rescan_requested = &rescan},
+                          &DEFAULT_THEME);
+    const MenuItem *item = find_item(&screens, "Rescan library");
+    CHECK(item != NULL);
+    if (!item) return;
+    Screen *choice = item->select(item->context).target;
+    CHECK(choice != NULL && !rescan);
+    if (!choice) return;
+    choice->enter(choice->context, 0);
+    CHECK_EQUAL(SCREEN_ACTION_POP, choice->handle_key(choice->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 10).type);
+    CHECK(!rescan);
+    choice = item->select(item->context).target;
+    choice->enter(choice->context, 20);
+    choice->handle_key(choice->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 30);
+    choice->handle_key(choice->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 40);
+    CHECK(rescan);
+}
+
+static void about_counts_what_the_music_lists_show(void)
+{
+    fake_hal_reset();
+    static SpokenLibrary spoken;
+    const Library *library = spoken_library_open(&spoken);
+    StatsScreen stats;
+    stats_screen_init(&stats, library, &DEFAULT_THEME);
+    stats.screen.enter(&stats, 0);
+    for (int i = 0; i < 8; i++) stats.screen.update(&stats, (uint32_t)i);
+    uint32_t songs = browse_count(library, browse_root_query(BROWSE_ALL_SONGS));
+    CHECK(songs < library_count(library, LIBRARY_TRACKS));
+    char text[16];
+    snprintf(text, sizeof text, "%u", (unsigned)songs);
+    CHECK(strcmp(text, stats.values[0]) == 0);
+    snprintf(text, sizeof text, "%u", (unsigned)browse_count(library, browse_root_query(BROWSE_ALBUMS)));
+    CHECK(strcmp(text, stats.values[2]) == 0);
+    CHECK(stats.duration_ms == (uint64_t)songs * SPOKEN_SONG_MS);
+    spoken_library_close(&spoken);
+}
+
 static void stats_handle_unreadable_library_and_large_durations(void)
 {
     fake_hal_reset();
@@ -312,7 +357,8 @@ static void stats_handle_unreadable_library_and_large_durations(void)
     CHECK(strcmp(stats.values[3], "0h 0m") == 0);
 }
 
-static void neo_only_offers_35mm_and_migrates_old_balanced_settings(void)
+#if defined(ECHO_NEO_SIM)
+static void neo_hides_output_and_migrates_old_balanced_settings(void)
 {
     fake_hal_reset();
     SettingsStore old = {.settings = settings_defaults()};
@@ -325,19 +371,18 @@ static void neo_only_offers_35mm_and_migrates_old_balanced_settings(void)
     CHECK_EQUAL(HAL_AUDIO_OUTPUT_SINGLE_ENDED, fake_hal_audio_output());
     SettingsScreens screens;
     settings_screens_init(&screens, (SettingsContext){.store = &loaded}, &DEFAULT_THEME);
-    const MenuItem *item = find_item(&screens, "Output");
-    CHECK(item != NULL);
-    CHECK_EQUAL(SCREEN_ACTION_PUSH, item->select(item->context).type);
-    CHECK_EQUAL(2, screens.choice.config.option_count);
-    CHECK(strcmp("Auto", screens.choice.config.options[0]) == 0);
-    CHECK(strcmp("3.5 mm", screens.choice.config.options[1]) == 0);
-    CHECK_EQUAL(OUTPUT_SINGLE_ENDED, screens.choice.config.current(screens.choice.config.context));
+    CHECK(find_item(&screens, "Output") == NULL);
+    CHECK(find_item(&screens, "Gapless") != NULL);
+    CHECK(find_item(&screens, "Bluetooth") != NULL);
 }
+#endif
 
 int main(int argc, char **argv)
 {
     const TestCase cases[] = {
-        TEST_CASE(neo_only_offers_35mm_and_migrates_old_balanced_settings),
+#if defined(ECHO_NEO_SIM)
+        TEST_CASE(neo_hides_output_and_migrates_old_balanced_settings),
+#endif
         TEST_CASE(side_buttons_setting_offers_three_modes_and_saves_hybrid),
         TEST_CASE(the_ipod_look_is_the_only_theme),
         TEST_CASE(custom_eq_and_replay_gain_survive_reload),
@@ -346,6 +391,8 @@ int main(int argc, char **argv)
         TEST_CASE(invalid_preset_data_is_rejected),
         TEST_CASE(audio_settings_are_reachable),
         TEST_CASE(about_shows_library_counts_duration_and_version),
+        TEST_CASE(about_counts_what_the_music_lists_show),
+        TEST_CASE(rescan_asks_first_and_cancel_is_the_default),
         TEST_CASE(stats_handle_unreadable_library_and_large_durations),
     };
     int result = test_run_all(cases, TEST_CASE_COUNT(cases));

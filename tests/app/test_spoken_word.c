@@ -30,6 +30,7 @@ static bool path_is(const char *actual, const char *expected)
 static void start(void)
 {
     fake_hal_reset();
+    fake_hal_add_file(SPOKEN_STORE_PATH, NULL, 4096);
     player_init(&player, library);
     spoken_store_load(&store, library);
     player_set_resume(&player, spoken_store_resume(&store));
@@ -304,15 +305,15 @@ static void resume_on_a_paused_book_carries_on_playing_it(void)
     CHECK_EQUAL(1, fake_hal_audio_play_count());
 }
 
-static void holding_play_on_a_book_opens_its_chapters(void)
+static void holding_ok_on_a_book_is_play_pause(void)
 {
     start();
+    play(SPOKEN_CHAPTER_TWO_PATH, true);
+    PlayerState state = player_status(&player).state;
     BrowseScreen *books = shelf(SPOKEN_AUDIOBOOK);
     ScreenAction action = press(books, KEY_GESTURE_LONG_PRESS);
-    CHECK_EQUAL(SCREEN_ACTION_PUSH, action.type);
-    BrowseScreen *chapters = action.target->context;
-    CHECK_EQUAL(3, chapters->count);
-    CHECK_EQUAL(SPOKEN_AUDIOBOOK, chapters->shelf);
+    CHECK_EQUAL(SCREEN_ACTION_NONE, action.type);
+    CHECK(state != player_status(&player).state);
 }
 
 static void a_played_episode_says_so_in_its_show(void)
@@ -332,6 +333,27 @@ static void a_played_episode_says_so_in_its_show(void)
     CHECK(strcmp("Played", detail_of(episodes, 0)) == 0);
 }
 
+static void a_save_cut_short_by_power_loss_keeps_the_bookmarks(void)
+{
+    start();
+    play(SPOKEN_CHAPTER_TWO_PATH, true);
+    follow(0);
+    fake_hal_audio_set_position(MIDWAY_MS);
+    player_toggle_pause(&player);
+    follow(1000);
+    uint32_t size = 0;
+    uint8_t *bytes = (uint8_t *)(uintptr_t)fake_hal_file_bytes(SPOKEN_STORE_PATH, &size);
+    CHECK(bytes != NULL && size == 4096);
+    memset(bytes, 0xA5, 16);
+    spoken_store_load(&store, library);
+    Bookmark found;
+    CHECK(spoken_store_track(&store, spoken_library_track(library, SPOKEN_CHAPTER_TWO_PATH), &found));
+    CHECK_EQUAL(MIDWAY_MS, found.position_ms);
+    memset(bytes + BOOKMARKS_SLOT_BYTES, 0, 4096 - BOOKMARKS_SLOT_BYTES);
+    spoken_store_load(&store, library);
+    CHECK(!spoken_store_track(&store, spoken_library_track(library, SPOKEN_CHAPTER_TWO_PATH), &found));
+}
+
 int main(void)
 {
     library = spoken_library_open(&spoken);
@@ -342,6 +364,7 @@ int main(void)
         TEST_CASE(music_still_skips_tracks),
         TEST_CASE(a_chapter_resumes_where_it_stopped),
         TEST_CASE(the_bookmark_is_saved_to_the_card),
+        TEST_CASE(a_save_cut_short_by_power_loss_keeps_the_bookmarks),
         TEST_CASE(a_finished_episode_is_marked_played),
         TEST_CASE(a_played_episode_starts_from_the_top),
         TEST_CASE(the_music_lists_leave_out_spoken_word),
@@ -352,7 +375,7 @@ int main(void)
         TEST_CASE(a_chapter_plays_from_its_start),
         TEST_CASE(a_new_book_lists_only_its_chapters),
         TEST_CASE(resume_on_a_paused_book_carries_on_playing_it),
-        TEST_CASE(holding_play_on_a_book_opens_its_chapters),
+        TEST_CASE(holding_ok_on_a_book_is_play_pause),
         TEST_CASE(a_played_episode_says_so_in_its_show),
     };
     int result = test_run_all(cases, TEST_CASE_COUNT(cases));

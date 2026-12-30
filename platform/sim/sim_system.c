@@ -17,6 +17,36 @@ const char *hal_system_version(void)
     return "simulator";
 }
 
+#if defined(__APPLE__)
+#include <mach-o/getsect.h>
+#include <mach-o/ldsyms.h>
+
+static void firmware_text(uintptr_t *low, uintptr_t *high)
+{
+    unsigned long size = 0;
+    const uint8_t *text = getsegmentdata(&_mh_execute_header, "__TEXT", &size);
+    if (text != NULL) {
+        *low = (uintptr_t)text;
+        *high = (uintptr_t)text + size;
+    }
+}
+#elif defined(__linux__)
+extern char __executable_start;
+extern char etext;
+
+static void firmware_text(uintptr_t *low, uintptr_t *high)
+{
+    *low = (uintptr_t)&__executable_start;
+    *high = (uintptr_t)&etext;
+}
+#else
+static void firmware_text(uintptr_t *low, uintptr_t *high)
+{
+    (void)low;
+    (void)high;
+}
+#endif
+
 bool hal_lang_load(bool italian)
 {
     static uint32_t pack[LANG_PACK_BYTES / 4];
@@ -28,7 +58,10 @@ bool hal_lang_load(bool italian)
                  lang_pack_valid(pack);
         hal_file_close(&file);
     }
-    lang_use(loaded ? pack : NULL, 0, UINTPTR_MAX);
+    uintptr_t low = 0;
+    uintptr_t high = UINTPTR_MAX;
+    firmware_text(&low, &high);
+    lang_use(loaded ? pack : NULL, low, high);
     return loaded;
 }
 

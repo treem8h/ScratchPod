@@ -56,7 +56,7 @@ static void run_job(void)
         if (fake.narrow_only) {
             sum = (int32_t)(uint32_t)sum;
         }
-        samples[index] += (int32_t)(sum >> shift);
+        samples[index] = (int32_t)((uint32_t)samples[index] + (uint32_t)(sum >> shift));
     }
     fake.jobs++;
     fake.done = true;

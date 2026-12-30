@@ -11,7 +11,6 @@ enum {
     LINE_CAPACITY = 640,
     TOP_GAP = 8,
     LINE_GAP = 6,
-    EASE = 4,
     PEEK_BYTES = 20,
     COMMENT_BLOCK = 4,
     LAST_BLOCK = 0x80,
@@ -159,14 +158,31 @@ static uint32_t read_lyrics(const char *path, char *buffer, uint32_t capacity)
     return length;
 }
 
+static int text_width_of(const LyricsScreen *lyrics)
+{
+    return theme_content_area(lyrics->theme).width - 2 * lyrics->theme->metrics.padding;
+}
+
+static void measure(LyricsScreen *lyrics)
+{
+    const Font *font = lyrics->theme->fonts.body;
+    int32_t y = 0;
+    for (int line = 0; line < lyrics->count; line++) {
+        lyrics->lines[line].top = y;
+        int height = label_wrapped_height(font, lyrics->text + lyrics->lines[line].offset, text_width_of(lyrics));
+        y += (height > 0 ? height : font_line_height(font)) + LINE_GAP;
+    }
+    lyrics->height = y;
+}
+
 static void load(LyricsScreen *lyrics, uint16_t track)
 {
     lyrics->loaded = true;
     lyrics->track = track;
     lyrics->count = 0;
     lyrics->scroll = 0;
-    lyrics->target = 0;
     lyrics->followed = -1;
+    lyrics->current = -1;
     lyrics->manual_until_ms = 0;
     CoverCache *covers = lyrics->covers;
     char path[PLAYER_PATH_CAPACITY];
@@ -179,33 +195,23 @@ static void load(LyricsScreen *lyrics, uint16_t track)
     uint32_t capacity = (uint32_t)(sizeof covers->full - LINE_CAPACITY * sizeof(LyricsLine));
     if (read_lyrics(path, lyrics->text, capacity) > 0) {
         lyrics->count = lyrics_parse(lyrics->text, lyrics->lines, LINE_CAPACITY, &lyrics->synced);
+        measure(lyrics);
     }
 }
 
-static int text_width_of(const LyricsScreen *lyrics)
+static bool lost(const LyricsScreen *lyrics)
 {
-    return theme_content_area(lyrics->theme).width - 2 * lyrics->theme->metrics.padding;
-}
-
-static int line_height(const LyricsScreen *lyrics, int line)
-{
-    const Font *font = lyrics->theme->fonts.body;
-    int height = label_wrapped_height(font, lyrics->text + lyrics->lines[line].offset, text_width_of(lyrics));
-    return (height > 0 ? height : font_line_height(font)) + LINE_GAP;
+    return lyrics->count > 0 && lyrics->covers->full_state != COVER_EMPTY;
 }
 
 static int32_t line_top(const LyricsScreen *lyrics, int line)
 {
-    int32_t y = 0;
-    for (int index = 0; index < line && index < lyrics->count; index++) {
-        y += line_height(lyrics, index);
-    }
-    return y;
+    return line < lyrics->count ? lyrics->lines[line].top : lyrics->height;
 }
 
 static int32_t clamp_scroll(const LyricsScreen *lyrics, int32_t value)
 {
-    int32_t last = line_top(lyrics, lyrics->count) - theme_content_area(lyrics->theme).height / 2;
+    int32_t last = lyrics->height - theme_content_area(lyrics->theme).height / 2;
     value = value > last ? last : value;
     return value < 0 ? 0 : value;
 }
@@ -215,23 +221,18 @@ static void update(void *context, uint32_t now_ms)
     LyricsScreen *lyrics = context;
     lyrics->now_ms = now_ms;
     PlayerStatus status = player_status(lyrics->player);
-    if (status.has_track && (!lyrics->loaded || status.track != lyrics->track)) {
+    if (status.has_track && (!lyrics->loaded || status.track != lyrics->track || lost(lyrics))) {
         load(lyrics, status.track);
     }
-    if (lyrics->count == 0) {
+    if (lyrics->count == 0 || !lyrics->synced || lost(lyrics)) {
         return;
     }
-    if (lyrics->synced && (int32_t)(now_ms - lyrics->manual_until_ms) >= 0) {
-        int current = lyrics_current_line(lyrics->lines, lyrics->count, status.position_ms);
-        if (current != lyrics->followed) {
-            lyrics->followed = (int16_t)current;
-            lyrics->target =
-                clamp_scroll(lyrics, line_top(lyrics, current) - theme_content_area(lyrics->theme).height / 3);
-        }
+    lyrics->current = (int16_t)lyrics_current_line(lyrics->lines, lyrics->count, status.position_ms);
+    if ((int32_t)(now_ms - lyrics->manual_until_ms) >= 0 && lyrics->current != lyrics->followed) {
+        lyrics->followed = lyrics->current;
+        lyrics->scroll =
+            clamp_scroll(lyrics, line_top(lyrics, lyrics->current) - theme_content_area(lyrics->theme).height / 3);
     }
-    int32_t step = (lyrics->target - lyrics->scroll) / EASE;
-    step = step != 0 ? step : lyrics->target > lyrics->scroll ? 1 : lyrics->target < lyrics->scroll ? -1 : 0;
-    lyrics->scroll += step;
 }
 
 static void enter(void *context, uint32_t now_ms)
@@ -249,12 +250,17 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
     if (direction == 0) {
         return navigation.intent == NAVIGATION_SELECT ? screen_action_pop() : navigation_exit_action(event);
     }
-    if (lyrics->count > 0) {
-        lyrics->target = clamp_scroll(lyrics, lyrics->target + direction * font_line_height(lyrics->theme->fonts.body));
+    if (lyrics->count > 0 && !lost(lyrics)) {
+        lyrics->scroll = clamp_scroll(lyrics, lyrics->scroll + direction * font_line_height(lyrics->theme->fonts.body));
         lyrics->manual_until_ms = now_ms + MANUAL_MS;
         lyrics->followed = -1;
     }
     return screen_action_none();
+}
+
+uint32_t lyrics_frame_key(const LyricsScreen *lyrics)
+{
+    return (uint32_t)lyrics->scroll * 4099u + (uint32_t)lyrics->current * 131u + lyrics->count * 2u + lyrics->loaded;
 }
 
 static void draw(void *context, Canvas *canvas)
@@ -264,26 +270,22 @@ static void draw(void *context, Canvas *canvas)
     Rect content = theme_content_area(theme);
     canvas_fill_rect(canvas, content, COLOR_RGB(255, 255, 255));
     header_draw(canvas, theme, "Lyrics");
-    if (lyrics->count == 0) {
+    if (lyrics->count == 0 || lost(lyrics)) {
         TextStyle style = {.font = theme->fonts.body, .color = theme->colors.text_secondary};
-        const char *text = lyrics->loaded ? "No lyrics" : "";
+        const char *text = lyrics->loaded && lyrics->count == 0 ? "No lyrics" : "";
         label_draw(canvas, style, (Label){label_centered_area(style.font, content, text), text});
         return;
     }
-    int current = lyrics->synced ? lyrics_current_line(lyrics->lines, lyrics->count,
-                                                       player_status(lyrics->player).position_ms)
-                                 : -1;
-    int width = text_width_of(lyrics);
-    int32_t y = content.y + TOP_GAP - lyrics->scroll;
-    for (int line = 0; line < lyrics->count && y < content.y + content.height; line++) {
-        int height = line_height(lyrics, line);
+    int32_t origin = content.y + TOP_GAP - lyrics->scroll;
+    for (int line = 0; line < lyrics->count && origin + line_top(lyrics, line) < content.y + content.height; line++) {
+        int32_t y = origin + line_top(lyrics, line);
+        int height = (int)(line_top(lyrics, line + 1) - line_top(lyrics, line));
         if (y + height > content.y) {
-            bool lit = !lyrics->synced || line == current;
+            bool lit = !lyrics->synced || line == lyrics->current;
             TextStyle style = {.font = theme->fonts.body, .color = lit ? COLOR_RGB(0, 0, 0) : COLOR_RGB(142, 142, 147)};
-            Rect area = {content.x + theme->metrics.padding, (int)y, width, height - LINE_GAP};
+            Rect area = {content.x + theme->metrics.padding, (int)y, text_width_of(lyrics), height - LINE_GAP};
             label_draw_wrapped(canvas, style, area, lyrics->text + lyrics->lines[line].offset);
         }
-        y += height;
     }
     header_draw(canvas, theme, "Lyrics");
 }
@@ -291,7 +293,7 @@ static void draw(void *context, Canvas *canvas)
 Screen *lyrics_screen_init(LyricsScreen *lyrics, Player *player, CoverCache *covers, const Theme *theme)
 {
     *lyrics = (LyricsScreen){.player = player, .covers = covers, .theme = theme};
-    lyrics->screen = (Screen){.title = "Lyrics", .context = lyrics, .stays_on_wake = true, .enter = enter,
+    lyrics->screen = (Screen){.title = "Lyrics", .context = lyrics, .stays_on_wake = true, .calm = true, .enter = enter,
                               .handle_key = handle_key,
                               .update = update, .draw = draw};
     return &lyrics->screen;

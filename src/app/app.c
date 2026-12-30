@@ -16,7 +16,7 @@
 #include "core/string_builder.h"
 #include "cover_cache.h"
 #include "default_theme.h"
-#include "favorites_store.h"
+#include "ratings_store.h"
 #include "gfx/frame_diff.h"
 #include "gfx/strip_renderer.h"
 #include "hal/audio.h"
@@ -88,7 +88,6 @@ typedef struct AppState {
     LibraryStore library;
     Player player;
     SettingsStore settings;
-    FavoritesStore favorites;
     SpokenStore spoken;
     CoverCache covers;
     PowerPolicy power;
@@ -119,6 +118,8 @@ typedef struct AppState {
     WheelLock wheel_lock;
     HalAudioJack jack;
     uint32_t woke_ms;
+    uint32_t started_ms;
+    bool jack_settled;
     uint32_t events;
     uint32_t frame_key;
     uint32_t drawn_ms;
@@ -138,6 +139,12 @@ static const uint32_t CHORD_MS = 80;
 static const uint32_t JACK_SETTLE_MS = 4000;
 static bool volume_hud;
 static uint32_t volume_hud_until_ms;
+static uint32_t remote_toggle_ms;
+static const uint32_t REMOTE_TOGGLE_GAP_MS = 400;
+static bool power_backed;
+static uint32_t power_back_ms;
+static const uint32_t HOME_POWER_GUARD_MS = 700;
+static const int HEADPHONE_VOLUME_STEPS = 3;
 #endif
 
 static const FadeTiming SPLASH_TIMING = {.fade_ms = 150, .hold_ms = 100, .rising = true};
@@ -173,6 +180,14 @@ static bool fade_running_now(void)
 
 static void use_screen_key_behaviors(void);
 
+static bool on_stack(const Screen *screen)
+{
+    for (int index = 0; index < screen_stack_depth(&app.stack); index++) {
+        if (app.stack.screens[index] == screen) return true;
+    }
+    return false;
+}
+
 static bool in_scratch(void)
 {
     return app.screens.scratch.module != NULL && screen_stack_depth(&app.stack) > 0 &&
@@ -181,6 +196,7 @@ static bool in_scratch(void)
 
 static void open_scratch_anywhere(uint32_t now_ms)
 {
+    if (on_stack(app.screens.scratch.screen)) return;
     if (screen_stack_apply(&app.stack, app_screens_open_scratch(&app.screens.scratch), now_ms)) {
         use_screen_key_behaviors();
     }
@@ -233,16 +249,18 @@ static void read_input(void)
     while (hal_input_next_transition(&transition)) {
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
         const HalScratchModule *scratch = app.screens.scratch.module;
-        bool locked = app.wheel_lock.active && app.power.display_on;
+        bool locked = app.wheel_lock.active || !app.power.display_on;
         if ((chord_keys & (1u << transition.key)) != 0 && chord_input(transition)) {
             continue;
         }
         if (in_scratch() && transition.key != KEY_POWER && !locked) {
-            if (app.power.display_on) {
-                app.power.last_activity_ms = transition.time_ms;
-                app.power.awake_ms = transition.time_ms;
-            }
+            app.power.last_activity_ms = transition.time_ms;
+            app.power.awake_ms = transition.time_ms;
             scratch->raw(transition);
+            if (!transition.pressed) {
+                app_drop_key_release(transition.key);
+                volume_pending = volume_pending && volume_key != transition.key;
+            }
             if (scratch->take_exit()) {
                 key_tracker_key_down(&app.keys, KEY_BACK, transition.time_ms);
                 key_tracker_key_up(&app.keys, KEY_BACK, transition.time_ms);
@@ -366,14 +384,27 @@ static void use_screen_key_behaviors(void)
 static bool opens_now_playing(KeyEvent event)
 {
     return event.key == KEY_MENU && event.gesture == KEY_GESTURE_PRESS &&
-           player_status(&app.player).has_track && top_screen() != &app.screens.now_playing.screen;
+           app.player.has_track && top_screen() != &app.screens.now_playing.screen &&
+           top_screen() != &app.screens.quiz.screen;
+}
+
+static ScreenAction push_now_playing(void)
+{
+    Screen *now_playing = &app.screens.now_playing.screen;
+    int depth = screen_stack_depth(&app.stack);
+    for (int index = depth - 2; index >= 0; index--) {
+        if (app.stack.screens[index] == now_playing) {
+            app.stack.depth = index + 2;
+            break;
+        }
+        if (app.stack.screens[index + 1] == app.screens.scratch.screen) break;
+    }
+    return screen_action_push(now_playing);
 }
 
 static ScreenAction now_playing_action(void)
 {
-    return top_screen() == &app.screens.up_next.screen
-               ? screen_action_pop()
-               : screen_action_push(&app.screens.now_playing.screen);
+    return top_screen() == &app.screens.up_next.screen ? screen_action_pop() : push_now_playing();
 }
 
 static void start_slide(Screen *leaving, int depth_before, uint32_t now_ms)
@@ -395,16 +426,10 @@ static void dispatch_to_screen(KeyEvent event, uint32_t now_ms)
 {
     Screen *screen = top_screen();
     int depth_before = screen_stack_depth(&app.stack);
-    if ((event.key == KEY_WHEEL_UP || event.key == KEY_WHEEL_DOWN) && app.settings.settings.clicker
-#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
-        && screen != app.screens.scratch.screen
-#endif
-    ) {
-        hal_audio_click();
-    }
-    ScreenAction action = opens_now_playing(event)
-                              ? now_playing_action()
-                              : screen->handle_key(screen->context, event, now_ms);
+    bool now_playing = opens_now_playing(event);
+    if (now_playing) bluetooth_manager_pairing(false);
+    ScreenAction action = now_playing ? now_playing_action()
+                                      : screen->handle_key(screen->context, event, now_ms);
     if (screen_stack_apply(&app.stack, action, now_ms)) {
         use_screen_key_behaviors();
         start_slide(screen, depth_before, now_ms);
@@ -423,15 +448,18 @@ static void show_now_playing(uint32_t now_ms)
 {
     app.woke_ms = now_ms;
     if (may_show_now_playing() &&
-        screen_stack_apply(&app.stack, screen_action_push(&app.screens.now_playing.screen),
-                           now_ms)) {
+        screen_stack_apply(&app.stack, push_now_playing(), now_ms)) {
         use_screen_key_behaviors();
     }
 }
 
-static void run_background(KeyEvent event)
+_Static_assert((int)BLUETOOTH_REMOTE_VOLUME_DOWN == (int)NOW_PLAYING_VOLUME_DOWN &&
+               (int)BLUETOOTH_REMOTE_TOGGLE == (int)NOW_PLAYING_TOGGLE_PAUSE,
+               "BluetoothRemote mirrors the first NowPlayingCommand values");
+
+static void run_command(NowPlayingCommand command)
 {
-    switch (now_playing_command_for(event, false)) {
+    switch (command) {
     case NOW_PLAYING_TOGGLE_PAUSE:
         player_toggle_pause(&app.player);
         break;
@@ -465,7 +493,8 @@ static void show_volume(uint32_t now_ms)
 
 static bool volume_hud_visible(void)
 {
-    return volume_hud && !deadline_reached(app.now_ms, volume_hud_until_ms);
+    if (volume_hud && deadline_reached(app.now_ms, volume_hud_until_ms)) volume_hud = false;
+    return volume_hud;
 }
 
 bool app_volume_hud_visible(void)
@@ -484,8 +513,14 @@ static void dispatch_event(KeyEvent event, uint32_t now_ms)
 {
     app.events++;
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    bool dark_skip = false;
     if ((event.key == KEY_VOLUME_UP || event.key == KEY_VOLUME_DOWN) &&
         app.settings.settings.side_buttons != SIDE_BUTTONS_HYBRID) {
+        if (!app.power.display_on && app.settings.settings.side_buttons == SIDE_BUTTONS_VOLUME &&
+            event.gesture != KEY_GESTURE_PRESS) {
+            if (event.gesture == KEY_GESTURE_REPEAT) return;
+            dark_skip = true;
+        }
         event.gesture = KEY_GESTURE_PRESS;
     }
 #endif
@@ -499,8 +534,14 @@ static void dispatch_event(KeyEvent event, uint32_t now_ms)
         return;
     }
     if (event.key == KEY_POWER && event.gesture == KEY_GESTURE_PRESS && app.power.display_on &&
-        !app.wheel_lock.active && screen_stack_depth(&app.stack) > 1) {
-        event.key = KEY_BACK;
+        !app.wheel_lock.active) {
+        if (screen_stack_depth(&app.stack) > 1) {
+            event.key = KEY_BACK;
+            power_backed = true;
+            power_back_ms = now_ms;
+        } else if (power_backed && !deadline_reached(now_ms, power_back_ms + HOME_POWER_GUARD_MS)) {
+            return;
+        }
     }
 #endif
     bool was_dark = !app.power.display_on;
@@ -521,11 +562,17 @@ static void dispatch_event(KeyEvent event, uint32_t now_ms)
         return;
     }
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    if ((event.key == KEY_WHEEL_UP || event.key == KEY_WHEEL_DOWN) && !was_dark &&
+        volume_hud_visible() && top_screen() != &app.screens.quiz.screen) {
+        player_change_volume(&app.player, event.key == KEY_WHEEL_DOWN ? 1 : -1);
+        show_volume(now_ms);
+        return;
+    }
     if ((!outcome.consumed || outcome.background) &&
         (event.key == KEY_VOLUME_UP || event.key == KEY_VOLUME_DOWN)) {
         int direction = event.key == KEY_VOLUME_UP ? 1 : -1;
         SideButtons mode = app.settings.settings.side_buttons;
-        if (mode == SIDE_BUTTONS_TRACKS ||
+        if (mode == SIDE_BUTTONS_TRACKS || dark_skip ||
             (mode == SIDE_BUTTONS_HYBRID && event.gesture == KEY_GESTURE_PRESS)) {
             player_skip(&app.player, direction);
         } else {
@@ -538,7 +585,7 @@ static void dispatch_event(KeyEvent event, uint32_t now_ms)
     if (outcome.shutdown) {
         shut_down(GOODBYE_TEXT);
     } else if (outcome.background) {
-        run_background(event);
+        run_command(now_playing_command_for(event, false));
     } else if (!outcome.consumed) {
         dispatch_to_screen(event, now_ms);
     }
@@ -558,22 +605,31 @@ static void dispatch_key_events(uint32_t now_ms)
             ok_pending = false;
             dispatch_event((KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, now_ms);
         }
+        uint8_t double_ok = app.display_on ? top_screen()->double_ok : SCREEN_DOUBLE_OK_BACK;
         if (event.key == KEY_PLAY && event.gesture == KEY_GESTURE_LONG_PRESS) {
             app.power.last_activity_ms = now_ms;
-            player_toggle_pause(&app.player);
+            if (app.display_on && top_screen()->hold_ok) {
+                dispatch_event(event, now_ms);
+            } else {
+                player_toggle_pause(&app.player);
+            }
             continue;
         }
         if (event.key == KEY_PLAY && event.gesture == KEY_GESTURE_PRESS) {
-            if (ok_pending) {
+            if (double_ok == SCREEN_DOUBLE_OK_NONE) {
+                dispatch_event(event, now_ms);
+            } else if (ok_pending) {
                 ok_pending = false;
-                if (app.display_on) {
+                if (double_ok == SCREEN_DOUBLE_OK_CONTROLS) {
+                    dispatch_event((KeyEvent){KEY_MENU, KEY_GESTURE_LONG_PRESS}, now_ms);
+                } else if (app.display_on) {
                     dispatch_event((KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, now_ms);
                 } else {
                     player_skip(&app.player, 1);
                 }
             } else {
                 ok_pending = true;
-                ok_deadline = now_ms + 300u;
+                ok_deadline = now_ms + NOW_PLAYING_OK_DELAY_MS;
             }
             continue;
         }
@@ -605,7 +661,11 @@ static bool battery_empty(uint32_t now_ms)
     (void)plugged;
 #else
     MessageConfig *charge = &app.charging.config;
-    if (plugged && player_status(&app.player).state != PLAYER_PLAYING && top_screen() != &app.charging.screen) {
+    if (!battery.usb_power && top_screen() == &app.charging.screen) {
+        screen_stack_apply(&app.stack, screen_action_pop(), now_ms);
+        use_screen_key_behaviors();
+    }
+    if (plugged && app.player.state != PLAYER_PLAYING && !on_stack(&app.charging.screen) && !in_scratch()) {
         message_screen_init(&app.charging, (MessageConfig){.title = "Charging", .message = "", .theme = &APP_THEME,
                                                            .icon = MESSAGE_ICON_BATTERY});
         screen_stack_apply(&app.stack, screen_action_push(&app.charging.screen), now_ms);
@@ -621,19 +681,8 @@ static bool battery_empty(uint32_t now_ms)
 
 static void keep_awake_while_busy(uint32_t now_ms)
 {
-    if (app.usb_power || player_status(&app.player).state == PLAYER_PLAYING ||
-        clock_alarm_armed(&app.settings.settings)) {
+    if (app.usb_power || app.player.state == PLAYER_PLAYING) {
         power_policy_stay_awake(&app.power, now_ms);
-    }
-    if (clock_alarm_due(&app.settings.settings, now_ms)) {
-        power_policy_wake(&app.power, now_ms);
-        PlayerStatus status = player_status(&app.player);
-        if (!status.has_track) {
-            player_play_list(&app.player, browse_root_query(BROWSE_ALL_SONGS), 0, now_ms);
-        } else if (status.state != PLAYER_PLAYING) {
-            player_toggle_pause(&app.player);
-        }
-        toast_show(&app.toast, "Alarm", now_ms);
     }
 }
 
@@ -752,7 +801,7 @@ static void draw_frame(void *context, Canvas *canvas)
     }
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
     if (volume_hud_visible() && screen != &app.screens.now_playing.screen) {
-        now_playing_draw_volume_hud(canvas, &APP_THEME, player_status(&app.player).volume);
+        now_playing_draw_volume_hud(canvas, &APP_THEME, app.player.volume);
     }
 #endif
     toast_draw(&state->toast, canvas, &APP_THEME);
@@ -788,7 +837,7 @@ static StatusBarState current_status_bar(void)
 {
     HalBattery battery = hal_power_battery();
     return (StatusBarState){
-        .playback = playback_of(player_status(&app.player).state),
+        .playback = playback_of(app.player.state),
         .battery_known = battery.known,
         .battery_percent = battery.percent,
         .charging = battery.charging,
@@ -830,6 +879,9 @@ static bool frame_wanted(uint32_t now_ms)
     if (top_screen() == &app.screens.now_playing.screen) {
         key = key * 31u + now_playing_frame_key(&app.screens.now_playing);
     }
+    if (top_screen() == &app.screens.lyrics.screen) {
+        key = key * 31u + lyrics_frame_key(&app.screens.lyrics);
+    }
     bool changed = key != app.frame_key;
     app.frame_key = key;
     return changed || app.moving || !top_screen()->calm || now_ms - app.drawn_ms >= 1000u;
@@ -854,7 +906,6 @@ static void start_playback(void)
     player_init(&app.player, &app.library.library);
     settings_store_restore_playback(&app.settings, &app.player, hal_clock_microseconds());
     player_restore(&app.player);
-    favorites_store_load(&app.favorites, &app.library.library);
     spoken_store_load(&app.spoken, &app.library.library);
     player_set_resume(&app.player, spoken_store_resume(&app.spoken));
     cover_cache_open(&app.covers, &app.library.library);
@@ -886,7 +937,6 @@ static void start_screens(uint32_t now_ms)
         .player = &app.player,
         .spoken = &app.spoken,
         .settings = &app.settings,
-        .favorites = &app.favorites,
         .power = &app.power,
         .toast = &app.toast,
         .covers = &app.covers,
@@ -896,7 +946,7 @@ static void start_screens(uint32_t now_ms)
     screen_stack_init(&app.stack, root, now_ms);
     open_start_screen(now_ms);
     if (app.settings.settings.language == 0) {
-        app.settings.settings.language = LANG_ENGLISH;
+        app.usb_power = true;
         screen_stack_apply(&app.stack, settings_screens_open_language(&app.screens.settings), now_ms);
     }
     use_screen_key_behaviors();
@@ -914,7 +964,7 @@ static void report_card_files(CardFilesReport files, uint32_t now_ms)
     }
 }
 
-void app_start(void)
+static void start_app(bool power_on)
 {
     uint32_t now_ms = hal_clock_milliseconds();
     frame_diff_init(&app.frame_diff, row_hashes, HAL_DISPLAY_HEIGHT);
@@ -923,6 +973,7 @@ void app_start(void)
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
     ok_pending = false;
     volume_hud = false;
+    power_backed = false;
 #endif
     frame_stats_reset(&app.frame_stats);
     app.options = (AppOptions){.ignore_power_taps = false};
@@ -939,13 +990,27 @@ void app_start(void)
     battery_log_start(now_ms);
     settings_store_load(&app.settings);
     hal_lang_load(app.settings.settings.language == LANG_ITALIAN);
-    bluetooth_manager_init(now_ms);
-    app.jack = hal_audio_jack();
+    if (power_on) {
+        bluetooth_manager_init(now_ms);
+        app.jack = HAL_AUDIO_JACK_NONE;
+        app.started_ms = now_ms;
+        app.jack_settled = false;
+    }
     app_theme_reset();
     start_playback();
     start_hardware(now_ms);
     start_screens(now_ms);
     report_card_files(files, now_ms);
+}
+
+void app_start(void)
+{
+    start_app(true);
+}
+
+void app_restart(void)
+{
+    start_app(false);
 }
 
 static void show_rescan_progress(uint32_t files, uint32_t tracks)
@@ -995,10 +1060,32 @@ static void follow_outputs(uint32_t now_ms)
     static const char *const EVENT_TEXT[] = {NULL, "Bluetooth Connected", "Bluetooth Disconnected",
                                              "Not Connected"};
     HalAudioJack jack = hal_audio_jack();
-    if (now_ms >= JACK_SETTLE_MS && jack != HAL_AUDIO_JACK_NONE && app.jack == HAL_AUDIO_JACK_NONE) {
-        app_output_taken();
+    app.jack_settled = app.jack_settled || now_ms - app.started_ms >= JACK_SETTLE_MS;
+    if (app.jack_settled) {
+        if (jack != HAL_AUDIO_JACK_NONE && app.jack == HAL_AUDIO_JACK_NONE) app_output_taken();
+        app.jack = jack;
     }
-    app.jack = jack;
+    bool playing = app.player.state == PLAYER_PLAYING;
+    BluetoothRemote remote = bluetooth_manager_take_remote();
+    if (remote == BLUETOOTH_REMOTE_TOGGLE) {
+        if (now_ms - remote_toggle_ms < REMOTE_TOGGLE_GAP_MS) remote = BLUETOOTH_REMOTE_NONE;
+        else remote_toggle_ms = now_ms;
+    }
+    if ((remote == BLUETOOTH_REMOTE_NEXT || remote == BLUETOOTH_REMOTE_PREVIOUS) &&
+        top_screen() == &app.screens.quiz.screen) {
+        remote = BLUETOOTH_REMOTE_NONE;
+    }
+    if (remote >= BLUETOOTH_REMOTE_VOLUME_UP) {
+        player_change_volume(&app.player, remote == BLUETOOTH_REMOTE_VOLUME_UP ? HEADPHONE_VOLUME_STEPS
+                                                                               : -HEADPHONE_VOLUME_STEPS);
+        show_volume(now_ms);
+    } else {
+        run_command((NowPlayingCommand)remote);
+    }
+    if (playing && remote == BLUETOOTH_REMOTE_TOGGLE) {
+        app.player.pause_timed = true;
+        app.player.paused_since_ms = now_ms - PAUSE_RELEASE_MS;
+    }
     BluetoothEvent event = bluetooth_manager_take_event();
     if (event != BLUETOOTH_EVENT_NONE) {
         toast_show_icon(&app.toast, EVENT_TEXT[event],
@@ -1025,6 +1112,7 @@ static void explain_refusals(uint32_t now_ms)
 
 static void run_rescan(void)
 {
+    app_release_audio();
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
     if (app.screens.scratch.screen != NULL && screen_stack_depth(&app.stack) > 0 &&
         top_screen() == app.screens.scratch.screen) {
@@ -1035,6 +1123,8 @@ static void run_rescan(void)
     app.screens.scratch.screen = NULL;
 #endif
     app_show_notice("Scanning library", "Starting...");
+    cover_cache_close(&app.covers);
+    library_store_close(&app.library);
     RescanProgress progress = {show_rescan_progress, show_cover_progress};
     RescanOutcome outcome = library_rescan_run(progress);
     search_screen_forget();
@@ -1042,7 +1132,10 @@ static void run_rescan(void)
     const char *text = library_rescan_message(outcome, message, sizeof message);
     if (outcome.result == SCAN_OK) {
         music_check_remember(music_check_fingerprint());
-        app_start();
+        app_restart();
+    } else {
+        library_store_open(&app.library);
+        cover_cache_open(&app.covers, &app.library.library);
     }
     app_wake();
     toast_show_icon(&app.toast, text, outcome.result == SCAN_OK ? TOAST_ICON_CHECK : TOAST_ICON_NONE,
@@ -1078,6 +1171,7 @@ void app_step(void)
     }
     if (app.music_check_requested) {
         app.music_check_requested = false;
+        ratings_index_reset();
         bool changed = hal_system_restart_pending();
         if (!changed) {
             app_show_notice("Music", "Checking for changes...");
@@ -1098,6 +1192,7 @@ void app_step(void)
     app.now_ms = now_ms;
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
     hal_audio_set_scratch_bed(in_scratch());
+    hal_scratch_set_live(app.power.display_on && !app.wheel_lock.active);
 #endif
     hal_audio_service();
     wheel_lock_update(&app.wheel_lock, now_ms);
@@ -1106,7 +1201,9 @@ void app_step(void)
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
     follow_outputs(now_ms);
 #endif
-    if (idle_timer_due(&bluetooth_idle, bluetooth_manager_enabled() && !bluetooth_manager_linked(),
+    if (idle_timer_due(&bluetooth_idle,
+                       bluetooth_manager_enabled() && !bluetooth_manager_linked() &&
+                           !(app.display_on && bluetooth_manager_pairing_on()),
                        app.woke_ms, now_ms,
                        settings_bluetooth_off_ms(&app.settings.settings))) {
         app_output_taken();
@@ -1142,7 +1239,7 @@ void app_step(void)
         uint32_t wait_ms = settings_now_playing_return_ms(&app.settings.settings);
         if (wait_ms > 0 && app.display_on && !app.wheel_lock.active && top_screen()->idle_returns &&
             !slide_running() && now_ms - app.power.last_activity_ms >= wait_ms && may_show_now_playing() &&
-            screen_stack_apply(&app.stack, screen_action_push(&app.screens.now_playing.screen), now_ms)) {
+            screen_stack_apply(&app.stack, push_now_playing(), now_ms)) {
             use_screen_key_behaviors();
         }
     }
@@ -1154,7 +1251,7 @@ void app_step(void)
     }
     battery_log_update(now_ms, (BatteryLogState){
         .screen_on = app.display_on,
-        .playback = (uint8_t)player_status(&app.player).state,
+        .playback = (uint8_t)app.player.state,
         .bluetooth = (uint8_t)(bluetooth_manager_enabled() + bluetooth_manager_linked())});
     toast_update(&app.toast, now_ms);
     update_screen(now_ms);
@@ -1206,6 +1303,25 @@ void app_wake(void)
     power_policy_wake(&app.power, hal_clock_milliseconds());
 }
 
+void app_drop_key_release(Key key)
+{
+    app.keys.states[key].held = false;
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    chord_keys = (uint8_t)(chord_keys & ~(1u << key));
+#endif
+}
+
+void app_drop_key_presses(void)
+{
+    HalKeyTransition transition;
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    volume_pending = false;
+#endif
+    while (hal_input_next_transition(&transition)) {
+        if (!transition.pressed) app_drop_key_release(transition.key);
+    }
+}
+
 const FrameStats *app_frame_stats(void)
 {
     return &app.frame_stats;
@@ -1243,4 +1359,20 @@ const char *app_diagnostics_value(int index)
 {
     const MenuItem *item = &app.screens.diagnostics_items[index];
     return item->value != NULL ? item->value(item->context) : NULL;
+}
+
+bool app_now_playing_controls_shown(void)
+{
+    const NowPlayingScreen *now_playing = &app.screens.now_playing;
+    return now_playing->controls_active && app.now_ms < now_playing->controls_active_until_ms;
+}
+
+uint16_t app_player_up_next_count(void)
+{
+    return app.player.up_next.count;
+}
+
+bool app_stopwatch_running(void)
+{
+    return app.screens.stopwatch.running;
 }

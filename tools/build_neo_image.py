@@ -89,7 +89,7 @@ def build():
         overlay = overlay_from_elf(args.overlay.read_bytes())
         if not 16 <= len(overlay) <= 0x25000:
             raise ValueError('Rescan overlay exceeds Neo allocation')
-        packed = b'EOVL' + struct.pack('<III', len(overlay), crc32(overlay[16:]), 0) + overlay[16:]
+        packed = b'EOVL' + struct.pack('<III', len(overlay), crc32(overlay[16:]), crc32(code)) + overlay[16:]
         if args.sd_output:
             (args.sd_output / 'neo_scan.bin').write_bytes(packed)
         im.d[0xC94400:0xC94400 + len(packed)] = packed

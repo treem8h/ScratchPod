@@ -6,6 +6,8 @@ from collections import defaultdict
 from pathlib import Path
 
 HEAP_SYMBOLS = {"malloc", "calloc", "realloc", "free"}
+SEPARATE_MODULES = {"game", "games"}
+HOST_DIRECTORIES = {"tools"}
 TARGET_FLAGS = [
     "-mcpu=cortex-m3",
     "-mthumb",
@@ -15,7 +17,6 @@ TARGET_FLAGS = [
     "-fno-common",
     "-ffunction-sections",
     "-fdata-sections",
-    "-nostdinc",
     "-Wall",
     "-Wextra",
     "-Werror",
@@ -29,6 +30,7 @@ def parse_arguments():
     parser.add_argument("--source-root", type=Path, required=True)
     parser.add_argument("--budget-bytes", type=int, required=True)
     parser.add_argument("--toolchain-prefix", default="arm-none-eabi-")
+    parser.add_argument("--games-include", type=Path, action="append", default=[])
     return parser.parse_args()
 
 
@@ -51,10 +53,13 @@ def module_directory(source, source_root):
     return source_root / source.relative_to(source_root).parts[0]
 
 
-def compile_object(compiler, flags, source, source_root, output_directory):
+def compile_object(compiler, flags, source, source_root, output_directory, games_include):
     name = "_".join(source.relative_to(source_root).with_suffix(".o").parts)
     output = output_directory / name
-    private = ["-iquote", str(module_directory(source, source_root))]
+    private = ["-iquote", str(module_directory(source, source_root)), "-iquote", str(source.parent)]
+    if module_of(source, source_root) in SEPARATE_MODULES:
+        for directory in games_include:
+            private += ["-I", str(directory)]
     subprocess.run([compiler, *TARGET_FLAGS, *flags, *private, "-c", str(source), "-o", str(output)],
                    check=True)
     return output
@@ -83,8 +88,10 @@ def audit(arguments, output_directory):
     ram_by_module = defaultdict(int)
     heap_users = []
     for source in sorted(arguments.source_root.rglob("*.c")):
+        if HOST_DIRECTORIES & set(source.relative_to(arguments.source_root).parts[:-1]):
+            continue
         object_file = compile_object(compiler, flags, source, arguments.source_root,
-                                     output_directory)
+                                     output_directory, arguments.games_include)
         flash, ram = section_bytes(arguments.toolchain_prefix + "size", object_file)
         module = module_of(source, arguments.source_root)
         flash_by_module[module] += flash
@@ -95,12 +102,14 @@ def audit(arguments, output_directory):
 
 
 def report(flash_by_module, ram_by_module, heap_users, budget_bytes):
-    total = sum(ram_by_module.values())
+    total = sum(ram for module, ram in ram_by_module.items() if module not in SEPARATE_MODULES)
     print(f"{'module':<8}{'flash':>12}{'static RAM':>14}")
     for module in sorted(ram_by_module):
         print(f"{module:<8}{flash_by_module[module]:>10,} B{ram_by_module[module]:>12,} B")
-    print(f"{'total':<8}{sum(flash_by_module.values()):>10,} B{total:>12,} B"
-          f" of {budget_bytes:,} B RAM budget")
+    firmware_flash = sum(flash for module, flash in flash_by_module.items()
+                         if module not in SEPARATE_MODULES)
+    print(f"{'total':<8}{firmware_flash:>10,} B{total:>12,} B"
+          f" of {budget_bytes:,} B RAM budget (game and games are linked into game modules, not counted)")
     for user in heap_users:
         print(f"heap use forbidden: {user}")
     if total > budget_bytes:

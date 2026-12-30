@@ -222,7 +222,8 @@ void flac_lpc_restore(int32_t *samples, uint32_t count, const int32_t *coefficie
                       int shift)
 {
     for (uint32_t index = (uint32_t)order; index < count; index++) {
-        samples[index] += (int32_t)(prediction(samples, index, coefficients, order) >> shift);
+        uint32_t predicted = (uint32_t)(prediction(samples, index, coefficients, order) >> shift);
+        samples[index] = (int32_t)((uint32_t)samples[index] + predicted);
     }
 }
 

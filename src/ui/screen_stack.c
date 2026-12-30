@@ -12,7 +12,14 @@ static void enter_top(ScreenStack *stack, uint32_t now_ms)
 
 static bool push(ScreenStack *stack, Screen *target)
 {
-    if (target == NULL || stack->depth == SCREEN_STACK_CAPACITY) {
+    if (target == NULL) {
+        return false;
+    }
+    if (stack->depth > 1 && stack->screens[stack->depth - 2] == target) {
+        stack->depth--;
+        return true;
+    }
+    if (stack->depth == SCREEN_STACK_CAPACITY) {
         return false;
     }
     stack->screens[stack->depth++] = target;

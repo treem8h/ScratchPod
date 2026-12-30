@@ -34,7 +34,8 @@ bool flac_source_open_at(FlacSource *source, const char *path, uint32_t start_ms
     }
     uint32_t target =
         (uint32_t)((uint64_t)start_ms * decoder->info.sample_rate / MILLISECONDS_PER_SECOND);
-    if (target > 0 && flac_seek(decoder, target) != FLAC_OK) {
+    FlacResult sought = target > 0 ? flac_seek(decoder, target) : FLAC_OK;
+    if (sought != FLAC_OK && sought != FLAC_END) {
         flac_source_close(source);
         return false;
     }

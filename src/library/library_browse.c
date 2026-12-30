@@ -6,8 +6,26 @@
 
 enum {
     PATH_CAPACITY = 256,
-    ROOT_FOLDER = 0
+    ROOT_FOLDER = 0,
+    STAR_BYTES = 3,
+    MOST_STARS = 5
 };
+
+const char BROWSE_STARS[] = "\xE2\x98\x85\xE2\x98\x85\xE2\x98\x85\xE2\x98\x85\xE2\x98\x85";
+
+static BrowseRated rated_source;
+
+void browse_use_rated(BrowseRated rated)
+{
+    rated_source = rated;
+}
+
+static uint32_t rated(const Library *library, BrowseQuery query, uint32_t position, uint16_t *track)
+{
+    return rated_source != NULL && query.subject <= MOST_STARS
+               ? rated_source(library, query.subject, position, track)
+               : 0;
+}
 
 static BrowseItem make_item(BrowseItemKind kind, LibrarySection group, uint32_t index)
 {
@@ -30,6 +48,7 @@ static LibrarySection group_section_of(BrowseKind kind)
     case BROWSE_GROUP_ALBUMS:
     case BROWSE_ALBUM_TRACKS:
     case BROWSE_FOLDER:
+    case BROWSE_RATED_TRACKS:
         return LIBRARY_ARTISTS;
     }
     return LIBRARY_ARTISTS;
@@ -39,6 +58,13 @@ BrowseQuery browse_root_query(BrowseKind kind)
 {
     return (BrowseQuery){
         .kind = kind, .group = group_section_of(kind), .subject = 0, .artist = LIBRARY_NONE};
+}
+
+BrowseQuery browse_rated_query(uint32_t stars)
+{
+    BrowseQuery query = browse_root_query(BROWSE_RATED_TRACKS);
+    query.subject = (uint16_t)stars;
+    return query;
 }
 
 static bool track_matches(const Library *library, BrowseQuery query, uint32_t track_index)
@@ -101,6 +127,8 @@ uint32_t browse_count(const Library *library, BrowseQuery query)
         return folder_item_count(library, query.subject);
     case BROWSE_PLAYLISTS:
         return library_count(library, LIBRARY_PLAYLISTS);
+    case BROWSE_RATED_TRACKS:
+        return rated(library, query, UINT32_MAX, NULL);
     }
     return 0;
 }
@@ -200,6 +228,14 @@ bool browse_item(const Library *library, BrowseQuery query, uint32_t position, B
         return album_track_item(library, query, position, item);
     case BROWSE_FOLDER:
         return folder_item(library, query.subject, position, item);
+    case BROWSE_RATED_TRACKS: {
+        uint16_t track = 0;
+        if (position >= rated(library, query, position, &track)) {
+            return false;
+        }
+        *item = make_item(BROWSE_ITEM_TRACK, LIBRARY_ARTISTS, track);
+        return true;
+    }
     }
     return false;
 }
@@ -290,7 +326,7 @@ static bool track_label(const Library *library, BrowseQuery query, LibraryTrack 
         if (!library_read_string(library, track.title, text.label, text.label_capacity)) {
             return false;
         }
-        if (query.kind == BROWSE_ALL_SONGS) {
+        if (query.kind == BROWSE_ALL_SONGS || query.kind == BROWSE_RATED_TRACKS) {
             LibraryGroup group;
             char artist[128];
             if (library_read_group(library, LIBRARY_ARTISTS, track.artist, &group) &&
@@ -347,13 +383,6 @@ bool browse_item_text(const Library *library, BrowseQuery query, BrowseItem item
     return false;
 }
 
-static bool fixed_title(const char *title, char *buffer, size_t capacity)
-{
-    StringBuilder builder = string_builder_make(buffer, capacity);
-    string_builder_append(&builder, title);
-    return true;
-}
-
 static bool subject_title(const Library *library, BrowseQuery query, char *buffer, size_t capacity)
 {
     LibraryGroup group;
@@ -376,35 +405,47 @@ static bool subject_title(const Library *library, BrowseQuery query, char *buffe
     case BROWSE_ALBUMS:
     case BROWSE_ALL_SONGS:
     case BROWSE_PLAYLISTS:
+    case BROWSE_RATED_TRACKS:
         return false;
     }
     return false;
 }
 
-bool browse_title(const Library *library, BrowseQuery query, char *buffer, size_t capacity)
+const char *browse_fixed_title(BrowseQuery query)
 {
     switch (query.kind) {
     case BROWSE_ARTISTS:
-        return fixed_title("Artists", buffer, capacity);
+        return "Artists";
     case BROWSE_ALBUM_ARTISTS:
-        return fixed_title("Album Artists", buffer, capacity);
+        return "Album Artists";
     case BROWSE_GENRES:
-        return fixed_title("Genres", buffer, capacity);
+        return "Genres";
     case BROWSE_ALBUMS:
-        return fixed_title("Albums", buffer, capacity);
+        return "Albums";
     case BROWSE_ALL_SONGS:
-        return fixed_title("All Songs", buffer, capacity);
+        return "All Songs";
     case BROWSE_PLAYLISTS:
-        return fixed_title("Playlists", buffer, capacity);
+        return "Playlists";
     case BROWSE_FOLDER:
-        if (query.subject == ROOT_FOLDER) {
-            return fixed_title("Folders", buffer, capacity);
-        }
-        return subject_title(library, query, buffer, capacity);
+        return query.subject == ROOT_FOLDER ? "Folders" : NULL;
+    case BROWSE_RATED_TRACKS:
+        return BROWSE_STARS +
+               STAR_BYTES * (MOST_STARS - (query.subject < MOST_STARS ? query.subject : MOST_STARS));
     case BROWSE_GROUP_ALBUMS:
     case BROWSE_ALBUM_TRACKS:
     case BROWSE_PLAYLIST_TRACKS:
+        break;
+    }
+    return NULL;
+}
+
+bool browse_title(const Library *library, BrowseQuery query, char *buffer, size_t capacity)
+{
+    const char *fixed = browse_fixed_title(query);
+    if (fixed == NULL) {
         return subject_title(library, query, buffer, capacity);
     }
-    return false;
+    StringBuilder builder = string_builder_make(buffer, capacity);
+    string_builder_append(&builder, fixed);
+    return true;
 }

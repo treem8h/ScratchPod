@@ -20,6 +20,15 @@ typedef enum BluetoothQuick {
     BLUETOOTH_QUICK_CONNECTED
 } BluetoothQuick;
 
+typedef enum BluetoothRemote {
+    BLUETOOTH_REMOTE_NONE,
+    BLUETOOTH_REMOTE_TOGGLE,
+    BLUETOOTH_REMOTE_NEXT,
+    BLUETOOTH_REMOTE_PREVIOUS,
+    BLUETOOTH_REMOTE_VOLUME_UP,
+    BLUETOOTH_REMOTE_VOLUME_DOWN
+} BluetoothRemote;
+
 void bluetooth_manager_init(uint32_t now_ms);
 void bluetooth_manager_update(uint32_t now_ms);
 bool bluetooth_manager_enabled(void);
@@ -29,6 +38,7 @@ const HalBluetoothDevice *bluetooth_manager_device(uint8_t index);
 bool bluetooth_manager_is_connected(const HalBluetoothDevice *device);
 const char *bluetooth_manager_status(void);
 void bluetooth_manager_pairing(bool on);
+bool bluetooth_manager_pairing_on(void);
 void bluetooth_manager_scan(void);
 void bluetooth_manager_pair(uint8_t index, uint32_t now_ms);
 void bluetooth_manager_connect(uint8_t index, uint32_t now_ms);
@@ -41,3 +51,5 @@ BluetoothQuick bluetooth_manager_quick(uint8_t index, uint32_t now_ms);
 bool bluetooth_manager_trying(const HalBluetoothDevice *device);
 BluetoothEvent bluetooth_manager_take_event(void);
 int bluetooth_manager_preferred(void);
+BluetoothRemote bluetooth_manager_remote_command(char letter);
+BluetoothRemote bluetooth_manager_take_remote(void);

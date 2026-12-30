@@ -1,4 +1,4 @@
-ScratchPod 1.0 per Fosi Audio DAP Neo - installazione
+ScratchPod 1.1 per Fosi Audio DAP Neo - installazione
 ======================================================
 
 LO USI A TUO RISCHIO. Un firmware personalizzato puo' lasciare il lettore
@@ -8,11 +8,13 @@ non e' affiliato a Fosi Audio o Apple. Guida completa: README.it.md.
 Prima di iniziare: carica il lettore, usa un cavo collegato direttamente al
 computer (niente hub) e copia altrove la cartella /.echo della scheda.
 Controllo del pacchetto:  shasum -a 256 -c SHA256SUMS-FULL.txt   (macOS/Linux)
+  Windows:  certutil -hashfile DP3_V210.IMG SHA256   (o in PowerShell:
+  Get-FileHash DP3_V210.IMG) e confronta con SHA256SUMS.txt.
 
 A. PRIMA INSTALLAZIONE, DAL FIRMWARE ORIGINALE FOSI
 1. Lettore acceso e collegato: copia TUTTA la cartella sd-card/.echo nella
    radice della microSD. Sul Mac: dot_clean -m "/Volumes/<SCHEDA>/.echo"
-2. Copia DP3_V200.IMG nella radice del disco interno ("DAP Sys").
+2. Copia DP3_V210.IMG nella radice del disco interno ("DAP Sys").
 3. Espelli i due dischi. Il bootloader originale installa l'immagine. Se non
    succede niente, riavvia il lettore acceso o avvia l'aggiornamento di
    sistema originale. Se dopo non si riavvia, premi il forellino di reset.
@@ -21,8 +23,13 @@ B. AGGIORNAMENTO DA NEOPOD O SCRATCHPOD (modalita' recovery)
 1. Lettore acceso, modalita' USB Storage:
    - copia sd-card/.echo/neo_scratch.bin, sd-card/.echo/lingua-it.bin (la
      lingua italiana) e tutta la cartella sd-card/.echo/games dentro /.echo/
-     della scheda (i salvataggi restano);
-     anche scratch/ e scratch.txt se sulla scheda non ci sono;
+     della scheda; anche scratch/ e scratch.txt se sulla scheda non ci sono;
+   - la cartella games va UNITA, mai sostituita: Sostituisci cancella i
+     salvataggi dei giochi (games/<id>/save.bin). Esplora file di Windows
+     unisce da solo. Sul Mac, nel Terminale da questa cartella:
+            ditto sd-card/.echo/games "/Volumes/<SCHEDA>/.echo/games"
+     (oppure trascina nel Finder tenendo premuto Opzione e scegli Unisci; se
+     il Finder offre solo Sostituisci, premi Interrompi e usa ditto);
    - sposta il vecchio /.echo/neo_scan.bin della scheda nella copia di
      sicurezza;
    - Mac: dot_clean -m "/Volumes/<SCHEDA>/.echo"; espelli i due dischi.
@@ -30,24 +37,39 @@ B. AGGIORNAMENTO DA NEOPOD O SCRATCHPOD (modalita' recovery)
    (non Power) e collega il cavo tenendoli; lasciali dopo 3-5 s. Lo schermo
    resta nero: e' giusto.
 3. Flash:
-   Windows: apri flash-neo.exe, scegli DP3_V200.IMG, segui le tre pagine.
+   Windows: apri flash-neo.exe, scegli DP3_V210.IMG, segui le tre pagine.
    macOS:   brew install libusb   (una volta), poi in questa cartella:
-            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sd-drive "/Volumes/<SCHEDA>"
+            python3 flash-neo.py "$PWD/DP3_V210.IMG" --sd-drive "/Volumes/<SCHEDA>"
    Non scollegare mai durante "Writing".
 4. Schermo nero dopo "Trying normal reset": il firmware e' scritto. Scollega,
    premi il forellino di reset, aspetta, premi Power. Ricollega in USB Storage:
-            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sync-only --sd-drive "/Volumes/<SCHEDA>"
+            python3 flash-neo.py "$PWD/DP3_V210.IMG" --sync-only --sd-drive "/Volumes/<SCHEDA>"
    (app Windows: "Finish SD companions only"). Controlla che /.echo/neo_scratch.bin
    e /.echo/games della scheda siano uguali al pacchetto, poi espelli.
 
 neo_scratch.bin e games/*.bin funzionano solo con l'immagine dello stesso
-pacchetto (altrimenti "other build" / "Game is from another build").
+pacchetto (altrimenti lo Scratch dice "Copia i file di supporto Neo sulla
+scheda" e i giochi "Gioco di un'altra versione").
+Come si usa il lettore: docs/user-guide.it.md nel repository dei sorgenti
+(o la sezione "Comandi" di README.it.md).
 Senza lingua-it.bin il lettore resta in inglese; la lingua si sceglie in
 Impostazioni > Language (e viene chiesta alla prima accensione).
+Registro Bluetooth per segnalare problemi (facoltativo): metti un file vuoto
+chiamato bt-log.on in /.echo/ sulla scheda; dalla prossima accensione il
+lettore scrive /.echo/bt-log2.txt. Cancella bt-log.on per smettere.
 
 RECUPERO E RITORNO INDIETRO
 - La modalita' recovery (VOL+ VOL- OK + cavo) sta nella ROM del chip e non
   si puo' cancellare. Se e' bloccato: scollega, reset, recovery, rifai il flash.
+- Tornare a ScratchPod 1.0: prima sposta /.echo/neo_scan.bin fuori dalla
+  scheda (la 1.0 non controlla da quale build viene, e quello della 1.1 puo'
+  bloccare una scansione della libreria con la 1.0; vale anche se un flash
+  della 1.1 non e' riuscito dopo aver copiato i file della 1.1). Flasha il
+  DP3_V200.IMG della 1.0 con il flasher del pacchetto 1.0 come in B (copia
+  il neo_scan.bin della 1.0 e gli altri file; --sync-only dopo uno schermo
+  nero). Poi copia il neo_scratch.bin della 1.0 e unisci la sua cartella
+  games, cosi' immagine, neo_scan.bin, neo_scratch.bin e giochi vengono
+  tutti dalla 1.0. Impostazioni e salvataggi restano.
 - Tornare a NeoPod 1.8.2: flasha il suo DP3_V182.IMG allo stesso modo con il
   suo sd-card/.echo (https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware).
 - Tornare al firmware Fosi: https://github.com/danielNZ27/Fosi-Dap-Neo-firmware-restore-tool

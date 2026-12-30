@@ -20,7 +20,8 @@
 enum {
     START_CLOCK_MHZ = 96,
     HOST_WAIT_MS = 3000,
-    EMPTY_NOTICE_MS = 2000
+    EMPTY_NOTICE_MS = 2000,
+    NOTICE_WAIT_MS = 30000
 };
 
 typedef enum UsbState {
@@ -54,26 +55,32 @@ static void raise_clock_for_usb(void)
 
 static void run_usb_session(void)
 {
+    board_bluetooth_flush_log();
     board_stall_pause(true);
     raise_clock_for_usb();
     UsbSessionEnd end = usb_session_run();
     if (end == USB_SESSION_UNPLUGGED && hal_system_usb_last().left_mounted != 0) {
         app_show_notice("Unplugged before ejecting",
                         "Recent changes may be lost. Eject the drives before unplugging.");
-        board_wait_for_key();
+        board_wait_for_key(NOTICE_WAIT_MS);
     }
     if (end == USB_SESSION_EJECTED) {
         app_show_notice_icon("OK to Disconnect", "", MESSAGE_ICON_DONE);
         board_delay_ms(2500);
     }
+#ifndef ECHO_BOARD_NEO
     if (end == USB_SESSION_EJECTED || end == USB_SESSION_UNPLUGGED) {
         update_after_usb();
     }
+#endif
     if (usb_session_card_changed()) {
         storage_reset();
-        app_start();
+        board_scratch_forget();
+        app_restart();
         app_request_rescan_if_music_changed();
     }
+    board_bluetooth_drop_input();
+    app_drop_key_presses();
     app_wake();
     board_stall_pause(false);
 }

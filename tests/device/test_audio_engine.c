@@ -331,6 +331,53 @@ static void seeking_restarts_the_ring_at_the_new_place(void)
     CHECK_EQUAL(5u, audio_engine_status(&engine).token);
 }
 
+static void seeking_after_the_next_track_was_opened_still_plays_it_next(void)
+{
+    start_engine();
+    CHECK(audio_engine_play(&engine, "odd_blocks_16", 0, 3));
+    audio_engine_queue_next(&engine, "lpc_16_44k_stereo", 4);
+    pump_until_full(0);
+    audio_engine_pump(&engine, 2000);
+    CHECK_EQUAL(3u, audio_engine_status(&engine).token);
+    CHECK(audio_engine_seek(&engine, 0));
+    pump_until_full(0);
+    CHECK(ring_holds("odd_blocks_16", 0, 0, 3001, 16));
+    CHECK(ring_holds("lpc_16_44k_stereo", 0, 3001, 4000, 16));
+    audio_engine_pump(&engine, 3001 + 441);
+    CHECK_EQUAL(AUDIO_ENGINE_PLAYING, audio_engine_status(&engine).state);
+    CHECK_EQUAL(4u, audio_engine_status(&engine).token);
+}
+
+static void rebasing_the_frame_counters_keeps_the_place_and_the_ring(void)
+{
+    start_engine();
+    CHECK(audio_engine_play(&engine, "odd_blocks_16", 0, 3));
+    audio_engine_queue_next(&engine, "lpc_16_44k_stereo", 4);
+    pump_until_full(0);
+    audio_engine_pump(&engine, 2000);
+    uint32_t shift = (RING_WORDS / 2) * 3u;
+    audio_engine_rebase(&engine, (uint32_t)0 - shift);
+    audio_engine_pump(&engine, 2000 + shift);
+    CHECK_EQUAL(3u, audio_engine_status(&engine).token);
+    CHECK_EQUAL(2000u * 1000u / 44100u, audio_engine_status(&engine).position_ms);
+    audio_engine_rebase(&engine, shift);
+    audio_engine_pump(&engine, 3001 + 441);
+    CHECK_EQUAL(4u, audio_engine_status(&engine).token);
+    CHECK_EQUAL(10u, audio_engine_status(&engine).position_ms);
+    CHECK(ring_holds("lpc_16_44k_stereo", 441, 3001 + 441, 4000, 16));
+}
+
+static void a_flac_opened_past_its_end_ends_without_failing(void)
+{
+    start_engine();
+    CHECK(audio_engine_play(&engine, "odd_blocks_16", 1000, 3));
+    pump_until_full(0);
+    audio_engine_pump(&engine, 10);
+    AudioEngineStatus status = audio_engine_status(&engine);
+    CHECK_EQUAL(AUDIO_ENGINE_STOPPED, status.state);
+    CHECK(!status.failed);
+}
+
 static void volume_scales_the_samples(void)
 {
     start_engine();
@@ -446,15 +493,13 @@ static void the_dma_overtaking_the_decoder_counts_an_underrun(void)
 
 static void every_decoded_frame_is_counted(void)
 {
-    start_engine();
-    CHECK(audio_engine_play(&engine, "lpc_16_44k_stereo", 0, 7));
+    start_scripted_engine(0, 3);
+    CHECK(audio_engine_play(&engine, "scripted", 0, 7));
     CHECK_EQUAL(0u, audio_engine_stats(&engine).frames);
     audio_engine_pump(&engine, 0);
-    CHECK_EQUAL(1u, audio_engine_stats(&engine).frames);
+    CHECK_EQUAL(3u, audio_engine_stats(&engine).frames);
     audio_engine_pump(&engine, 0);
-    CHECK_EQUAL(2u, audio_engine_stats(&engine).frames);
-    audio_engine_pump(&engine, 0);
-    CHECK_EQUAL(2u, audio_engine_stats(&engine).frames);
+    CHECK_EQUAL(3u, audio_engine_stats(&engine).frames);
 }
 
 static void the_current_path_is_the_track_being_played(void)
@@ -474,9 +519,10 @@ static void a_source_that_is_not_ready_leaves_the_ring_alone(void)
     audio_engine_pump(&engine, 0);
     CHECK_EQUAL(0u, audio_engine_buffered(&engine, 0));
     audio_engine_pump(&engine, 0);
-    CHECK_EQUAL(16u, audio_engine_buffered(&engine, 0));
+    CHECK_EQUAL((uint32_t)RING_FRAMES, audio_engine_buffered(&engine, 0));
     CHECK(frame_is(0, 1, -1, 16));
     CHECK(frame_is(15, 16, -16, 16));
+    CHECK(frame_is(16, 0, 0, 16));
 }
 
 static void a_frame_is_released_once_its_samples_are_in_the_ring(void)
@@ -484,7 +530,7 @@ static void a_frame_is_released_once_its_samples_are_in_the_ring(void)
     start_scripted_engine(0, 2);
     CHECK(audio_engine_play(&engine, "scripted", 0, 1));
     audio_engine_pump(&engine, 0);
-    CHECK_EQUAL(1, scripted.releases);
+    CHECK_EQUAL(2, scripted.releases);
     audio_engine_pump(&engine, 0);
     CHECK_EQUAL(2, scripted.releases);
     audio_engine_stop(&engine);
@@ -536,6 +582,9 @@ int main(void)
         TEST_CASE(a_next_track_at_another_rate_waits_for_the_ring_to_drain),
         TEST_CASE(starting_part_way_skips_to_that_sample),
         TEST_CASE(seeking_restarts_the_ring_at_the_new_place),
+        TEST_CASE(seeking_after_the_next_track_was_opened_still_plays_it_next),
+        TEST_CASE(rebasing_the_frame_counters_keeps_the_place_and_the_ring),
+        TEST_CASE(a_flac_opened_past_its_end_ends_without_failing),
         TEST_CASE(volume_scales_the_samples),
         TEST_CASE(mono_plays_on_both_channels),
         TEST_CASE(an_unsupported_rate_is_refused),

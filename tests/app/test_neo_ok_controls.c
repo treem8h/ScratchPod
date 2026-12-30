@@ -103,6 +103,7 @@ static void dark_single_ok_still_toggles_pause(void)
 static void lit_double_ok_still_goes_back_without_skipping(void)
 {
     setup();
+    tap(KEY_WHEEL_DOWN);
     tap(KEY_PLAY);
     advance(350);
     CHECK(app_screen_depth() > 1);
@@ -257,15 +258,17 @@ static void now_playing_is_first_and_the_root_has_no_diagnostics(void)
     advance(350);
     CHECK(strcmp("Now Playing", app_screen_title()) == 0);
     setup();
-    wheel_steps(3);
-    tap(KEY_PLAY);
-    advance(350);
-    CHECK(strcmp("Now Playing", app_screen_title()) == 0);
-    setup();
-    wheel_steps(3);
+    wheel_steps(5);
     tap(KEY_PLAY);
     advance(350);
     CHECK(strcmp("Settings", app_screen_title()) == 0);
+    for (int steps = 0; steps < 10; steps++) {
+        setup();
+        wheel_steps(steps);
+        tap(KEY_PLAY);
+        advance(350);
+        CHECK(strcmp("Diagnostics", app_screen_title()) != 0);
+    }
 }
 
 static void side_button_preference_controls_tracks_in_light_and_dark_but_not_on_lock(void)
@@ -453,7 +456,7 @@ static void both_volume_keys_open_scratch_without_changing_the_volume(void)
     fake_hal_queue_transition(KEY_VOLUME_DOWN, false, now + 10);
     advance(600);
     CHECK_EQUAL(volume, app_player_status().volume);
-    CHECK(app_toast_text() != NULL && strcmp(app_toast_text(), "No /.echo/neo_scratch.bin") == 0);
+    CHECK(app_toast_text() != NULL && strcmp(app_toast_text(), "Copy Neo support files to the SD card") == 0);
     tap(KEY_VOLUME_UP);
     advance(100);
     CHECK_EQUAL(volume + 1, app_player_status().volume);
@@ -520,11 +523,15 @@ static void the_wheel_previews_in_now_playing_and_ok_seeks(void)
     uint8_t volume = app_player_status().volume;
     uint32_t start = app_player_status().position_ms;
     PlayerState state = app_player_status().state;
-    wheel_steps(2);
+    tap(KEY_WHEEL_DOWN);
+    advance(100);
+    tap(KEY_WHEEL_DOWN);
     CHECK_EQUAL(start, app_player_status().position_ms);
-    advance(NOW_PLAYING_SCRUB_IDLE_MS + 100);
+    advance(NOW_PLAYING_SCRUB_IDLE_MS + NOW_PLAYING_OK_DELAY_MS + 100);
     CHECK_EQUAL(start, app_player_status().position_ms);
-    wheel_steps(2);
+    tap(KEY_WHEEL_DOWN);
+    advance(100);
+    tap(KEY_WHEEL_DOWN);
     tap(KEY_PLAY);
     advance(400);
     CHECK_EQUAL(start + 2 * NOW_PLAYING_SCRUB_STEP_MS, app_player_status().position_ms);
@@ -555,8 +562,11 @@ static void *open_scratch(const void *theme, void *settings)
     return scratch_screen_init(&scratch_screen, theme, settings);
 }
 
+static int scratch_raw_count;
+
 static void scratch_raw(HalKeyTransition transition)
 {
+    scratch_raw_count++;
     scratch_screen_raw(&scratch_screen, transition);
 }
 
@@ -605,6 +615,25 @@ static void scratch_asks_for_a_silent_bed_only_while_it_is_open(void)
     CHECK_EQUAL(before.state, app_player_status().state);
     CHECK_EQUAL(before.track, app_player_status().track);
     CHECK_EQUAL(before.position_ms, app_player_status().position_ms);
+}
+
+static void a_dark_scratch_ignores_the_wheel_and_ok_until_unlocked(void)
+{
+    setup();
+    fake_hal_set_scratch_module(&SCRATCH_MODULE);
+    open_scratch_with_both_volume_keys();
+    fake_hal_queue_transition(KEY_POWER, true, now);
+    advance(1100);
+    fake_hal_queue_transition(KEY_POWER, false, now);
+    advance(100);
+    CHECK(!fake_hal_display_on());
+    int raw = scratch_raw_count;
+    wheel_steps(5);
+    tap(KEY_PLAY);
+    advance(400);
+    CHECK_EQUAL(raw, scratch_raw_count);
+    CHECK(!fake_hal_display_on());
+    CHECK(strcmp("Scratch", app_screen_title()) == 0);
 }
 
 static void setup_without_track(bool library)
@@ -657,7 +686,7 @@ static void shelves_and_scratch_show_without_a_track_and_open_safely(void)
         CHECK(strcmp("Settings", app_screen_title()) == 0);
         back_home();
         open_home_row(1);
-        CHECK(app_toast_text() != NULL && strcmp(app_toast_text(), "No /.echo/neo_scratch.bin") == 0);
+        CHECK(app_toast_text() != NULL && strcmp(app_toast_text(), "Copy Neo support files to the SD card") == 0);
         CHECK_EQUAL(1, app_screen_depth());
     }
 }
@@ -768,7 +797,7 @@ static void plugging_the_jack_turns_bluetooth_off_until_chosen_again(void)
     advance(2000);
     open_home_row(7);
     CHECK(!bluetooth_manager_enabled());
-    CHECK(app_toast_text() != NULL && strcmp(app_toast_text(), "No /.echo/neo_scratch.bin") == 0);
+    CHECK(app_toast_text() != NULL && strcmp(app_toast_text(), "Copy Neo support files to the SD card") == 0);
     dump_panel("hud_text_only");
     fake_hal_audio_set_jack(HAL_AUDIO_JACK_NONE);
     advance(2000);
@@ -906,6 +935,10 @@ static void power_goes_back_and_only_sleeps_at_the_root(void)
     advance(400);
     CHECK_EQUAL(depth - 1, app_screen_depth());
     CHECK(fake_hal_display_on());
+    tap(KEY_POWER);
+    advance(100);
+    CHECK(fake_hal_display_on());
+    advance(300);
     tap(KEY_POWER);
     advance(100);
     CHECK(!fake_hal_display_on());
@@ -1049,6 +1082,213 @@ static void play_from_anywhere(void)
     CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
 }
 
+static HalBluetoothStatus *link_headphones(void)
+{
+    static const HalBluetoothDevice phones = {{1, 2, 3, 4, 5, 6}, "Phones"};
+    fake_hal_audio_set_jack(HAL_AUDIO_JACK_NONE);
+    bluetooth_manager_set_enabled(true, now);
+    HalBluetoothStatus *status = fake_hal_bluetooth();
+    status->state = HAL_BLUETOOTH_READY;
+    status->devices[0] = phones;
+    status->device_count = 1;
+    bluetooth_manager_pairing(true);
+    bluetooth_manager_pair(0, now);
+    status->state = HAL_BLUETOOTH_CONNECTED;
+    status->connected = phones;
+    advance(1100);
+    bluetooth_manager_pairing(false);
+    advance(100);
+    CHECK(bluetooth_manager_linked());
+    return status;
+}
+
+static void send_from_the_headphones(HalBluetoothStatus *status, char key)
+{
+    status->remote = key;
+    status->remote_count++;
+    advance(20);
+}
+
+static void press_on_the_headphones(HalBluetoothStatus *status, char key)
+{
+    send_from_the_headphones(status, key);
+    advance(500);
+}
+
+static void headphone_next_and_previous_leave_the_music_quiz_clip(void)
+{
+    setup();
+    HalBluetoothStatus *status = link_headphones();
+    while (strcmp("Extras", app_screen_title()) != 0 && app_screen_depth() == 1) {
+        tap(KEY_WHEEL_DOWN);
+        tap(KEY_PLAY);
+        advance(350);
+        if (strcmp("Extras", app_screen_title()) != 0) back_home();
+    }
+    CHECK(strcmp("Extras", app_screen_title()) == 0);
+    tap(KEY_PLAY);
+    advance(350);
+    CHECK(strcmp("Games", app_screen_title()) == 0);
+    tap(KEY_PLAY);
+    advance(350);
+    CHECK(strcmp("Music Quiz", app_screen_title()) == 0);
+    uint16_t track = app_player_status().track;
+    press_on_the_headphones(status, 'B');
+    CHECK_EQUAL(track, app_player_status().track);
+    press_on_the_headphones(status, 'A');
+    CHECK_EQUAL(track, app_player_status().track);
+    CHECK(strcmp("Music Quiz", app_screen_title()) == 0);
+}
+
+static void a_headphone_pause_releases_the_output_at_once(void)
+{
+    setup();
+    HalBluetoothStatus *status = link_headphones();
+    play_from_anywhere();
+    int released = fake_hal_audio_release_count();
+    press_on_the_headphones(status, 'P');
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+    CHECK_EQUAL(released + 1, fake_hal_audio_release_count());
+    advance(20000);
+    CHECK_EQUAL(released + 1, fake_hal_audio_release_count());
+    press_on_the_headphones(status, 'C');
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    tap(KEY_PLAY);
+    tap(KEY_PLAY);
+    advance(400);
+}
+
+static void one_headphone_press_always_toggles_whatever_it_sends(void)
+{
+    setup();
+    HalBluetoothStatus *status = link_headphones();
+    CHECK(app_player_status().state != PLAYER_PLAYING);
+    press_on_the_headphones(status, 'P');
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    press_on_the_headphones(status, 'C');
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+    press_on_the_headphones(status, 'C');
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    press_on_the_headphones(status, 'P');
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+    send_from_the_headphones(status, 'C');
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    send_from_the_headphones(status, 'P');
+    send_from_the_headphones(status, 'C');
+    CHECK_EQUAL(PLAYER_PLAYING, app_player_status().state);
+    advance(500);
+    press_on_the_headphones(status, 'C');
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+    advance(60000);
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+}
+
+static void a_headphone_volume_click_moves_three_steps_and_stops_at_the_ends(void)
+{
+    setup();
+    HalBluetoothStatus *status = link_headphones();
+    uint8_t volume = app_player_status().volume;
+    CHECK(volume >= 3);
+    press_on_the_headphones(status, 'D');
+    CHECK_EQUAL(volume - 3, app_player_status().volume);
+    CHECK(app_volume_hud_visible());
+    press_on_the_headphones(status, 'U');
+    press_on_the_headphones(status, 'U');
+    CHECK_EQUAL(volume + 3, app_player_status().volume);
+    for (int i = 0; i < 30; i++) send_from_the_headphones(status, 'U');
+    uint8_t top = app_player_status().volume;
+    CHECK(top > volume + 3 && top <= SETTINGS_VOLUME_MAX);
+    send_from_the_headphones(status, 'U');
+    CHECK_EQUAL(top, app_player_status().volume);
+    for (int i = 0; i < 30; i++) send_from_the_headphones(status, 'D');
+    CHECK_EQUAL(0, app_player_status().volume);
+    send_from_the_headphones(status, 'U');
+    CHECK_EQUAL(3, app_player_status().volume);
+}
+
+static void the_wheel_sets_the_volume_while_the_bar_shows(void)
+{
+    setup();
+    const char *title = app_screen_title();
+    uint8_t volume = app_player_status().volume;
+    wheel_steps(1);
+    CHECK_EQUAL(volume, app_player_status().volume);
+    tap(KEY_VOLUME_UP);
+    advance(100);
+    CHECK_EQUAL(volume + 1, app_player_status().volume);
+    wheel_steps(2);
+    CHECK_EQUAL(volume + 3, app_player_status().volume);
+    tap(KEY_WHEEL_UP);
+    CHECK_EQUAL(volume + 2, app_player_status().volume);
+    for (int i = 0; i < 4; i++) {
+        advance(1500);
+        wheel_steps(1);
+    }
+    CHECK_EQUAL(volume + 6, app_player_status().volume);
+    CHECK(app_volume_hud_visible());
+    CHECK(strcmp(title, app_screen_title()) == 0);
+    advance(2100);
+    CHECK(!app_volume_hud_visible());
+    wheel_steps(1);
+    CHECK_EQUAL(volume + 6, app_player_status().volume);
+    CHECK(!app_volume_hud_visible());
+}
+
+static void the_wheel_sets_the_volume_on_now_playing_after_a_headphone_click(void)
+{
+    setup();
+    HalBluetoothStatus *status = link_headphones();
+    open_now_playing_with_menu();
+    uint8_t volume = app_player_status().volume;
+    send_from_the_headphones(status, 'U');
+    CHECK_EQUAL(volume + 3, app_player_status().volume);
+    wheel_steps(2);
+    CHECK_EQUAL(volume + 5, app_player_status().volume);
+    CHECK(strcmp("Now Playing", app_screen_title()) == 0);
+    fake_hal_queue_transition(KEY_POWER, true, now);
+    advance(1100);
+    fake_hal_queue_transition(KEY_POWER, false, now);
+    advance(2100);
+    CHECK(!fake_hal_display_on());
+    send_from_the_headphones(status, 'U');
+    CHECK(!app_volume_hud_visible());
+    CHECK_EQUAL(volume + 8, app_player_status().volume);
+    wheel_steps(3);
+    CHECK_EQUAL(volume + 8, app_player_status().volume);
+}
+
+static void the_wheel_stays_with_scratch_while_the_bar_shows(void)
+{
+    setup();
+    HalBluetoothStatus *status = link_headphones();
+    fake_hal_set_scratch_module(&SCRATCH_MODULE);
+    open_scratch_with_both_volume_keys();
+    uint8_t volume = app_player_status().volume;
+    send_from_the_headphones(status, 'U');
+    CHECK_EQUAL(volume + 3, app_player_status().volume);
+    int raw = scratch_raw_count;
+    wheel_steps(2);
+    CHECK(scratch_raw_count > raw);
+    CHECK_EQUAL(volume + 3, app_player_status().volume);
+}
+
+static void a_player_pause_keeps_the_output_for_fifteen_seconds(void)
+{
+    setup();
+    link_headphones();
+    play_from_anywhere();
+    int released = fake_hal_audio_release_count();
+    fake_hal_queue_transition(KEY_PLAY, true, now);
+    advance(1100);
+    fake_hal_queue_transition(KEY_PLAY, false, now);
+    advance(40);
+    CHECK_EQUAL(PLAYER_PAUSED, app_player_status().state);
+    advance(10000);
+    CHECK_EQUAL(released, fake_hal_audio_release_count());
+    advance(6000);
+    CHECK_EQUAL(released + 1, fake_hal_audio_release_count());
+}
+
 static void the_first_start_prompt_never_returns_and_power_never_traps_it(void)
 {
     setup();
@@ -1079,11 +1319,18 @@ static void the_first_start_prompt_never_returns_and_power_never_traps_it(void)
         advance(400);
     }
     CHECK(strcmp("Language", app_screen_title()) == 0);
+    settings_store_load(&store);
+    CHECK_EQUAL(0, store.settings.language);
     tap(KEY_POWER);
     advance(400);
     CHECK(strcmp("Language", app_screen_title()) != 0);
     CHECK(fake_hal_display_on());
     CHECK_EQUAL(0, fake_hal_power_off_count());
+    fake_hal_set_battery((HalBattery){.known = true, .percent = 50, .millivolts = 3900,
+                                      .usb_power = true, .charging = true});
+    app_start();
+    advance(3000);
+    CHECK(strcmp("Language", app_screen_title()) == 0);
 }
 
 static void a_locked_screen_never_returns_to_now_playing(void)
@@ -1136,6 +1383,15 @@ int main(int argc, char **argv)
         TEST_CASE(both_volume_keys_still_open_scratch_from_now_playing),
         TEST_CASE(both_volume_keys_open_scratch_without_changing_the_volume),
         TEST_CASE(scratch_asks_for_a_silent_bed_only_while_it_is_open),
+        TEST_CASE(a_dark_scratch_ignores_the_wheel_and_ok_until_unlocked),
+        TEST_CASE(a_headphone_pause_releases_the_output_at_once),
+        TEST_CASE(headphone_next_and_previous_leave_the_music_quiz_clip),
+        TEST_CASE(one_headphone_press_always_toggles_whatever_it_sends),
+        TEST_CASE(a_headphone_volume_click_moves_three_steps_and_stops_at_the_ends),
+        TEST_CASE(the_wheel_sets_the_volume_while_the_bar_shows),
+        TEST_CASE(the_wheel_sets_the_volume_on_now_playing_after_a_headphone_click),
+        TEST_CASE(the_wheel_stays_with_scratch_while_the_bar_shows),
+        TEST_CASE(a_player_pause_keeps_the_output_for_fifteen_seconds),
         TEST_CASE(power_goes_back_and_only_sleeps_at_the_root),
         TEST_CASE(shelves_and_scratch_show_without_a_track_and_open_safely),
         TEST_CASE(previews_of_the_empty_shelves),

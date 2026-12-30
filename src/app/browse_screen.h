@@ -2,8 +2,6 @@
 
 #include <stdint.h>
 
-#include "favorites_store.h"
-#include "library/favorites.h"
 #include "library/library_browse.h"
 #include "player.h"
 #include "spoken_store.h"
@@ -18,9 +16,11 @@ enum {
     BROWSE_ROWS = 12,
     BROWSE_ROW_CACHES = 2,
     BROWSE_LABEL_CAPACITY = 128,
-    BROWSE_DETAIL_CAPACITY = 16,
+    BROWSE_DETAIL_CAPACITY = 24,
     BROWSE_TITLE_CAPACITY = 96,
-    SONG_ACTION_COUNT = 2
+    SONG_ACTION_COUNT = 2,
+    FAVORITE_ROWS = 6,
+    FAVORITE_COUNT_CAPACITY = 8
 };
 
 typedef struct BrowseRows {
@@ -41,7 +41,6 @@ typedef struct BrowseScreen {
     int level;
     BrowseQuery query;
     uint32_t count;
-    bool favorites_only;
     SpokenKind shelf;
     bool shelf_root;
     bool in_book;
@@ -58,7 +57,6 @@ typedef struct BrowsePoolConfig {
     const Theme *theme;
     Player *player;
     Screen *now_playing;
-    FavoritesStore *favorites;
     Toast *toast;
     SpokenStore *spoken;
 } BrowsePoolConfig;
@@ -71,19 +69,25 @@ typedef struct SongActions {
     char title[BROWSE_LABEL_CAPACITY];
 } SongActions;
 
+typedef struct FavoriteRow {
+    BrowsePool *pool;
+    uint8_t stars;
+    char count[FAVORITE_COUNT_CAPACITY];
+} FavoriteRow;
+
 struct BrowsePool {
     BrowsePoolConfig config;
     BrowseRows rows[BROWSE_ROW_CACHES];
     uint32_t row_uses;
     BrowseScreen screens[BROWSE_DEPTH];
-    uint16_t favorite_albums[FAVORITES_CAPACITY];
-    uint16_t favorite_count;
-    bool favorites_collected;
-    uint32_t favorites_revision;
+    MenuScreen favorites;
+    MenuItem favorite_items[FAVORITE_ROWS];
+    FavoriteRow favorite_rows[FAVORITE_ROWS];
     SongActions song_actions;
 };
 
 void browse_pool_init(BrowsePool *pool, BrowsePoolConfig config);
 Screen *browse_pool_open(BrowsePool *pool, int level, BrowseQuery query);
-Screen *browse_pool_open_favorites(BrowsePool *pool, int level);
+Screen *browse_pool_open_favorites(BrowsePool *pool);
+ScreenAction browse_pool_shuffle(BrowsePool *pool, BrowseQuery source);
 Screen *browse_pool_open_shelf(BrowsePool *pool, int level, SpokenKind shelf);

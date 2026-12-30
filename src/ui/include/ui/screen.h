@@ -15,6 +15,12 @@ typedef enum ScreenActionType {
     SCREEN_ACTION_POP_TO_ROOT
 } ScreenActionType;
 
+typedef enum ScreenDoubleOk {
+    SCREEN_DOUBLE_OK_BACK,
+    SCREEN_DOUBLE_OK_NONE,
+    SCREEN_DOUBLE_OK_CONTROLS
+} ScreenDoubleOk;
+
 typedef struct ScreenAction {
     ScreenActionType type;
     Screen *target;
@@ -29,6 +35,8 @@ struct Screen {
     bool stays_on_wake;
     bool calm;
     bool idle_returns;
+    bool hold_ok;
+    uint8_t double_ok;
     void (*enter)(void *context, uint32_t now_ms);
     ScreenAction (*handle_key)(void *context, KeyEvent event, uint32_t now_ms);
     void (*update)(void *context, uint32_t now_ms);

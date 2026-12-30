@@ -47,6 +47,8 @@ typedef struct HalBluetoothStatus {
     char link_status;
     HalBluetoothPairing pairing;
     bool streaming;
+    char remote;
+    uint8_t remote_count;
     HalBluetoothDevice connected;
     uint8_t device_count;
     HalBluetoothDevice devices[HAL_BLUETOOTH_DEVICE_CAPACITY];

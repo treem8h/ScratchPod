@@ -138,7 +138,7 @@ static bool header_valid(const uint8_t *bytes, uint32_t length)
         }
     }
     uint32_t count = get_u16(bytes, COUNT_FIELD);
-    return get_u16(bytes, VERSION_FIELD) == VERSION && count <= BOOKMARKS_CAPACITY &&
+    return get_u16(bytes, VERSION_FIELD) == VERSION && count <= BOOKMARKS_READ_CAPACITY &&
            length >= RECORDS_FIELD + count * BOOKMARK_RECORD_SIZE + CHECKSUM_SIZE;
 }
 
@@ -153,6 +153,7 @@ bool bookmarks_decode(const uint8_t *bytes, uint32_t length, Bookmarks *bookmark
     if (get_u32(bytes, checksum_field) != hash_update(HASH_START, bytes, checksum_field)) {
         return false;
     }
+    count = count < BOOKMARKS_CAPACITY ? count : BOOKMARKS_CAPACITY;
     for (uint16_t index = 0; index < count; index++) {
         bookmarks->entries[index] =
             decode_record(bytes + RECORDS_FIELD + (uint32_t)index * BOOKMARK_RECORD_SIZE);

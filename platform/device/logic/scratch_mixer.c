@@ -359,26 +359,6 @@ void scratch_mixer_skip(ScratchMixer *mixer, uint32_t frames)
     render(mixer, NULL, 1, 0, frames);
 }
 
-void scratch_click_mix(uint32_t *ring, uint32_t ring_frames, uint32_t start, uint32_t room, uint32_t rate)
-{
-    static const int8_t CLICK[] = {
-        0, 26, -2, -4, -9, 17, 5, 19, 3, 16, 18, 10, 20, 19, 10, -2, -4, -3, 2, -3, -4, -6, -1, 1,
-        -7, -10, -5, -7, -5, -6, -4, -3, -2, 0, -4, -5, -4, -3, -1, 0, 1, 1, 0, 1, 1, 5, 4, 6, 5, 3,
-        3, 3, 2, 1, 0, 1, 1, 1, 1, -1, -2, -2, -1, -1, -1, -1, -1, -1, 0, 0};
-    uint32_t frames = (uint32_t)sizeof CLICK * rate / DEFAULT_RATE;
-    if (ring_frames == 0 || frames > room) {
-        return;
-    }
-    for (uint32_t index = 0; index < frames; index++) {
-        int64_t add = (int64_t)CLICK[index * DEFAULT_RATE / rate] * (1 << 24);
-        uint32_t at = (start + index) % ring_frames * 2;
-        for (uint32_t channel = 0; channel < 2; channel++) {
-            int64_t mixed = (int64_t)(int32_t)ring[at + channel] + add;
-            ring[at + channel] = (uint32_t)clamp32(mixed, INT32_MAX);
-        }
-    }
-}
-
 uint32_t scratch_bed_clear(uint32_t *ring, uint32_t ring_frames, uint32_t consumed, uint32_t *produced)
 {
     uint32_t target = consumed + ring_frames - ring_frames / SCRATCH_BED_MARGIN;

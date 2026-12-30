@@ -227,6 +227,39 @@ static void playlists_list_their_tracks_in_order(void)
     CHECK(label_is(library, tracks, item_at(library, tracks, 2), "Jóga"));
 }
 
+static uint32_t two_rated(const Library *library, uint32_t stars, uint32_t position,
+                          uint16_t *track)
+{
+    (void)library;
+    static const uint16_t TRACKS[] = {6, 2};
+    uint32_t count = stars == 3 || stars == 0 ? 2 : 0;
+    if (position < count) {
+        *track = TRACKS[position];
+    }
+    return count;
+}
+
+static void rated_lists_come_from_the_ratings_source(void)
+{
+    Library *library = open_fixture();
+    browse_use_rated(NULL);
+    CHECK_EQUAL(0, browse_count(library, browse_rated_query(3)));
+    browse_use_rated(two_rated);
+    CHECK_EQUAL(2, browse_count(library, browse_rated_query(3)));
+    CHECK_EQUAL(0, browse_count(library, browse_rated_query(4)));
+    CHECK_EQUAL(0, browse_count(library, (BrowseQuery){.kind = BROWSE_RATED_TRACKS, .subject = 9}));
+    BrowseItem item;
+    CHECK(browse_item(library, browse_rated_query(3), 1, &item));
+    CHECK_EQUAL(BROWSE_ITEM_TRACK, item.kind);
+    CHECK_EQUAL(2, item.index);
+    CHECK(!browse_item(library, browse_rated_query(3), 2, &item));
+    CHECK(title_is(library, browse_rated_query(3), "\xE2\x98\x85\xE2\x98\x85\xE2\x98\x85"));
+    CHECK(title_is(library, browse_rated_query(5), BROWSE_STARS));
+    CHECK(browse_fixed_title(browse_root_query(BROWSE_ALBUMS)) != NULL);
+    CHECK(browse_fixed_title(browse_rated_query(1)) != NULL);
+    browse_use_rated(NULL);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
@@ -243,6 +276,7 @@ int main(void)
         TEST_CASE(folder_views_show_folder_names_and_file_names),
         TEST_CASE(views_have_titles),
         TEST_CASE(playlists_list_their_tracks_in_order),
+        TEST_CASE(rated_lists_come_from_the_ratings_source),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

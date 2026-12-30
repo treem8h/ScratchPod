@@ -436,7 +436,8 @@ static ScanResult visit_entry(ScanState *state, const ScanJob *job, ScanStats *s
     if (!directory && is_playlist_name(name)) {
         return note_playlist(state, name);
     }
-    if (!directory && track_tags_format_for_name(name) == TAG_FORMAT_UNKNOWN) {
+    if (!directory && (track_tags_format_for_name(name) == TAG_FORMAT_UNKNOWN ||
+                       state->path_length + text_length(name) > SCAN_PLAYABLE_PATH_MAX)) {
         return SCAN_OK;
     }
     if (!append_path(state, name, directory)) {
@@ -451,8 +452,12 @@ static ScanResult visit_entry(ScanState *state, const ScanJob *job, ScanStats *s
         return SCAN_PATH_TOO_LONG;
     }
     ScanResult result = read_listing(state, &job->files, &state->levels[state->depth]);
+    if (result == SCAN_NO_MUSIC_ROOT) {
+        truncate_path(state, state->levels[state->depth - 1].path_length);
+        return SCAN_OK;
+    }
     state->depth += result == SCAN_OK;
-    return result == SCAN_NO_MUSIC_ROOT ? SCAN_OK : result;
+    return result;
 }
 
 static ScanResult walk(ScanState *state, const ScanJob *job, ScanStats *stats)

@@ -1,192 +1,220 @@
-# EchoPod user guide
+# ScratchPod user guide (Fosi DAP Neo)
 
-EchoPod is a replacement firmware for the Snowsky (FiiO) Echo Mini music player. It has a Cover Flow album browser, a music library built on the player, favorites, playlists and an Up Next queue. It is not made or supported by FiiO.
+This guide covers ScratchPod 1.1 on the Fosi Audio DAP Neo: every key, menu
+and feature as the firmware works today. Installing, updating and going back
+are in the [README](../README.md#install). [Italiano: user-guide.it.md](user-guide.it.md)
 
-Read `docs/known-issues.md` before you install. EchoPod has been tested on one player so far.
+ScratchPod is an independent hobby project, not affiliated with Fosi Audio or
+Apple. Use it at your own risk (see the README's safety section).
 
-**Use it at your own risk.** EchoPod comes with no warranty (see `LICENSE`). Replacing a player's firmware can leave it unable to start; during development that happened, and the player was brought back through maskrom (`docs/device-recovery.md`). Only install it if you're prepared to do that.
+## The keys
 
-## Which players
+The Neo has a click wheel with an OK button in the middle, VOL+ and VOL− on the
+side, and Power. There is no Menu or Back key: Back is a tap on Power (or a
+quick double OK in most screens).
 
-- **Echo Mini 8 GB: supported.** Its FiiO update file is called `HIFIECnn.IMG`.
-- **Echo Mini 512 MB: not supported.** Its FiiO update file is called `MINIVnnn.IMG`. Its firmware ignores EchoPod's file, and EchoPod refuses its firmware.
+| Key | What it does |
+| :--- | :--- |
+| Wheel | Scroll. In Now Playing: choose a point in the song (see below). |
+| OK, tap | Select. In Now Playing: play/pause and show the controls row. |
+| OK, double tap | Back. In Now Playing: show the controls row without pausing. In Search, Custom EQ, Music Quiz and Stopwatch every tap counts as a tap. |
+| OK, hold 1 s | Play/pause, from any screen. On a song in a list: Play Next / Add to Up Next. |
+| Power, tap | Back. On the home menu: screen off (a tap that comes less than 0.7 s after a Back is ignored, so you cannot overshoot). |
+| Power, hold 1 s | Lock: screen off at once, the music keeps playing. |
+| Power, hold 3 s | Switch off. |
+| VOL+ / VOL− | Volume, and the volume bar shows. Turn the wheel while the bar shows to keep changing the volume. See *Side buttons* for other choices. |
+| VOL+ and VOL− together | Open Scratch from any screen. |
 
-Tested starting points: FiiO firmware 3.7.0, 3.9.0 and 4.0.0 (Settings → About on the player shows yours).
+A single OK waits 0.3 s to see whether a second tap follows; that is how the
+double tap works. Search, Custom EQ, Music Quiz and Stopwatch act on every
+tap at once instead.
 
-## Before you install
+### Screen off and lock
 
-1. Copy anything you want to keep off the player's internal storage.
-2. Charge the battery.
-3. Download `HIFIEC90.IMG` and `SHA256SUMS.txt` from the [EchoPod releases](https://github.com/BasilSkyWalk/echopod/releases), and check the file:
-   - Windows (PowerShell): `Get-FileHash HIFIEC90.IMG`
-   - macOS or Linux: `shasum -a 256 HIFIEC90.IMG`
+With the screen off (after the screen timeout or a 1 s Power hold):
 
-   The result must match the line for `HIFIEC90.IMG` in `SHA256SUMS.txt`. If it doesn't, download it again.
+- OK: play/pause. Double OK: next song.
+- VOL+ / VOL−, tap: volume. **Hold 1 s: next / previous song** (in audiobooks
+  and podcasts, 30 s forward / 15 s back). This is with *Side buttons* on
+  *Volume*, the default.
+- Power: wakes the screen. With *Wheel lock* on (default 40 steps), turn the
+  wheel a full turn to unlock; nothing else works until then, so the player
+  does not wake in a pocket.
 
-## Install
+## Home menu
 
-1. Connect the player to your computer. The internal storage appears as a drive called ECHO MINI.
-2. Copy `HIFIEC90.IMG` to the top level of that drive, not into a folder. Delete any other `HIFIECnn.IMG` or `ECHOMINI.IMG` file there first: the player installs the one with the highest number.
-3. Eject the drive (Windows: Safely Remove; macOS: Eject), then unplug.
-4. Take the microSD card out.
-5. Switch the player off and on again. It shows "Updating, Don't power off" for about a minute or two. Leave it alone until EchoPod starts.
-6. Put the microSD card back. On the first start with a card, EchoPod builds its library and album covers, which takes a minute or two (about 1 minute 45 seconds for 1,563 tracks and 144 albums).
+Now Playing (while a song is loaded), Music, Audiobooks, Podcasts, Extras,
+Settings, Scratch, and Headphones (only with saved Bluetooth headphones and no
+wired ones plugged in; it shows the headphones' state and OK opens them).
 
-If "Updating" flashes for under a second and FiiO's firmware comes back, the install didn't happen. See "If something goes wrong" below.
+## Music
 
-## Your music
+| Row | |
+| :--- | :--- |
+| Cover Flow | Albums as covers; turn to flip, OK opens the album. |
+| Artists, Album Artists, Albums, Genres | The usual lists. A song list plays from the song you pick. |
+| Folders | The card's folders. |
+| All Songs | Every song, by title. |
+| Playlists | `.m3u` / `.m3u8` files anywhere on the card (read only). |
+| Favorites | Your rated songs (below). |
+| Search | Letter wheel (below). |
+| Shuffle Songs | Plays the whole library in random order and opens Now Playing. |
+| Up Next | The songs you queued. Shown only while something is queued. |
 
-- Put music on a microSD card formatted FAT32 or exFAT, in any folder layout.
-- EchoPod plays FLAC, MP3 and WAV, up to 192 kHz. It lists the other formats FiiO lists, and says when it can't play one.
-- Album covers come from art inside each album's first track, or from a `cover`, `folder`, `front` or `albumart` JPEG or PNG next to the tracks.
-- `.m3u` and `.m3u8` playlists anywhere on the card appear under Music → Playlists.
-- Libraries of many thousands of tracks work; `docs/known-issues.md` lists the sizes tested so far.
-- EchoPod keeps its own files in a hidden `/.echo` folder on the card, about 110 MB of them. Don't delete it unless you want the library rebuilt.
+**Shuffle Songs** turns Settings › Playback › Shuffle to *Songs*, as on the
+iPod, and it stays on afterwards (set it back to Off there, or with the
+Shuffle button in Now Playing). If nothing can play, the setting is left as
+it was.
 
-## Copying music over USB
+### Play Next and Up Next
 
-1. Connect the player. Two drives appear: internal storage and the SD card.
-2. Copy music to the SD card.
-3. **Eject both drives before you unplug.** If you unplug first, recent changes may be lost, and the player warns you.
-4. When music changed, the player rebuilds its library by itself. Copying other files doesn't trigger a rebuild. Settings → Rescan library rebuilds it on demand.
+Hold OK for a second on a song in any song list (an album, All Songs, a
+playlist, a star list…). A menu offers **Play Next** (the song plays right
+after the current one) and **Add to Up Next** (it goes to the end of the
+queue). With nothing loaded yet, holding OK simply plays the list from that
+song. Up to 100 songs; the queue is kept when you switch off
+(`/.echo/upnext.bin`).
 
-## Using the player as a USB DAC
+Music › Up Next lists the song playing, the queued songs and what follows in
+the current list. OK on a row jumps to it. On rows that are not songs,
+holding OK is play/pause as everywhere else.
 
-**Untested on a player so far** (see `docs/known-issues.md`). In this mode the player is a sound card for your computer or phone: their audio plays through the player's headphone outputs.
+### Favorites and ratings
 
-1. On the player, Settings → USB mode → DAC.
-2. Plug in the USB cable. The player shows "USB DAC". No driver is needed on Windows 10 and later, macOS, Linux, Android or iOS (phones need a USB-C or Lightning adapter that passes data).
-3. On the computer, choose EchoPod as the sound output (Windows: the speaker icon in the taskbar; macOS: System Settings → Sound → Output). The player shows the format, for example "Playing from computer · 48 kHz 24-bit".
-4. Use the computer's volume, the player's volume keys, or both. DAC mode has its own volume, separate from music: it starts at 30 of 50, the screen shows it ("48 kHz 24-bit · Volume 30"), holding Vol± changes it quickly, and the player remembers it for next time. Start low.
-5. Unplug when you're done, or hold Back for a second and let go to go back to the player's own music (it keeps charging).
+Rate a song in Now Playing: OK to show the controls, turn to the stars, OK,
+turn to set 0–5 stars, OK to save. Music › Favorites then shows:
 
-The player accepts 16 or 24-bit at 44.1 and 48 kHz; the computer picks one (on Windows: Sound settings → EchoPod → Properties → Advanced). Music on the player stops while it's a DAC, and your drives don't appear: set USB mode back to Storage to copy music. The setting takes effect the next time you plug in. A charger works the same in both modes.
+- **Shuffle**: every song with at least one star, in random order, straight
+  to Now Playing. Like Shuffle Songs, it turns Shuffle (Songs) on. With no
+  rated song it says "Rate songs in Now Playing".
+- **★★★★★** to **★**: the songs with exactly that rating, each row with its
+  number of songs. A list is in library order: by album title, then album
+  artist, then disc and track number. OK plays the list from that song.
 
-## Build the library on a computer
+Ratings are kept in `/.echo/ratings.bin`, keyed by the file's path: moving or
+renaming a file loses its stars. Up to 1,024 songs can be rated; after that
+Now Playing says "Favorites is full (1024 songs)" and keeps the old stars
+(set a song to 0 stars to free its place).
 
-Rebuilding on the player takes a minute or two (1,563 tracks and 144 albums take about 1 minute 45 seconds). A computer can build the same library and album covers instead, straight onto the card, and tell the player that the card has already been scanned.
+### Search
 
-The tool is called **echo-sync**. Download it from the release page, under Assets; it's one file, with nothing to install:
+Turn to a letter and press OK to add it; *Space*, *Delete* and *Done* are at
+the end of the strip. Fast OK taps type each letter (they do not go back).
+*Done* moves into the results (artists, albums, songs); Power goes back.
 
-| Computer | File |
-|---|---|
-| Windows | `echo-sync-windows-x64.exe` |
-| Mac with Apple silicon (M1 and later) | `echo-sync-macos-arm64` |
-| Linux (x86-64) | `echo-sync-linux-x64` |
+## Now Playing
 
-**Windows**
-
-1. Copy your music to the card, in the player over USB or in a card reader.
-2. Double-click `echo-sync-windows-x64.exe`. Windows may say it "protected your PC" because the file isn't signed: click **More info**, then **Run anyway**.
-3. It finds a card the player has used and asks "Card to sync [E:\]": press Enter. For another card, type its drive letter (or drag the drive onto the window) and press Enter.
-4. When it says "Done", press Enter to close it, eject the card (in the player: both drives), and put it back in the player or unplug.
-
-From a command prompt, `echo-sync-windows-x64.exe E:` does the same without asking.
-
-**Mac**
-
-1. Copy your music to the card.
-2. In Terminal, allow the downloaded file to run once: `chmod +x ~/Downloads/echo-sync-macos-arm64 && xattr -d com.apple.quarantine ~/Downloads/echo-sync-macos-arm64`.
-3. Run `~/Downloads/echo-sync-macos-arm64` and press Enter to use the card it finds, or drag the card from the desktop into the window first. You can also give it straight away: `~/Downloads/echo-sync-macos-arm64 /Volumes/CARD`.
-4. Eject the card.
-
-**Linux**
-
-`chmod +x echo-sync-linux-x64`, then `./echo-sync-linux-x64 /media/you/CARD` (the card's mount point), then eject the card.
-
-**Intel Macs, other computers, or from the source.** Install Python 3, then the tools' packages once with `python3 -m pip install -r tools/requirements.txt`, and run `python3 tools/echo_sync.py /Volumes/CARD`. On Windows, `tools\echo_sync.bat E:` finds Python for you.
-
-It reads the whole card, as the player does, and writes `library.db`, `covers.bin` and `scan.bin` into the card's `/.echo` folder. If the player has never used the card, it asks before creating `/.echo` (`--yes` creates it without asking). Files the player made are overwritten in place and keep their size; missing ones are made at the player's sizes (4 MB, 80 MB and 4 KB). It then prints what it found, for example "1,402 tracks, 120 albums, 3 playlists" and "115 covers, 5 without art".
-
-**Why the player doesn't rescan.** After a USB session the player checks for changes: it compares the names, sizes and modification times of the music, playlists and cover images on the card with a fingerprint it keeps in `scan.bin`. The computer writes the same fingerprint, so the check finds nothing new and the player keeps the computer's library. With a card reader there's no USB session, so the player uses the new library straight away.
-
-**When the player rescans anyway.** If the fingerprints differ, the player rescans as it would without the computer, and nothing is lost. That happens when:
-
-- the music changed after the computer ran;
-- the card is exFAT and a file's time was saved without a time-zone tag (modern Windows, macOS and Linux always add one; some cameras and old devices don't);
-- the card is FAT32 and the computer is a Mac or runs Linux: how these read FAT32 file times hasn't been checked against the player yet;
-- the card has folders more than 31 levels deep or paths longer than 1,023 bytes (the player can't fingerprint those);
-- a name was saved decomposed (for example by Linux) and read on a Mac, or only as an old DOS short name with accented letters.
-
-To see whether it works on your card, let the player scan it once, then run echo-sync with `--check` without changing anything (for example `echo-sync-windows-x64.exe E: --check`). "They match" means the player won't rescan after the next sync.
-
-**After a firmware update** the player checks the music once when it first starts ("Checking for changes"), and rescans only if the music changed, or if it can't read the library on the card (as after updating to 0.2.0, which changed the library format). `scan.bin` remembers the firmware version; the computer keeps it. A `scan.bin` the computer had to create has no version yet, so the player checks once on its next start too.
-
-| Option | Effect |
-|---|---|
-| `--dry-run` | Read everything and say what would be written, but write nothing |
-| `--no-covers` | Build the library only; `covers.bin` stays as it is, so new albums show without covers until the next rescan on the player |
-| `--covers-only` | Rebuild `covers.bin` from the card's `library.db` |
-| `--no-fingerprint` | Leave `scan.bin` alone, so the player compares the music with its own last scan |
-| `--check` | Only compare the computer's fingerprint with the player's |
-| `--yes` | Create `/.echo` without asking |
-| `--verbose` | List the albums without art |
-
-The computer picks each album's cover the way the player does: the picture inside the album's first track (FLAC, MP3, WAV, DSF/DFF, `.m4a`, `.ape` and `.wma`; a front cover wins), otherwise a `cover`, `folder`, `front` or `albumart` JPEG or PNG next to the tracks. Ogg pictures are skipped, as on the player. The covers can look a little different from the player's own, because the computer resizes them with a different filter. When the player rescans later (for example after you copy a new album to it), it keeps the computer's covers and only decodes art that's new or changed; on a card that isn't FAT32 or exFAT, albums whose cover is an image file are decoded again.
-
-## Buttons
-
-| Button | In lists | On Now Playing |
-|---|---|---|
-| Volume up / down | Next / previous item; hold to scroll faster | Volume; hold Vol+ for the next track, Vol− for the previous one (in audiobooks and podcasts: 30 s forward, 15 s back) |
-| Play | Select; a song plays the list from that song. Hold on an album for Favorites, hold on a song for Play Next / Add to Up Next | Play / pause; hold to seek |
-| Menu | | Opens Up Next |
-| Back | Back; hold to go home | Back; hold to go home |
-| Power | Back (screen off or on at the main menu); hold 1 s to lock, 3 s to turn off | Same |
-
-With the screen off, ▶‖ still pauses and resumes, a tap of vol± changes the volume and holding vol± skips tracks (or jumps 30 s / 15 s in audiobooks and podcasts).
-
-## Neo extras
-
-On the Fosi DAP Neo:
-
-- **Clicker** (Settings → Playback): a short click in the headphones on each wheel step, as on classic click-wheel players. It is only heard while music plays; set it to Off for an untouched signal.
-- **Volume Limit** (Settings → Playback): turn the wheel to the highest volume you want and press OK.
-- **Rating and lyrics** (Now Playing): press OK to show the controls, then turn past Seek. On *Rating*, OK starts rating, the wheel sets 0 to 5 stars and OK saves them (in `/.echo/ratings.bin`). On *Lyrics*, OK shows the song's `LYRICS` tag (FLAC); timed LRC lyrics follow the song.
-- **Search** (Music → Search): turn to a letter and press OK to add it; *Space*, *Delete* and *Done* are at the end of the strip. Done moves into the results, Back returns to the letters.
-- **Extras**: Alarms, Clock, Games → Music Quiz, Sleep Timer and Stopwatch. The player has no battery-backed clock: the time survives the screen turning off but must be set again after the player is switched off. While an alarm is on, the player does not switch itself off.
+- **Wheel**: preview a point in the song (5 s per step; 15 s per step when you
+  turn fast). OK jumps there; Power or 3 s without touching cancels.
+- **OK tap**: play/pause, and the controls row appears with ▶‖ selected.
+- **OK double tap**: the controls row appears and the music keeps playing (or
+  stays paused). With the row, a preview or a rating open, a double tap
+  closes it.
+- **Controls row** (turn to choose, OK to press; it hides after 3 s): ◀◀
+  (previous; restarts the song after 3 s), ▶‖, ▶▶, Shuffle/Repeat (each press:
+  Off → Shuffle → Repeat All → Repeat One), Rating, Lyrics.
+- **Lyrics**: the FLAC `LYRICS` tag; timed (LRC) lines follow the song. Turn
+  to scroll, OK or Power to go back.
+- **OK hold**: play/pause. **Power**: back to the menus.
+- While music plays, an untouched menu comes back to Now Playing after 10 s
+  (Settings › Display & Controls › Back to Now Playing).
 
 ## Audiobooks and podcasts
 
-Put audiobooks in a folder called `Audiobooks` and podcasts in a folder called `Podcasts`, at the top of the card (any capitalisation; `Audiobook` and `Podcast` work too). Home then shows **Audiobooks** and **Podcasts**; they stay hidden while those folders don't exist. Books and episodes stay out of Music (Cover Flow, Albums, Artists, Genres, Songs and shuffle), so they never turn up between your albums.
+Put books in `/Audiobooks/<book>/` and shows in `/Podcasts/<show>/` at the top
+of the card (one file per book works too). The Home rows are always there;
+without the folders they say how to add them. Books and episodes stay out of
+Music.
 
-```
-Audiobooks/
-  The Long Road/          one folder per book
-    01 - Departure.mp3    chapters play in file-name order
-    02 - The River.mp3
-  Short Story.mp3         a book in one file works too
-Podcasts/
-  Tech Talk/              one folder per show
-    2026-10-01 - Episode 41.mp3
-```
+- Audiobooks lists your books ("3 chapters", "Chapter 2 of 12", "Finished");
+  OK opens the book with **Resume** first, then its chapters.
+- Podcasts lists your shows, then the episodes ("23:10 left", "Played").
+- Every book and episode remembers its place (`/.echo/bookmarks.bin`, the 127
+  most recent), even when you play music in between or switch off.
+- In Now Playing, ◀◀ / ▶▶ jump 15 s back / 30 s forward (so do the side
+  buttons on *Tracks*, and holding them with the screen off). Books always play
+  in order. Playback speed cannot be changed.
 
-- **Audiobooks** lists your books, each with "3 chapters", "Chapter 2 of 12" or "Finished". ▶ on a book carries on where you stopped (or starts a finished book again). Hold ▶ on a book to see its chapters.
-- **Podcasts** lists your shows; open one to see its episodes, each with "23:10 left" or "Played".
-- Every book and every episode remembers its own place, even when you play music in between or turn the player off. The places are saved in `/.echo/bookmarks.bin` (the last 128 books and episodes).
-- Books and shows always play in order: shuffle doesn't apply to them, and your shuffle setting for music stays as it was.
-- On Now Playing, holding Vol+ jumps 30 s forward and holding Vol− jumps 15 s back. Jumping past the end of a chapter goes to the next one. To pick another chapter, use the book's chapter list.
-- An episode or book counts as finished once it played to its last tenth (at most its last 30 s).
-- These folders still appear under Music (Albums, Artists, Folders and so on), as all tracks on the card do. Give them a genre such as "Audiobook" if you want to find them there.
-- Playback speed can't be changed yet.
+## Extras
 
-## Updating EchoPod
+- **Games**: eleven games on the card plus Music Quiz (needs 5 songs). Quiz
+  Italia and Parole in Giro are Italian-only and are listed only when the
+  language is Italian. In a game, Power pauses, a second Power quits.
+- **Sleep Timer**: Off, 15–120 min; the player switches off at the end.
+- **Stopwatch**: turn to choose a button, OK presses it at once. **Start /
+  Pause**; while running, **Lap** shows the last lap under the time; while
+  paused, **Reset**. The time is shown in tenths and keeps running while you
+  use other screens (it is lost when you switch off).
 
-1. Copy the new `HIFIEC90.IMG` to the top level of internal storage.
-2. Eject both drives. The player checks the file and shows "Installing update", then "Update installed".
-3. Unplug, then hold Power to turn the player off, and switch it on again.
+There is no clock or alarm: the Neo has no clock that survives switching off.
 
-## Going back to FiiO's firmware
+## Scratch
 
-1. Download FiiO's firmware for the **8 GB** Echo Mini from FiiO's website and unzip it.
-2. Delete `HIFIEC90.IMG` from internal storage if it's still there.
-3. Copy FiiO's `HIFIECnn.IMG` (for example `HIFIEC40.IMG`) to the top level of internal storage, unchanged. Don't copy the `MINIVnnn.IMG` file from the same zip: that one is for the 512 MB model, and EchoPod refuses it.
-4. Eject both drives. The player checks the file (this takes a while) and shows "Installing FiiO firmware", then "FiiO firmware installed".
-5. Unplug, take the microSD card out, hold Power to turn the player off, and switch it on. FiiO's firmware starts, shows "Updating" once more for a minute or two while it installs the same file, and deletes it.
+VOL+ and VOL− together (or Home › Scratch). The wheel is the record: scratch a
+sample over your music or on its own. OK = motor on/off, OK twice = next
+sample, OK held + wheel = Scratch volume, VOL+ = cut (held = mute), VOL− =
+cue (held 1 s = leave), Power = leave. Samples are the WAV files in
+`/.echo/scratch/`; `/.echo/scratch.txt` tunes the feel. If the module is
+missing or from another build, the player says "Copy Neo support files to the
+SD card".
 
-## If something goes wrong
+## Settings
 
-- **"isn't a valid image for this player" when going back to FiiO:** check that you copied the `HIFIECnn.IMG` file, not `MINIVnnn.IMG`, and that it's unchanged (its hash matches the one in FiiO's zip). EchoPod 0.2.0 and earlier also refuse FiiO's 4.0.0 firmware: update EchoPod first, or install FiiO 3.9.0 (`HIFIEC39.IMG`) and then FiiO's own update to 4.0.0. To switch to another custom firmware, go back to FiiO's first: EchoPod only installs its own images and FiiO's.
-- **The install doesn't take** (FiiO's firmware comes back after a short "Updating"): copy the file again, check its hash on the player's drive, and make sure it's the only `HIFIECnn.IMG` there. If it keeps failing, the only other way in is maskrom (below).
-- **The player doesn't start at all:** every case so far was recovered through the chip's maskrom mode, which writes FiiO's firmware back from a computer over USB. It needs a patched `rkdeveloptool` and some care; the steps are in `docs/device-recovery.md`.
-- **Reporting a problem:** include what you did, your FiiO version before installing, and the Firmware, Last start, Last step and Last USB lines from Home → Diagnostics.
+- **About**: songs, artists and albums (the same numbers the Music lists
+  show), hours of music, version.
+- **Playback**: Shuffle (Off / Songs / Albums), Repeat (Off / One / All),
+  Volume Limit (turn to the highest volume you want, OK), ReplayGain (Off /
+  Track / Album, from the files' tags).
+- **Audio**: EQ (the classic preset list plus one Custom curve with OK to step
+  through the bands), Gain (Low / High), Bluetooth, Gapless.
+- **Display & Controls**: Brightness, Screen timeout, Dim before off, **Side
+  buttons**, Start screen, Wheel lock (Off / 20 / 40 steps), Back to Now
+  Playing (Off / 5 / 10 / 30 s).
+  - Side buttons *Volume* (default): volume; screen off, hold = next/previous.
+  - *Tracks*: next/previous song (in audiobooks: 30 s / 15 s jumps).
+  - *Both*: tap = next/previous, hold = volume.
+- **Power & Sleep**: Sleep Timer, Auto off (when paused), Bluetooth off (when
+  not connected).
+- **System**: USB mode (Storage / DAC), Rescan library (asks first: Cancel or
+  Rescan library).
+- **Language**: English or Italian (`/.echo/lingua-it.bin`). The player asks
+  on the first start. Only the player's own words are translated: names of
+  songs, albums, artists and genres are shown as they are on the card.
+
+## The library
+
+The player builds its library itself: on the first start with a card, and
+after a USB Storage session when the music changed. Settings › System ›
+Rescan library builds it again (it stops the music and takes a while on a big
+card). With no card, or a card the player cannot read, Music says "Insert an
+SD card with music". No computer tool is needed.
+
+Formats: FLAC up to 24-bit/192 kHz, MP3, AAC-LC (`.m4a`), Opus and WAV.
+Covers come from the art inside the files or a `cover`/`folder` image next to
+them.
+
+## USB
+
+- **Storage** (default): the internal drive and the card appear on the
+  computer. Eject both before unplugging, or the player warns that recent
+  changes may be lost.
+- **DAC**: Settings › System › USB mode › DAC, then plug in. On the computer,
+  choose **ScratchPod** as the sound output (Windows may keep an older name it
+  saw before). The player shows the format and its own DAC volume (VOL+ /
+  VOL−). To go back to the player, **hold Power or OK for a second and let
+  go**, or unplug. 44.1/48 kHz, 16/24-bit. DAC mode has not yet been
+  confirmed on a Neo; set USB mode back to Storage if it does not work.
+
+## Bluetooth headphones
+
+Settings › Audio › Bluetooth: switch on, *Pair new device*, then pick the
+headphones; saved devices reconnect from the list or from Home › Headphones.
+The headphones' keys work: play/pause, next/previous, and volume (3 steps per
+click). Plugging in wired headphones turns Bluetooth off.
+
+## Known limits
+
+- No clock or alarm, no audiobook speed, lyrics only from FLAC tags.
+- Ratings follow the file's path and stop at 1,024 songs.
+- About does not show the card's capacity or free space.
+- USB DAC is not yet confirmed on a Neo.

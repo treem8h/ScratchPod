@@ -77,7 +77,11 @@ static const uint8_t DEVICE_QUALIFIER[] = {10, 6, 0x00, 0x02, 0x00, 0x00, 0x00, 
                                            1,  0};
 
 static const uint8_t LANGUAGES[] = {4, 3, 0x09, 0x04};
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+static const uint8_t PRODUCT[] = {22, 3, 'S', 0, 'c', 0, 'r', 0, 'a', 0, 't', 0, 'c', 0, 'h', 0, 'P', 0, 'o', 0, 'd', 0};
+#else
 static const uint8_t PRODUCT[] = {16, 3, 'E', 0, 'c', 0, 'h', 0, 'o', 0, 'P', 0, 'o', 0, 'd', 0};
+#endif
 
 UsbSetup usb_setup_parse(const uint8_t packet[8])
 {

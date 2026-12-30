@@ -233,6 +233,42 @@ static void a_folder_whose_clusters_loop_ends_the_search(void)
     free(bytes);
 }
 
+static void a_long_name_entry_with_ordinal_zero_writes_nothing_outside_the_name(void)
+{
+    SparseCard sparse;
+    uint8_t *bytes = looped_volume(&sparse);
+    uint8_t *root = bytes + 512 * 21;
+    static const uint8_t SHORT[11] = {'A', ' ', ' ', ' ', ' ', ' ', ' ', ' ', 'T', 'X', 'T'};
+    uint8_t sum = 0;
+    for (int index = 0; index < 11; index++) {
+        sum = (uint8_t)(((sum & 1) << 7) + (sum >> 1) + SHORT[index]);
+    }
+    memset(root, 0, 4 * 32);
+    for (int entry = 0; entry < 2; entry++) {
+        uint8_t *lfn = root + entry * 32;
+        memset(lfn + 1, 0xFF, 31);
+        lfn[0] = entry == 0 ? 0x41 : 0x20;
+        lfn[11] = 0x0F;
+        lfn[12] = 0;
+        lfn[13] = sum;
+        put16(lfn + 26, 0);
+        put16(lfn + 1, 'a');
+        put16(lfn + 3, 0);
+    }
+    memcpy(root + 64, SHORT, 11);
+    root[64 + 11] = 0x20;
+    FatVolume volume;
+    FatFile file;
+    CHECK(fat_mount(&volume, sparse_card_device(&sparse)));
+    uint32_t before[FAT_SECTOR_SIZE / 4];
+    memcpy(before, volume.fat_sector, sizeof before);
+    bool valid = volume.fat_sector_valid;
+    CHECK(!fat_open(&volume, "/missing.txt", &file));
+    CHECK(memcmp(before, volume.fat_sector, sizeof before) == 0);
+    CHECK_EQUAL(valid, volume.fat_sector_valid);
+    free(bytes);
+}
+
 static void the_exfat_card_mounts_from_its_mbr_partition(void)
 {
     Card *card = mounted("exfat_mbr");
@@ -609,6 +645,7 @@ int main(void)
         TEST_CASE(fat16_files_read_back_from_the_root_and_subfolders),
         TEST_CASE(a_blank_device_does_not_mount),
         TEST_CASE(a_folder_whose_clusters_loop_ends_the_search),
+        TEST_CASE(a_long_name_entry_with_ordinal_zero_writes_nothing_outside_the_name),
         TEST_CASE(the_exfat_card_mounts_from_its_mbr_partition),
         TEST_CASE(exfat_files_read_back_their_bytes),
         TEST_CASE(an_exfat_folder_with_a_cluster_chain_is_searched_to_its_end),

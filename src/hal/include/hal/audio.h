@@ -158,7 +158,6 @@ void hal_audio_set_replay_gain_mode(ReplayGainMode mode);
 ReplayGainMode hal_audio_replay_gain_mode(void);
 void hal_audio_set_dsp_bypass(bool bypass);
 void hal_audio_set_gapless(bool gapless);
-void hal_audio_click(void);
 bool hal_audio_dsp_bypass(void);
 HalAudioStatus hal_audio_status(void);
 HalAudioStats hal_audio_stats(void);

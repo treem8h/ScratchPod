@@ -2,6 +2,7 @@
 #include "board.h"
 #include "cru.h"
 #include "dac.h"
+#include "device/bt_log.h"
 #include "device/bt_module.h"
 #include "gpio.h"
 #include "hal/clock.h"
@@ -58,6 +59,42 @@ static const GpioPin WIRED_OUTPUT = {2, 14};
 
 static BtModule module;
 static bool powered;
+static int8_t capture_wanted;
+static BtLog capture_log;
+static const char CAPTURE_PATH[] = "/.echo/bt-log2.txt";
+
+static bool write_capture(uint32_t offset, const uint8_t *bytes, uint32_t length)
+{
+    if (hal_file_write_at(CAPTURE_PATH, offset, bytes, length)) return true;
+    if (hal_file_reserve(CAPTURE_PATH, BT_LOG_FILE_BYTES) == HAL_RESERVE_NO_SPACE) {
+        bt_log_stop(&capture_log);
+        return false;
+    }
+    return hal_file_write_at(CAPTURE_PATH, offset, bytes, length);
+}
+
+static void capture(const uint8_t *bytes, uint32_t length)
+{
+    bt_log_add(&capture_log, bytes, length, hal_clock_milliseconds());
+}
+
+static void start_capture(void)
+{
+    if (capture_wanted == 0) {
+        capture_wanted = board_file_exists("/.echo/bt-log.on") ? 1 : -1;
+        if (capture_wanted > 0) {
+            hal_file_reserve(CAPTURE_PATH, BT_LOG_FILE_BYTES);
+            bt_log_start(&capture_log, write_capture, hal_clock_milliseconds());
+        }
+    }
+    if (capture_wanted > 0) module.capture = capture;
+}
+
+void board_bluetooth_flush_log(void)
+{
+    bt_log_flush(&capture_log, write_capture, hal_clock_milliseconds());
+}
+
 static bool routed;
 static bool stream_requested;
 static bool audio_muted;
@@ -147,10 +184,12 @@ static void uart_open(void)
     gpio_mux(UART_PIN_B, GPIO_FUNCTION_ALTERNATE);
 }
 
+#ifndef ECHO_RELEASE
 static uint16_t fifo_depth(void)
 {
     return (uint16_t)((uart_read(UART_PARAMETERS) >> FIFO_MODE_SHIFT & 0xFFu) * FIFO_MODE_UNIT);
 }
+#endif
 
 static void power_on(void)
 {
@@ -158,7 +197,10 @@ static void power_on(void)
     uart_open();
     gpio_output(MODULE_POWER, true);
     bt_module_power_on(&module, hal_clock_milliseconds());
+    start_capture();
+#ifndef ECHO_RELEASE
     module.status.link.fifo_depth = fifo_depth();
+#endif
     powered = true;
 }
 
@@ -258,10 +300,12 @@ void hal_bluetooth_connect_device(const HalBluetoothDevice *device, bool reconne
 
 static void note_fifo_level(void)
 {
+#ifndef ECHO_RELEASE
     uint16_t level = (uint16_t)uart_read(UART_RX_LEVEL);
     if (level > module.status.link.fifo_peak) {
         module.status.link.fifo_peak = level;
     }
+#endif
 }
 
 static void receive(uint32_t now_ms)
@@ -271,9 +315,11 @@ static void receive(uint32_t now_ms)
     note_fifo_level();
     for (int count = 0; count < RX_BYTES_PER_SERVICE; count++) {
         uint32_t line = uart_read(UART_LINE_STATUS);
+#ifndef ECHO_RELEASE
         if ((line & LINE_OVERRUN) != 0) {
             module.status.link.overruns++;
         }
+#endif
         if ((line & LINE_DATA_READY) == 0) {
             break;
         }
@@ -283,6 +329,13 @@ static void receive(uint32_t now_ms)
         if (length == sizeof bytes) { trace('R', bytes, length); length = 0; }
     }
     if (length) trace('R', bytes, length);
+}
+
+void board_bluetooth_drop_input(void)
+{
+    while (powered && (uart_read(UART_LINE_STATUS) & LINE_DATA_READY) != 0) {
+        (void)uart_read(UART_DATA);
+    }
 }
 
 void hal_bluetooth_service(void)
@@ -345,6 +398,9 @@ void board_bluetooth_audio_mute(bool mute)
 
 void hal_bluetooth_save_trace(void)
 {
+    start_capture();
+    uint32_t now_ms = hal_clock_milliseconds();
+    if (bt_log_due(&capture_log, now_ms, module.last_byte_ms)) bt_log_flush(&capture_log, write_capture, now_ms);
 #ifdef ECHO_DEV_LOGS
     if (!trace_pending || module.status.state == HAL_BLUETOOTH_CONNECTED) return;
     trace_pending = false;

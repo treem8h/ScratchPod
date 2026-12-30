@@ -81,10 +81,20 @@ static void only_a_long_back_leaves_the_screen(void)
     CHECK_EQUAL(SCREEN_ACTION_POP, send(screen, KEY_BACK, KEY_GESTURE_LONG_PRESS, START_MS).type);
 }
 
+static void every_key_indicator_is_on_screen(void)
+{
+    for (int key = 0; key < KEY_COUNT; key++) {
+        Rect area = test_pattern_key_indicator((Key)key);
+        CHECK(area.x >= 0 && area.x + area.width <= HAL_DISPLAY_WIDTH);
+        CHECK(area.y >= 0 && area.y + area.height <= HAL_DISPLAY_HEIGHT);
+    }
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(the_first_color_bar_is_at_the_top_left), TEST_CASE(indicators_start_idle),
+        TEST_CASE(every_key_indicator_is_on_screen),
         TEST_CASE(each_gesture_flashes_its_own_color),     TEST_CASE(a_flash_fades_back_to_idle),
         TEST_CASE(only_a_long_back_leaves_the_screen),
     };

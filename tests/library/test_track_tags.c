@@ -191,6 +191,65 @@ static void damaged_files_never_read_outside_the_file(void)
     }
 }
 
+static const uint8_t ASF_HEADER[16] = {0x30, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
+                                       0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C};
+static const uint8_t ASF_CONTENT[16] = {0x33, 0x26, 0xB2, 0x75, 0x8E, 0x66, 0xCF, 0x11,
+                                        0xA6, 0xD9, 0x00, 0xAA, 0x00, 0x62, 0xCE, 0x6C};
+static const uint8_t ASF_EXTENSION[16] = {0xB5, 0x03, 0xBF, 0x5F, 0x2E, 0xA9, 0xCF, 0x11,
+                                          0x8E, 0xE3, 0x00, 0xC0, 0x0C, 0x20, 0x53, 0x65};
+
+static void put_le(uint8_t *bytes, uint64_t value, int count)
+{
+    for (int index = 0; index < count; index++) {
+        bytes[index] = (uint8_t)(value >> (8 * index));
+    }
+}
+
+static uint32_t nested_wma(uint8_t *bytes, uint32_t levels)
+{
+    enum { CONTENT_BYTES = 24 + 10 + 4 };
+    uint32_t size = 30 + levels * 46 + CONTENT_BYTES;
+    memcpy(bytes, ASF_HEADER, 16);
+    put_le(bytes + 16, size, 8);
+    put_le(bytes + 24, 1, 4);
+    bytes[28] = 1;
+    bytes[29] = 2;
+    uint32_t cursor = 30;
+    for (uint32_t level = 0; level < levels; level++) {
+        uint32_t object = size - cursor;
+        memcpy(bytes + cursor, ASF_EXTENSION, 16);
+        put_le(bytes + cursor + 16, object, 8);
+        memset(bytes + cursor + 24, 0, 18);
+        put_le(bytes + cursor + 42, object - 46, 4);
+        cursor += 46;
+    }
+    memcpy(bytes + cursor, ASF_CONTENT, 16);
+    put_le(bytes + cursor + 16, CONTENT_BYTES, 8);
+    memset(bytes + cursor + 24, 0, 10);
+    put_le(bytes + cursor + 24, 4, 2);
+    memcpy(bytes + cursor + 34, "H\0i\0", 4);
+    return size;
+}
+
+static void wma_header_extensions_nest_only_one_level(void)
+{
+    enum { DEEP = 300000 };
+    uint8_t *bytes = malloc(30 + DEEP * 46 + 64);
+    static TrackTags tags;
+    uint32_t size = nested_wma(bytes, 1);
+    MemorySource memory = {.bytes = bytes, .size = size};
+    CHECK(track_tags_read(memory_source(&memory), size, TAG_FORMAT_WMA, &tags));
+    CHECK_EQUAL(0, strcmp("Hi", tags.text[TAG_TITLE]));
+    size = nested_wma(bytes, 2);
+    memory = (MemorySource){.bytes = bytes, .size = size};
+    CHECK(track_tags_read(memory_source(&memory), size, TAG_FORMAT_WMA, &tags));
+    CHECK_EQUAL(0, strcmp("", tags.text[TAG_TITLE]));
+    size = nested_wma(bytes, DEEP);
+    memory = (MemorySource){.bytes = bytes, .size = size};
+    CHECK(track_tags_read(memory_source(&memory), size, TAG_FORMAT_WMA, &tags));
+    free(bytes);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
@@ -200,6 +259,7 @@ int main(void)
         TEST_CASE(formats_come_from_the_extension_in_any_case),
         TEST_CASE(a_truncated_file_fails_cleanly),
         TEST_CASE(damaged_files_never_read_outside_the_file),
+        TEST_CASE(wma_header_extensions_nest_only_one_level),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

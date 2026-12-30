@@ -150,26 +150,8 @@ static uint32_t bed_dma_position(void)
            WORDS_PER_FRAME;
 }
 
-static volatile bool click_pending;
-
-void hal_audio_click(void)
-{
-    click_pending = true;
-}
-
 void board_audio_scratch_tick(void)
 {
-    if (click_pending && scratch_live && transferring) {
-        click_pending = false;
-        uint32_t at = dma_loop_position(dmac_source(), (uint32_t)(uintptr_t)music_ring, RING_WORDS) / WORDS_PER_FRAME;
-        uint32_t live = scratch_consumed + (at + RING_FRAMES - scratch_position) % RING_FRAMES;
-        uint32_t guard = path_rate / 500;
-        uint32_t room = scratch_produced - live;
-        if ((int32_t)room > (int32_t)guard) {
-            scratch_click_mix(music_ring, RING_FRAMES, live + guard, room - guard, path_rate);
-        }
-    }
-    click_pending = false;
     if (bed_on && silence_active) {
         uint32_t position = bed_dma_position();
         bed_consumed += (position + BED_FRAMES - bed_position) % BED_FRAMES;
@@ -228,6 +210,7 @@ static void pump(uint32_t consumed_frames)
 static bool open_file(void *context, const char *path, FlacInput *input)
 {
     (void)context;
+    hal_file_close(&file);
     if (!hal_file_open(&file, path)) {
         return false;
     }
@@ -312,6 +295,10 @@ static bool open_chosen(void *context, const char *path, uint32_t start_ms, Audi
     unknown_format = source_kind == SOURCE_UNKNOWN;
     if (unknown_format) {
         return false;
+    }
+    if (source_kind == SOURCE_WAV && using_core1) {
+        board_core1_stop();
+        using_core1 = false;
     }
     if (source_kind == SOURCE_FLAC) {
         using_core1 = board_core1_start_stream(CORE1_PROGRAM_FLAC);
@@ -411,6 +398,11 @@ static void update_consumed(void)
         dma_loop_position(dmac_source(), ring_address(), ring_words) / WORDS_PER_FRAME;
     consumed += (position + frames - last_position) % frames;
     last_position = position;
+    if ((int32_t)consumed < 0) {
+        uint32_t base = consumed - consumed % frames;
+        consumed -= base;
+        audio_engine_rebase(&engine, base);
+    }
 }
 
 static void serve_fade(void)
@@ -1067,7 +1059,11 @@ void hal_audio_service(void)
         if (!bed_on) shut_down_when_idle();
         return;
     }
-    if (!engine_ready || !transferring || tone_active) {
+    if (!engine_ready || tone_active) {
+        return;
+    }
+    if (!transferring) {
+        if (!bed_wanted && !output_idle()) shut_down_when_idle();
         return;
     }
     update_consumed();

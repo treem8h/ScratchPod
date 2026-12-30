@@ -6,7 +6,6 @@
 #include "default_theme.h"
 #include "fake_hal.h"
 #include "fixture_library.h"
-#include "screens/clock_screen.h"
 #include "screens/lyrics_screen.h"
 #include "screens/quiz_screen.h"
 #include "screens/search_screen.h"
@@ -132,15 +131,15 @@ static void the_lyrics_screen_reads_the_flac_lyrics_comment(void)
           SCREEN_ACTION_POP);
 }
 
-static void lyrics_preview(const char *name, const char *lyrics_text, uint32_t position_ms)
+static void add_lyrics_song(const char *lyrics_text)
 {
     fake_hal_reset();
     const Library *library = fixture_library_open(&fixture);
     player_init(&player, library);
     CHECK(player_play_list(&player, browse_root_query(BROWSE_ALL_SONGS), 0, 1));
-    char path[PLAYER_PATH_CAPACITY];
+    static char path[PLAYER_PATH_CAPACITY];
     CHECK(player_track_path(&player, player_status(&player).track, path, sizeof path));
-    static uint8_t file[4096];
+    static uint8_t file[16384];
     uint32_t at = 8;
     memcpy(file, "fLaC", 4);
     at += comment(file + at, "vendor");
@@ -149,10 +148,15 @@ static void lyrics_preview(const char *name, const char *lyrics_text, uint32_t p
         at += comment(file + at, lyrics_text);
     }
     file[4] = 0x84;
-    file[5] = 0;
+    file[5] = (uint8_t)((at - 8) >> 16);
     file[6] = (uint8_t)((at - 8) >> 8);
     file[7] = (uint8_t)(at - 8);
     fake_hal_add_file(path, file, at + 16);
+}
+
+static void lyrics_preview(const char *name, const char *lyrics_text, uint32_t position_ms)
+{
+    add_lyrics_song(lyrics_text);
     fake_hal_audio_set_position(position_ms);
     static CoverCache covers;
     static LyricsScreen lyrics;
@@ -202,41 +206,109 @@ static void lyrics_previews_render(void)
     lyrics_preview("lyrics_none", NULL, 0);
 }
 
-static void the_clock_is_set_with_the_wheel_and_the_alarm_fires_once(void)
+static char long_lyrics[12000];
+
+static const char *timed_lyrics(int lines)
 {
-    static SettingsStore store;
-    static ClockScreen clock;
-    store.settings = settings_defaults();
-    Screen *screen = clock_screen_init(&clock, &DEFAULT_THEME, &store, false);
-    uint32_t ms = 0;
-    screen->enter(screen->context, 1000);
-    KeyEvent ok = {KEY_PLAY, KEY_GESTURE_PRESS};
-    KeyEvent down = {KEY_WHEEL_DOWN, KEY_GESTURE_PRESS};
-    screen->handle_key(screen->context, ok, 1000);
-    for (int i = 0; i < 18; i++) {
-        screen->handle_key(screen->context, down, 1000);
+    int at = snprintf(long_lyrics, sizeof long_lyrics, "LYRICS=");
+    for (int line = 0; line < lines; line++) {
+        at += snprintf(long_lyrics + at, sizeof long_lyrics - (size_t)at,
+                       "[%02d:%02d.00]Line %d of the song that goes on and on\n", line * 3 / 60, line * 3 % 60,
+                       line);
     }
-    screen->handle_key(screen->context, ok, 1000);
-    for (int i = 0; i < 59; i++) {
-        screen->handle_key(screen->context, down, 1000);
+    return long_lyrics;
+}
+
+static CoverCache lyric_covers;
+static LyricsScreen lyric_screen;
+static Color lyric_pixels[240 * 320];
+
+static Screen *open_lyrics_with_covers(const char *text, uint32_t position_ms)
+{
+    add_lyrics_song(text);
+    uint32_t size = 0;
+    const uint8_t *bytes = fixture_covers_bytes(&size);
+    fake_hal_add_file("/.echo/covers.bin", bytes, size);
+    cover_cache_open(&lyric_covers, player.library);
+    fake_hal_audio_set_position(position_ms);
+    Screen *screen = lyrics_screen_init(&lyric_screen, &player, &lyric_covers, &DEFAULT_THEME);
+    screen->enter(screen->context, 0);
+    return screen;
+}
+
+static int dark_text_pixels(Screen *screen)
+{
+    Canvas canvas = canvas_make(lyric_pixels, (Rect){0, 0, 240, 320});
+    canvas_fill_rect(&canvas, (Rect){0, 0, 240, 320}, 0xFFFF);
+    screen->draw(screen->context, &canvas);
+    Rect content = theme_content_area(&DEFAULT_THEME);
+    int dark = 0;
+    for (int y = content.y + 30; y < content.y + content.height; y++) {
+        for (int x = 0; x < 240; x++) {
+            dark += lyric_pixels[y * 240 + x] != 0xFFFF;
+        }
     }
-    screen->handle_key(screen->context, ok, 1000);
-    CHECK(clock_time_of_day(1000, &ms));
-    CHECK_EQUAL(6u * 3600000u + 59u * 60000u, ms);
-    CHECK(clock_time_of_day(1000 + 30u * 3600000u, &ms));
-    CHECK_EQUAL(12u * 3600000u + 59u * 60000u, ms);
-    store.settings.alarm_on = true;
-    store.settings.alarm_minute = 7 * 60;
-    CHECK(clock_alarm_armed(&store.settings));
-    CHECK(!clock_alarm_due(&store.settings, 1000 + 30000));
-    CHECK(clock_alarm_due(&store.settings, 1000 + 60000));
-    CHECK(!clock_alarm_due(&store.settings, 1000 + 70000));
-    uint8_t bytes[SETTINGS_FILE_SIZE];
-    settings_encode(&store.settings, bytes);
-    Settings restored;
-    CHECK(settings_decode(bytes, sizeof bytes, &restored));
-    CHECK(restored.alarm_on);
-    CHECK_EQUAL(420, restored.alarm_minute);
+    return dark;
+}
+
+static void lyrics_never_draw_from_a_cover_that_took_their_buffer(void)
+{
+    const int sizes[] = {2, 200};
+    for (int size = 0; size < 2; size++) {
+        for (int moved = 0; moved < 3; moved++) {
+            Screen *screen = open_lyrics_with_covers(timed_lyrics(sizes[size]), 40000);
+            CHECK_EQUAL(sizes[size], lyric_screen.count);
+            CHECK(dark_text_pixels(screen) > 0);
+            if (moved == 1) {
+                screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 100);
+            }
+            if (moved == 2) {
+                fake_hal_audio_set_position(50000);
+            }
+            screen->update(screen->context, 200);
+            CHECK(cover_cache_load_full(&lyric_covers, 0));
+            CHECK_EQUAL(COVER_LOADED, lyric_covers.full_state);
+            CHECK_EQUAL(0, dark_text_pixels(screen));
+            CHECK(screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 300).type ==
+                  SCREEN_ACTION_NONE);
+            CHECK_EQUAL(0, dark_text_pixels(screen));
+            screen->update(screen->context, 400);
+            CHECK_EQUAL(COVER_EMPTY, lyric_covers.full_state);
+            CHECK_EQUAL(sizes[size], lyric_screen.count);
+            CHECK(dark_text_pixels(screen) > 0);
+        }
+    }
+}
+
+static void lyrics_jump_to_a_new_line_in_one_step(void)
+{
+    Screen *screen = open_lyrics_with_covers(timed_lyrics(200), 0);
+    CHECK_EQUAL(0, lyric_screen.scroll);
+    fake_hal_audio_set_position(60000);
+    screen->update(screen->context, 16);
+    CHECK_EQUAL(20, lyric_screen.current);
+    int32_t jumped = lyric_screen.scroll;
+    CHECK(jumped > 0);
+    uint32_t key = lyrics_frame_key(&lyric_screen);
+    for (uint32_t ms = 32; ms < 1000; ms += 16) {
+        screen->update(screen->context, ms);
+    }
+    CHECK_EQUAL(jumped, lyric_screen.scroll);
+    CHECK_EQUAL(key, lyrics_frame_key(&lyric_screen));
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 1000);
+    CHECK_EQUAL(jumped + font_line_height(DEFAULT_THEME.fonts.body), lyric_screen.scroll);
+    CHECK(key != lyrics_frame_key(&lyric_screen));
+    fake_hal_audio_set_position(63000);
+    screen->update(screen->context, 1016);
+    CHECK_EQUAL(21, lyric_screen.current);
+    CHECK_EQUAL(jumped + font_line_height(DEFAULT_THEME.fonts.body), lyric_screen.scroll);
+    screen->update(screen->context, 1000 + 4000);
+    CHECK(lyric_screen.scroll > jumped + font_line_height(DEFAULT_THEME.fonts.body) - 1);
+    for (int i = 0; i < 1000; i++) {
+        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 6000);
+    }
+    CHECK_EQUAL(lyric_screen.height - theme_content_area(&DEFAULT_THEME).height / 2, lyric_screen.scroll);
+    CHECK(dark_text_pixels(screen) > 0);
 }
 
 static void the_quiz_plays_the_answer_and_scores_by_time_left(void)
@@ -300,29 +372,24 @@ static void leaving_the_quiz_puts_back_the_music_that_was_playing(void)
     CHECK_EQUAL(42000, fake_hal_audio_play_start());
 }
 
-static void the_minute_field_turns_within_its_hour(void)
+static void leaving_the_quiz_over_paused_music_lets_the_audio_stop(void)
 {
-    static SettingsStore store;
-    static ClockScreen clock;
-    store.settings = settings_defaults();
-    Screen *screen = clock_screen_init(&clock, &DEFAULT_THEME, &store, false);
-    uint32_t ms = 0;
-    KeyEvent ok = {KEY_PLAY, KEY_GESTURE_PRESS};
-    screen->enter(screen->context, 2000);
-    screen->handle_key(screen->context, ok, 2000);
-    screen->handle_key(screen->context, ok, 2000);
-    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 2000);
-    screen->handle_key(screen->context, ok, 2000);
-    CHECK(clock_time_of_day(2000, &ms));
-    CHECK_EQUAL(6u * 3600000u + 58u * 60000u, ms);
-    screen->handle_key(screen->context, ok, 2000);
-    screen->handle_key(screen->context, ok, 2000);
-    for (int i = 0; i < 3; i++) {
-        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 2000);
-    }
-    screen->handle_key(screen->context, ok, 2000);
-    CHECK(clock_time_of_day(2000, &ms));
-    CHECK_EQUAL(6u * 3600000u + 1u * 60000u, ms);
+    fake_hal_reset();
+    const Library *library = fixture_library_open(&fixture);
+    player_init(&player, library);
+    BrowseQuery album = {.kind = BROWSE_ALBUM_TRACKS, .group = LIBRARY_ARTISTS, .subject = 0,
+                         .artist = LIBRARY_NONE};
+    CHECK(player_play_list(&player, album, 1, 7));
+    player_toggle_pause(&player);
+    static QuizScreen quiz;
+    Screen *screen = quiz_screen_init(&quiz, library, &player, &DEFAULT_THEME);
+    screen->enter(screen->context, 5000);
+    screen->update(screen->context, 5000 + QUIZ_ROUND_MS + 2000);
+    player_update(&player, 40000);
+    ScreenAction action = screen->handle_key(screen->context, (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS}, 41000);
+    CHECK_EQUAL(SCREEN_ACTION_POP, action.type);
+    CHECK_EQUAL(PLAYER_PAUSED, player_status(&player).state);
+    CHECK_EQUAL(HAL_AUDIO_STOPPED, fake_hal_audio_state());
 }
 
 int main(void)
@@ -330,12 +397,13 @@ int main(void)
     static const TestCase cases[] = {
         TEST_CASE(search_matches_word_starts_ignoring_case_and_accents),
         TEST_CASE(lrc_lines_drop_tags_and_keep_their_times),
-        TEST_CASE(the_clock_is_set_with_the_wheel_and_the_alarm_fires_once),
-        TEST_CASE(the_minute_field_turns_within_its_hour),
         TEST_CASE(the_quiz_plays_the_answer_and_scores_by_time_left),
         TEST_CASE(leaving_the_quiz_puts_back_the_music_that_was_playing),
+        TEST_CASE(leaving_the_quiz_over_paused_music_lets_the_audio_stop),
         TEST_CASE(the_lyrics_screen_reads_the_flac_lyrics_comment),
         TEST_CASE(lyrics_previews_render),
+        TEST_CASE(lyrics_never_draw_from_a_cover_that_took_their_buffer),
+        TEST_CASE(lyrics_jump_to_a_new_line_in_one_step),
         TEST_CASE(typing_finds_artists_albums_and_songs_and_ok_plays_a_song),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));

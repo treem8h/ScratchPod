@@ -38,7 +38,6 @@ enum {
     GAPLESS_FIELD = 222,
     SCRATCH_VOLUME_FIELD = 223,
     EQ_CUSTOM_SET_FIELD = 224,
-    CLICKER_FIELD = 225,
     VOLUME_LIMIT_FIELD = 226,
     ALARM_ON_FIELD = 227,
     ALARM_MINUTE_FIELD = 228,
@@ -89,7 +88,6 @@ Settings settings_defaults(void)
         .wheel_lock = WHEEL_LOCK_40,
         .gapless = true,
         .scratch_volume = SETTINGS_DEFAULT_SCRATCH_VOLUME,
-        .clicker = true,
         .volume_limit = SETTINGS_VOLUME_MAX,
         .alarm_minute = SETTINGS_DEFAULT_ALARM_MINUTE,
         .bluetooth_off = DEFAULT_BLUETOOTH_OFF_OPTION,
@@ -210,7 +208,6 @@ void settings_encode(const Settings *settings, uint8_t *bytes)
     bytes[WHEEL_LOCK_FIELD] = (uint8_t)settings->wheel_lock;
     bytes[GAPLESS_FIELD] = settings->gapless ? 0 : 1;
     bytes[SCRATCH_VOLUME_FIELD] = settings->scratch_volume;
-    bytes[CLICKER_FIELD] = settings->clicker ? 0 : 1;
     bytes[ALARM_ON_FIELD] = settings->alarm_on ? 1 : 0;
     bytes[ALARM_MINUTE_FIELD] = (uint8_t)(settings->alarm_minute + 1);
     bytes[ALARM_MINUTE_FIELD + 1] = (uint8_t)((settings->alarm_minute + 1) >> 8);
@@ -318,7 +315,6 @@ bool settings_decode(const uint8_t *bytes, uint32_t length, Settings *settings)
         .wheel_lock = version >= 9 ? (WheelLockMode)bytes[WHEEL_LOCK_FIELD] : WHEEL_LOCK_40,
         .gapless = version < 9 || bytes[GAPLESS_FIELD] == 0,
         .scratch_volume = version >= 9 ? bytes[SCRATCH_VOLUME_FIELD] : (uint8_t)SETTINGS_DEFAULT_SCRATCH_VOLUME,
-        .clicker = version < 9 || bytes[CLICKER_FIELD] == 0,
         .volume_limit = version >= 9 && bytes[VOLUME_LIMIT_FIELD] != 0 && bytes[VOLUME_LIMIT_FIELD] < SETTINGS_VOLUME_MAX
                             ? bytes[VOLUME_LIMIT_FIELD] : (uint8_t)SETTINGS_VOLUME_MAX,
         .alarm_on = version >= 9 && bytes[ALARM_ON_FIELD] == 1,

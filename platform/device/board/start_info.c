@@ -7,10 +7,15 @@
 
 #define SCB_CFSR 0xE000ED28u
 #define SCB_HFSR 0xE000ED2Cu
+#define SCB_SCR 0xE000ED10u
+#define SCB_SCR_SEVONPEND (1u << 4)
 
 enum {
     STACKED_LR_WORD = 5,
-    STACKED_PC_WORD = 6
+    STACKED_PC_WORD = 6,
+    FAULT_POWER_HOLD_MS = 2000,
+    FAULT_LIT_MS = 60000,
+    FAULT_OFF_MS = 600000
 };
 
 __attribute__((section(".noinit"))) static StartRecord record;
@@ -59,8 +64,27 @@ void device_fault_handler(const uint32_t *frame)
     start_record_fault(&record, register_read(SCB_CFSR), register_read(SCB_HFSR),
                        frame[STACKED_PC_WORD]);
     board_panic_fault(frame, register_read(SCB_CFSR));
+    board_bluetooth_off();
+    register_write(SCB_SCR, register_read(SCB_SCR) | SCB_SCR_SEVONPEND);
+    uint32_t held_ms = 0;
+    uint32_t lit_ms = 0;
     for (;;) {
         board_watchdog_kick();
+        if ((register_read(SCB_ICSR) & SCB_ICSR_PENDSTSET) == 0) {
+            __asm__ volatile("wfe");
+            continue;
+        }
+        register_write(SCB_ICSR, SCB_ICSR_PENDSTCLR);
+        held_ms = board_power_key_down() ? held_ms + 1 : 0;
+        if (held_ms >= FAULT_POWER_HOLD_MS) {
+            board_power_cut();
+        }
+        if (++lit_ms == FAULT_LIT_MS) {
+            board_backlight_off();
+        }
+        if (lit_ms >= FAULT_OFF_MS) {
+            board_power_cut();
+        }
     }
 }
 

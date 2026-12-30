@@ -1,8 +1,11 @@
+#include <string.h>
+
 #include "check.h"
+#include "core/hash.h"
 #include "playback/bookmarks.h"
 
 static Bookmarks bookmarks;
-static uint8_t bytes[BOOKMARKS_FILE_CAPACITY];
+static uint8_t bytes[BOOKMARKS_FILE_CAPACITY + 16];
 
 static Bookmark mark(uint32_t key, uint32_t position_ms)
 {
@@ -99,8 +102,30 @@ static void a_full_list_fits_the_file(void)
     for (uint32_t key = 1; key <= BOOKMARKS_CAPACITY; key++) {
         bookmarks_put(list, mark(key, key));
     }
-    CHECK_EQUAL(BOOKMARKS_FILE_CAPACITY, bookmarks_encode(list, bytes));
-    CHECK(BOOKMARKS_FILE_CAPACITY <= 4096);
+    CHECK_EQUAL(BOOKMARKS_SLOT_BYTES, bookmarks_encode(list, bytes));
+    CHECK(2 * BOOKMARKS_SLOT_BYTES <= 4096);
+}
+
+static void a_full_file_from_1_0_keeps_its_newest_bookmarks(void)
+{
+    Bookmarks *list = empty();
+    for (uint32_t key = 1; key <= BOOKMARKS_CAPACITY; key++) {
+        bookmarks_put(list, mark(key, key));
+    }
+    (void)bookmarks_encode(list, bytes);
+    memmove(bytes + 12 + 16, bytes + 12, BOOKMARKS_CAPACITY * 16);
+    memset(bytes + 12, 0, 16);
+    bytes[12] = 200;
+    bytes[6] = BOOKMARKS_READ_CAPACITY;
+    uint32_t sum_at = 12u + (uint32_t)BOOKMARKS_READ_CAPACITY * 16u;
+    uint32_t sum = hash_update(HASH_START, bytes, sum_at);
+    for (uint32_t i = 0; i < 4; i++) bytes[sum_at + i] = (uint8_t)(sum >> (8 * i));
+    Bookmarks decoded;
+    Bookmark found;
+    CHECK(bookmarks_decode(bytes, sum_at + 4, &decoded));
+    CHECK_EQUAL(BOOKMARKS_CAPACITY, decoded.count);
+    CHECK(bookmarks_find(&decoded, 200, &found));
+    CHECK(!bookmarks_find(&decoded, 1, &found));
 }
 
 static void a_damaged_or_empty_file_is_rejected(void)
@@ -128,6 +153,7 @@ int main(void)
         TEST_CASE(finished_bookmarks_say_so),
         TEST_CASE(bookmarks_survive_a_round_trip),
         TEST_CASE(a_full_list_fits_the_file),
+        TEST_CASE(a_full_file_from_1_0_keeps_its_newest_bookmarks),
         TEST_CASE(a_damaged_or_empty_file_is_rejected),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));

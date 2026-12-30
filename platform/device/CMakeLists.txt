@@ -166,6 +166,7 @@ if(CMAKE_CROSSCOMPILING)
         board/usb_session.c
         PROPERTIES COMPILE_OPTIONS -Os
     )
+    set_source_files_properties(board/audio.c board/bluetooth.c PROPERTIES COMPILE_OPTIONS -fno-data-sections)
 endif()
 target_link_libraries(echo_device PRIVATE echo_app echo_device_logic echo_options)
 target_link_options(echo_device PRIVATE

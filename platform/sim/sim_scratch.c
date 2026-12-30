@@ -3,18 +3,30 @@
 
 #include <stddef.h>
 
-void hal_audio_click(void)
-{
-}
-
 void hal_audio_set_gapless(bool gapless)
 {
     (void)gapless;
 }
 
+void hal_audio_set_eq(bool enabled, const int8_t *gains)
+{
+    (void)enabled;
+    (void)gains;
+}
+
+void hal_audio_set_replay_gain_mode(ReplayGainMode mode)
+{
+    (void)mode;
+}
+
 void hal_audio_set_scratch_bed(bool on)
 {
     (void)on;
+}
+
+void hal_scratch_set_live(bool live)
+{
+    (void)live;
 }
 
 const HalScratchModule *hal_scratch_module(HalScratchProblem *problem)

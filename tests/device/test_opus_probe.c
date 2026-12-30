@@ -119,11 +119,14 @@ static void corrupted_or_truncated_file_fails_cleanly(void)
 
 int main(void)
 {
-    signature_recognises_opus();
-    probe_stereo_extracts_format();
-    probe_mono_extracts_format();
-    seeking_maps_linearly_between_bounds();
-    corrupted_or_truncated_file_fails_cleanly();
+    static const TestCase cases[] = {
+        TEST_CASE(signature_recognises_opus),
+        TEST_CASE(probe_stereo_extracts_format),
+        TEST_CASE(probe_mono_extracts_format),
+        TEST_CASE(seeking_maps_linearly_between_bounds),
+        TEST_CASE(corrupted_or_truncated_file_fails_cleanly),
+    };
+    int result = test_run_all(cases, TEST_CASE_COUNT(cases));
     free(fixture.bytes);
-    return 0;
+    return result;
 }

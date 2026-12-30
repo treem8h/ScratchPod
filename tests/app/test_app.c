@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <string.h>
 
 #include "app/app.h"
@@ -11,7 +12,9 @@
 #include "hal/system.h"
 #include "library/cover_build.h"
 #include "library/covers.h"
+#include "library/library_browse.h"
 #include "library_rescan.h"
+#include "ratings_store.h"
 #include "settings/settings.h"
 #include "settings_store.h"
 #include "ui/slide.h"
@@ -755,7 +758,7 @@ static void a_refused_track_says_why_it_was_skipped(void)
     fake_hal_audio_refuse_plays(1);
     play_first_album_track();
     CHECK(playing_path_is(SHOOT_TO_THRILL_PATH));
-    CHECK(toast_is("192 kHz isn't supported yet"));
+    CHECK(toast_is("192 kHz isn't supported"));
 }
 
 static void rescanning_without_a_card_says_so(void)
@@ -795,7 +798,8 @@ static void a_fresh_card_gets_the_player_files_and_a_first_scan(void)
     start_on_a_fresh_card(HAL_RESERVE_CREATED);
     CHECK_EQUAL(4096, fake_hal_reserved_size("/.echo/settings.bin"));
     CHECK_EQUAL(4096, fake_hal_reserved_size("/.echo/resume.bin"));
-    CHECK_EQUAL(4096, fake_hal_reserved_size("/.echo/favorites.bin"));
+    CHECK_EQUAL(0, fake_hal_reserved_size("/.echo/favorites.bin"));
+    CHECK_EQUAL(0, fake_hal_reserved_size("/.echo/neo-bt.txt"));
     CHECK_EQUAL(4 * 1024 * 1024, fake_hal_reserved_size("/.echo/library.db"));
     uint32_t covers_size = fake_hal_reserved_size("/.echo/covers.bin");
     CHECK_EQUAL(80 * 1024 * 1024, covers_size);
@@ -989,7 +993,7 @@ static void the_sleep_timer_turns_the_player_off(void)
     fake_hal_set_battery(
         (HalBattery){.known = true, .percent = 80, .millivolts = 3900, .usb_power = true});
     open_setting(SETTINGS_SLEEP_INDEX);
-    CHECK(title_is("Sleep timer"));
+    CHECK(title_is("Sleep Timer"));
     move_down(1);
     tap(KEY_PLAY);
     CHECK(app_toast_text() != NULL);
@@ -1026,12 +1030,6 @@ static void an_empty_battery_on_usb_power_keeps_playing(void)
     CHECK_EQUAL(0, fake_hal_power_off_count());
 }
 
-static void open_albums_and_hold_the_first(void)
-{
-    open_music_entry(MUSIC_ALBUMS_INDEX);
-    hold(KEY_PLAY);
-}
-
 static void open_first_album(void)
 {
     open_music_entry(MUSIC_ALBUMS_INDEX);
@@ -1041,7 +1039,8 @@ static void open_first_album(void)
 static void holding_play_on_a_song_offers_up_next(void)
 {
     start_app_with_library();
-    open_first_album();
+    play_first_album_track();
+    tap(KEY_BACK);
     hold(KEY_PLAY);
     CHECK(title_is("Hells Bells"));
     tap(KEY_BACK);
@@ -1074,14 +1073,13 @@ static void add_to_up_next_from_a_list_queues_the_song(void)
     CHECK(title_is("Back In Black"));
 }
 
-static void play_next_with_nothing_playing_starts_the_song(void)
+static void holding_play_with_nothing_playing_plays_the_list(void)
 {
     start_app_with_library();
     open_first_album();
     hold(KEY_PLAY);
-    tap(KEY_PLAY);
+    CHECK(title_is("Now Playing"));
     CHECK(playing_path_is(HELLS_BELLS_PATH));
-    CHECK(toast_is("Playing"));
 }
 
 static void menu_on_now_playing_opens_up_next(void)
@@ -1108,47 +1106,62 @@ static void choosing_a_song_in_up_next_plays_it(void)
     CHECK(playing_path_is(SHOOT_TO_THRILL_PATH));
 }
 
-static void holding_play_on_an_album_adds_it_to_favorites(void)
+static uint32_t fixture_rating_key(uint16_t track)
 {
-    start_app_with_library();
-    open_albums_and_hold_the_first();
-    CHECK(title_is("Albums"));
-    CHECK(toast_is("Added to Favorites"));
-    tap(KEY_BACK);
-    move_down(MUSIC_FAVORITES_INDEX - MUSIC_ALBUMS_INDEX);
-    tap(KEY_PLAY);
-    CHECK(title_is("Favorites"));
-    tap(KEY_PLAY);
-    CHECK(title_is("Back In Black"));
+    static FixtureLibrary library;
+    uint32_t size = 0;
+    if (fake_hal_file_bytes(RATINGS_STORE_PATH, &size) == NULL || size == 0) {
+        fake_hal_add_file(RATINGS_STORE_PATH, NULL, RATINGS_FILE_BYTES);
+    }
+    return ratings_track_key(fixture_library_open(&library), track);
 }
 
-static void holding_play_in_favorites_removes_the_album(void)
+static void open_five_stars(void)
+{
+    open_music_entry(MUSIC_FAVORITES_INDEX);
+    CHECK(title_is("Favorites"));
+    move_down(1);
+    tap(KEY_PLAY);
+    CHECK(title_is(BROWSE_STARS));
+}
+
+static void favorites_list_the_songs_by_their_stars(void)
 {
     start_app_with_library();
-    open_albums_and_hold_the_first();
-    tap(KEY_BACK);
-    move_down(MUSIC_FAVORITES_INDEX - MUSIC_ALBUMS_INDEX);
+    CHECK(ratings_store_set(fixture_rating_key(1), 5));
+    open_five_stars();
     tap(KEY_PLAY);
-    hold(KEY_PLAY);
-    CHECK(toast_is("Removed from Favorites"));
+    CHECK(title_is("Now Playing"));
+    CHECK(playing_path_is(SHOOT_TO_THRILL_PATH));
+}
+
+static void an_empty_star_list_says_how_to_rate(void)
+{
+    start_app_with_library();
+    open_five_stars();
     tap(KEY_PLAY);
-    CHECK(title_is("Favorites"));
+    CHECK(title_is(BROWSE_STARS));
 }
 
 static void favorites_survive_a_restart(void)
 {
     start_app_with_library();
-    open_albums_and_hold_the_first();
+    CHECK(ratings_store_set(fixture_rating_key(1), 5));
     restart_app();
-    open_music_entry(MUSIC_FAVORITES_INDEX);
+    open_five_stars();
     tap(KEY_PLAY);
-    CHECK(title_is("Back In Black"));
+    CHECK(playing_path_is(SHOOT_TO_THRILL_PATH));
 }
 
 static void a_toast_disappears_after_a_while(void)
 {
     start_app_with_library();
-    open_albums_and_hold_the_first();
+    play_first_album_track();
+    tap(KEY_BACK);
+    move_down(1);
+    hold(KEY_PLAY);
+    tap(KEY_PLAY);
+    CHECK(toast_is("Playing next"));
     wait_ms(TOAST_DURATION_MS);
     CHECK(app_toast_text() == NULL);
 }
@@ -1245,15 +1258,6 @@ static void cover_flow_starts_at_the_playing_album(void)
     open_music_entry(MUSIC_COVER_FLOW_INDEX);
     tap(KEY_PLAY);
     CHECK(title_is("Back In Black"));
-}
-
-static void holding_play_in_cover_flow_toggles_a_favorite(void)
-{
-    start_app_with_library();
-    open_music_entry(MUSIC_COVER_FLOW_INDEX);
-    hold(KEY_PLAY);
-    CHECK(toast_is("Added to Favorites"));
-    CHECK(title_is("Cover Flow"));
 }
 
 static bool area_has_color(Rect area, Color color)
@@ -1776,14 +1780,14 @@ int main(void)
         TEST_CASE(a_full_card_says_it_is_full),
         TEST_CASE(an_empty_battery_saves_and_turns_the_player_off),
         TEST_CASE(an_empty_battery_on_usb_power_keeps_playing),
-        TEST_CASE(holding_play_on_an_album_adds_it_to_favorites),
+        TEST_CASE(favorites_list_the_songs_by_their_stars),
+        TEST_CASE(an_empty_star_list_says_how_to_rate),
         TEST_CASE(menu_on_now_playing_opens_up_next),
         TEST_CASE(choosing_a_song_in_up_next_plays_it),
         TEST_CASE(holding_play_on_a_song_offers_up_next),
         TEST_CASE(play_next_from_a_list_queues_the_song),
         TEST_CASE(add_to_up_next_from_a_list_queues_the_song),
-        TEST_CASE(play_next_with_nothing_playing_starts_the_song),
-        TEST_CASE(holding_play_in_favorites_removes_the_album),
+        TEST_CASE(holding_play_with_nothing_playing_plays_the_list),
         TEST_CASE(favorites_survive_a_restart),
         TEST_CASE(a_toast_disappears_after_a_while),
         TEST_CASE(playlists_open_from_the_music_menu),
@@ -1795,9 +1799,15 @@ int main(void)
         TEST_CASE(cover_flow_runs_by_album_artist_and_opens_the_centre_album),
         TEST_CASE(cover_flow_shows_the_centre_cover),
         TEST_CASE(cover_flow_starts_at_the_playing_album),
-        TEST_CASE(holding_play_in_cover_flow_toggles_a_favorite),
         TEST_CASE(stopping_the_app_saves_the_session),
         TEST_CASE(each_step_records_its_duration),
     };
+#if defined(ECHO_NEO_SIM)
+    (void)cases;
+    puts("skipped: test_app drives the Echo Mini menus; on the Neo the app is covered by "
+         "test_neo_ok_controls and test_neo_fixes");
+    return 77;
+#else
     return test_run_all(cases, TEST_CASE_COUNT(cases));
+#endif
 }

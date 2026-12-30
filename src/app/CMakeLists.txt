@@ -9,7 +9,6 @@ add_library(echo_app STATIC
     browse_screen.c
     cover_cache.c
     default_theme.c
-    favorites_store.c
     diagnostics_values.c
     diagnostics_rows.c
     $<IF:$<BOOL:${ECHO_RELEASE}>,diagnostics_menu_release.c,diagnostics_menu.c>
@@ -28,7 +27,6 @@ add_library(echo_app STATIC
     screens/custom_eq_screen.c
     screens/equalizer_screen.c
     screens/font_sample_screen.c
-    screens/clock_screen.c
     screens/lyrics_screen.c
     screens/quiz_screen.c
     screens/now_playing_screen.c
@@ -43,3 +41,7 @@ target_link_libraries(echo_app
     PUBLIC echo_core echo_gfx echo_ui echo_fonts echo_library echo_playback echo_settings echo_hal
     PRIVATE echo_options echo_compact
 )
+
+if(CMAKE_CROSSCOMPILING)
+    set_source_files_properties(bluetooth_manager.c PROPERTIES COMPILE_OPTIONS -fno-data-sections)
+endif()

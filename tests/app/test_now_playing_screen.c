@@ -8,6 +8,12 @@
 #include "fixture_library.h"
 #include "ratings_store.h"
 
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+static const uint32_t OK_GRACE_MS = NOW_PLAYING_OK_DELAY_MS;
+#else
+static const uint32_t OK_GRACE_MS = 0;
+#endif
+
 static NowPlayingCommand command(Key key, KeyGesture gesture)
 {
     return now_playing_command_for((KeyEvent){.key = key, .gesture = gesture}, false);
@@ -194,19 +200,43 @@ static void the_wheel_previews_and_a_rest_cancels_without_seeking(void)
 {
     open_now_playing();
     for (uint32_t i = 0; i < 3; i++) {
-        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20 + i);
+        screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20 + 100 * i);
     }
     CHECK(playing_screen.scrubbing);
     CHECK(!playing_screen.controls_active);
     CHECK_EQUAL(25000u, playing_screen.scrub_position_ms);
-    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 40);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 320);
     CHECK_EQUAL(20000u, playing_screen.scrub_position_ms);
-    screen->update(screen->context, 40 + NOW_PLAYING_SCRUB_IDLE_MS - 1);
+    screen->update(screen->context, 320 + NOW_PLAYING_SCRUB_IDLE_MS + OK_GRACE_MS - 1);
     CHECK(playing_screen.scrubbing);
     CHECK_EQUAL(0, fake_hal_audio_seek_count());
-    screen->update(screen->context, 40 + NOW_PLAYING_SCRUB_IDLE_MS);
+    screen->update(screen->context, 320 + NOW_PLAYING_SCRUB_IDLE_MS + OK_GRACE_MS);
     CHECK(!playing_screen.scrubbing);
     CHECK_EQUAL(0, fake_hal_audio_seek_count());
+    CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
+}
+
+static void a_fast_wheel_seeks_in_bigger_steps(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
+    CHECK_EQUAL(NOW_PLAYING_SCRUB_STEP_MS + 10000u, playing_screen.scrub_position_ms);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 40);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 60);
+    CHECK_EQUAL(NOW_PLAYING_SCRUB_STEP_MS + 2u * NOW_PLAYING_SCRUB_FAST_STEP_MS + 10000u,
+                playing_screen.scrub_position_ms);
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 300);
+    CHECK_EQUAL(2u * NOW_PLAYING_SCRUB_FAST_STEP_MS + 10000u, playing_screen.scrub_position_ms);
+}
+
+static void ok_delivered_after_the_double_tap_wait_still_jumps(void)
+{
+    open_now_playing();
+    screen->handle_key(screen->context, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 20);
+    screen->update(screen->context, 20 + NOW_PLAYING_SCRUB_IDLE_MS + OK_GRACE_MS - 1);
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS},
+                       20 + NOW_PLAYING_SCRUB_IDLE_MS + OK_GRACE_MS - 1);
+    CHECK_EQUAL(1, fake_hal_audio_seek_count());
     CHECK_EQUAL(PLAYER_PLAYING, player_status(&player).state);
 }
 
@@ -433,6 +463,56 @@ static void the_ipod_face_is_white_with_a_glossy_bar_beside_the_times(void)
     CHECK_EQUAL(COLOR_RGB(255, 255, 255), canvas_pixel_at(&canvas, 150, 276));
 }
 
+static void rate_with_the_wheel(int steps, uint32_t at_ms)
+{
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, at_ms);
+    CHECK(playing_screen.rating_mode);
+    for (int step = 0; step < (steps < 0 ? -steps : steps); step++) {
+        Key key = steps < 0 ? KEY_WHEEL_UP : KEY_WHEEL_DOWN;
+        screen->handle_key(screen->context, (KeyEvent){key, KEY_GESTURE_PRESS}, at_ms + 1);
+    }
+    screen->handle_key(screen->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, at_ms + 2);
+    CHECK(!playing_screen.rating_mode);
+}
+
+static void a_rating_reaches_favorites_and_the_playing_star_list(void)
+{
+    select_rating_page();
+    fake_hal_add_file("/.echo/ratings.bin", NULL, RATINGS_FILE_BYTES);
+    const Library *library = fixture_library_open(&fixture);
+    CHECK_EQUAL(0, browse_count(library, browse_rated_query(0)));
+    rate_with_the_wheel(4, 30);
+    CHECK_EQUAL(1, browse_count(library, browse_rated_query(4)));
+    CHECK_EQUAL(1, browse_count(library, browse_rated_query(0)));
+    uint16_t track = player_status(&player).track;
+    CHECK(player_play_list(&player, browse_rated_query(4), 0, 7));
+    CHECK_EQUAL(track, player_status(&player).track);
+    screen->update(screen->context, 40);
+    rate_with_the_wheel(-2, 50);
+    CHECK_EQUAL(0, browse_count(library, browse_rated_query(4)));
+    CHECK_EQUAL(1, browse_count(library, browse_rated_query(2)));
+    CHECK_EQUAL(BROWSE_RATED_TRACKS, player.queue.plan.source.kind);
+    CHECK_EQUAL(1, player.queue.count);
+    CHECK_EQUAL(track, player_status(&player).track);
+}
+
+static void a_full_ratings_file_says_so_and_keeps_the_old_stars(void)
+{
+    static uint32_t full[RATINGS_SLOTS];
+    static Toast toast;
+    for (uint32_t slot = 0; slot < RATINGS_SLOTS; slot++) {
+        full[slot] = ((slot + 1u) << 8) | 3u;
+    }
+    select_rating_page();
+    toast = (Toast){0};
+    playing_screen.config.toast = &toast;
+    fake_hal_add_file("/.echo/ratings.bin", (const uint8_t *)full, sizeof full);
+    rate_with_the_wheel(4, 30);
+    CHECK(toast.visible);
+    CHECK(strcmp("Favorites is full (1024 songs)", toast.text) == 0);
+    CHECK_EQUAL(0, playing_screen.rating);
+}
+
 static void ok_on_the_rating_page_sets_stars_saved_by_track_path(void)
 {
     select_rating_page();
@@ -466,9 +546,13 @@ int main(int argc, char **argv)
     static const TestCase cases[] = {
         TEST_CASE(the_ipod_theme_keeps_seek_controls),
         TEST_CASE(ok_on_the_rating_page_sets_stars_saved_by_track_path),
+        TEST_CASE(a_rating_reaches_favorites_and_the_playing_star_list),
+        TEST_CASE(a_full_ratings_file_says_so_and_keeps_the_old_stars),
         TEST_CASE(one_ok_pauses_and_opens_the_controls_on_play_pause),
         TEST_CASE(the_wheel_previews_and_a_rest_cancels_without_seeking),
+        TEST_CASE(a_fast_wheel_seeks_in_bigger_steps),
         TEST_CASE(ok_confirms_a_wheel_preview_without_pausing),
+        TEST_CASE(ok_delivered_after_the_double_tap_wait_still_jumps),
         TEST_CASE(back_closes_the_controls_row_and_stays),
         TEST_CASE(back_cancels_a_wheel_scrub_and_ok_jumps_at_once),
         TEST_CASE(the_volume_row_replaces_the_progress_for_two_seconds),

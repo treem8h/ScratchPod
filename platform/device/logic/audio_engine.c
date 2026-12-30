@@ -216,7 +216,9 @@ bool audio_engine_seek(AudioEngine *engine, uint32_t position_ms)
     }
     AudioSegment playing = engine->segments[0];
     AudioEngineState state = engine->state;
+    bool next_opened = engine->segment_count > 1 || engine->rate_pending;
     bool started = start_track(engine, playing.path, position_ms, playing.token);
+    engine->has_next |= next_opened && started;
     if (started && state == AUDIO_ENGINE_PAUSED) {
         engine->state = AUDIO_ENGINE_PAUSED;
     }
@@ -466,6 +468,16 @@ void audio_engine_restart(AudioEngine *engine)
     reset_positions(engine);
     engine->output_rate = engine->decode_rate;
     push_segment(engine, engine->next_path, engine->next_token, 0, 0);
+}
+
+void audio_engine_rebase(AudioEngine *engine, uint32_t frames)
+{
+    engine->produced -= frames;
+    engine->consumed -= frames;
+    engine->end_at -= frames;
+    for (int index = 0; index < engine->segment_count; index++) {
+        engine->segments[index].start -= frames;
+    }
 }
 
 uint32_t audio_engine_rate(const AudioEngine *engine)

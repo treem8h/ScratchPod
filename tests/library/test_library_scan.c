@@ -246,6 +246,7 @@ typedef struct Tree {
 } Tree;
 
 static Tree tree;
+static const char *refused_folder;
 
 static void tree_add(const char *path)
 {
@@ -259,6 +260,9 @@ static bool tree_open_dir(void *context, const char *path)
     tree.listed = 0;
     tree.cursor = 0;
     tree.opens++;
+    if (refused_folder != NULL && strcmp(path, refused_folder) == 0) {
+        return false;
+    }
     for (uint32_t index = 0; index < tree.count; index++) {
         const char *file = tree.paths[index];
         if (strncmp(file, path, prefix) != 0) {
@@ -466,6 +470,25 @@ static void batches_build_the_same_library_as_one_whole_read(void)
     CHECK(library_compare(whole.bytes, whole.length, batched.bytes, batched.length));
 }
 
+static void a_folder_that_fails_to_open_skips_only_that_folder(void)
+{
+    static Output output;
+    start_tree();
+    tree_add("/A/one.mp3");
+    tree_add("/C/three.mp3");
+    tree_add("/D/four.mp3");
+    tree_add("/E.mp3");
+    tree_add("/Bad/two.mp3");
+    refused_folder = "/Bad/";
+    ScanStats stats;
+    ScanResult result = scan_tree(16 * 1024, &output, &stats);
+    refused_folder = NULL;
+    CHECK_EQUAL(SCAN_OK, result);
+    CHECK_EQUAL(4u, stats.tracks);
+    tree.count--;
+    CHECK(library_holds_every_path(&output));
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
@@ -477,6 +500,7 @@ int main(void)
         TEST_CASE(many_sibling_folders_fit_a_small_listing),
         TEST_CASE(a_big_folder_nested_in_big_folders_is_read_in_batches),
         TEST_CASE(batches_build_the_same_library_as_one_whole_read),
+        TEST_CASE(a_folder_that_fails_to_open_skips_only_that_folder),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

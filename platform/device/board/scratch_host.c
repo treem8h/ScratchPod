@@ -4,17 +4,40 @@
 
 #include "board.h"
 #include "device/image_crc.h"
+#include "device/wheel_hold.h"
 #include "core/lang.h"
 #include "hal/storage.h"
 #include "hal/system.h"
+#include "irq.h"
 #include "scratch_layout.h"
 
 static BoardScratchMix mixer;
 static const char *loaded;
+static volatile bool held_still;
+static WheelHold wheel_hold;
+
+static uint32_t live_wheel_count(void)
+{
+    return wheel_hold_read(&wheel_hold, board_wheel_count(), held_still);
+}
+
+static uint8_t live_keys_sampled(void)
+{
+    uint8_t keys = board_keys_sampled();
+    return held_still ? (uint8_t)(keys & ~(1u << KEY_VOLUME_UP)) : keys;
+}
+
+void hal_scratch_set_live(bool on)
+{
+    uint32_t primask = irq_save();
+    (void)live_wheel_count();
+    held_still = !on;
+    irq_restore(primask);
+}
 
 static const BoardScratchHost HOST = {
-    .wheel_count = board_wheel_count,
-    .keys_sampled = board_keys_sampled,
+    .wheel_count = live_wheel_count,
+    .keys_sampled = live_keys_sampled,
     .flac_room = board_core1_flac_room,
     .placements = board_core1_placements,
     .set_mixer = board_scratch_set_mixer,
@@ -47,7 +70,7 @@ void board_scratch_mix(uint32_t *ring, uint32_t ring_frames, uint32_t consumed, 
 
 extern const uint8_t device_code_end[];
 
-static uint32_t firmware_fingerprint(void)
+uint32_t board_firmware_fingerprint(void)
 {
     static uint32_t fingerprint;
     if (fingerprint == 0) {
@@ -76,7 +99,7 @@ static HalScratchProblem load_at(const char *path, uint32_t magic, uint32_t at, 
     if (!module) {
         return HAL_SCRATCH_READY;
     }
-    if ((le32(base + 12) | 1u) != firmware_fingerprint()) {
+    if ((le32(base + 12) | 1u) != board_firmware_fingerprint()) {
         return HAL_SCRATCH_OTHER_BUILD;
     }
     *(const BoardScratchHost *volatile *)(uintptr_t)SCRATCH_MODULE_HOST = &HOST;

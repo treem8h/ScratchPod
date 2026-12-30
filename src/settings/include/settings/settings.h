@@ -91,7 +91,6 @@ typedef struct Settings {
     WheelLockMode wheel_lock;
     bool gapless;
     uint8_t scratch_volume;
-    bool clicker;
     uint8_t volume_limit;
     bool alarm_on;
     uint16_t alarm_minute;

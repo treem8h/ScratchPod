@@ -1,3 +1,5 @@
+#include <string.h>
+
 #include "check.h"
 #include "core/hash.h"
 #include "settings/settings.h"
@@ -243,23 +245,27 @@ static void old_theme_and_colour_bytes_load_and_keep_the_other_settings(void)
     }
 }
 
-static void the_clicker_defaults_on_and_survives_a_round_trip(void)
+static void an_old_clicker_byte_is_ignored_and_the_volume_limit_survives(void)
 {
-    CHECK(settings_defaults().clicker);
     Settings settings = custom_settings();
-    settings.clicker = false;
     uint8_t bytes[SETTINGS_FILE_SIZE];
     settings_encode(&settings, bytes);
-    Settings restored;
-    CHECK(settings_decode(bytes, sizeof bytes, &restored));
-    CHECK(!restored.clicker);
-    bytes[225] = 0;
-    rewrite_checksum(bytes);
-    CHECK(settings_decode(bytes, sizeof bytes, &restored));
-    CHECK(restored.clicker);
-    CHECK_EQUAL(SETTINGS_VOLUME_MAX, restored.volume_limit);
+    CHECK_EQUAL(0, bytes[225]);
+    uint8_t plain[SETTINGS_FILE_SIZE];
+    settings_encode(&settings, plain);
+    for (int value = 0; value < 3; value++) {
+        bytes[225] = (uint8_t)value;
+        rewrite_checksum(bytes);
+        Settings restored;
+        CHECK(settings_decode(bytes, sizeof bytes, &restored));
+        uint8_t again[SETTINGS_FILE_SIZE];
+        settings_encode(&restored, again);
+        CHECK(memcmp(plain, again, sizeof plain) == 0);
+        CHECK_EQUAL(SETTINGS_VOLUME_MAX, restored.volume_limit);
+    }
     settings.volume_limit = 30;
     settings_encode(&settings, bytes);
+    Settings restored;
     CHECK(settings_decode(bytes, sizeof bytes, &restored));
     CHECK_EQUAL(30, restored.volume_limit);
 }
@@ -290,7 +296,6 @@ static void a_188_file_keeps_every_setting_and_gets_the_new_defaults(void)
     CHECK_EQUAL(old.side_buttons, restored.side_buttons);
     CHECK(restored.eq_enabled);
     CHECK(!restored.gapless);
-    CHECK(restored.clicker);
     CHECK_EQUAL(SETTINGS_VOLUME_MAX, restored.volume_limit);
     CHECK(!restored.alarm_on);
     CHECK_EQUAL(SETTINGS_DEFAULT_ALARM_MINUTE, restored.alarm_minute);
@@ -399,7 +404,7 @@ int main(void)
         TEST_CASE(defaults_are_comfortable),
         TEST_CASE(back_to_now_playing_defaults_to_ten_seconds_and_survives_a_round_trip),
         TEST_CASE(the_language_starts_unchosen_and_survives_a_round_trip),
-        TEST_CASE(the_clicker_defaults_on_and_survives_a_round_trip),
+        TEST_CASE(an_old_clicker_byte_is_ignored_and_the_volume_limit_survives),
         TEST_CASE(a_188_file_keeps_every_setting_and_gets_the_new_defaults),
         TEST_CASE(timeout_options_end_with_never),
         TEST_CASE(sleep_options_start_with_off),

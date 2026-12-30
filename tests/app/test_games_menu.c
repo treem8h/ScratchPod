@@ -3,6 +3,7 @@
 
 #include "check.h"
 #include "fake_hal.h"
+#include "core/lang.h"
 #include "games_menu.h"
 
 static uint8_t modules[4][0x40];
@@ -122,10 +123,35 @@ static void an_unterminated_or_short_header_falls_back_to_the_file_name(void)
     CHECK(strcmp("short.bin", label(2)) == 0);
 }
 
+static void italian_only_games_are_listed_only_in_italian(void)
+{
+    static SettingsStore settings;
+    ScratchEntry italian = {.toast = &toast, .settings = &settings};
+    fake_hal_reset();
+    const char *const ids[3] = {"quiz", "parole", "snake"};
+    const char *const titles[3] = {"Quiz Italia", "Parole in Giro", "Cable Snake"};
+    const char *const paths[3] = {"/.echo/games/quiz.bin", "/.echo/games/parole.bin", "/.echo/games/snake.bin"};
+    for (int i = 0; i < 3; i++) {
+        module(i, titles[i]);
+        memcpy(&modules[i][0x34], ids[i], strlen(ids[i]));
+        fake_hal_add_file(paths[i], modules[i], 0x40);
+    }
+    settings.settings.language = LANG_ENGLISH;
+    CHECK_EQUAL(2, games_menu_scan(&italian, quiz()));
+    CHECK(strcmp("Cable Snake", label(0)) == 0);
+    CHECK(strcmp("Music Quiz", label(1)) == 0);
+    CHECK_EQUAL(2, games_menu_scan(&scratch, quiz()));
+    settings.settings.language = LANG_ITALIAN;
+    CHECK_EQUAL(4, games_menu_scan(&italian, quiz()));
+    CHECK(strcmp("Parole in Giro", label(2)) == 0);
+    CHECK(strcmp("Quiz Italia", label(3)) == 0);
+}
+
 int main(void)
 {
     static const TestCase CASES[] = {
         TEST_CASE(lists_music_quiz_alone_without_games),
+        TEST_CASE(italian_only_games_are_listed_only_in_italian),
         TEST_CASE(sorts_module_titles_with_music_quiz),
         TEST_CASE(names_a_module_without_a_header_by_its_file),
         TEST_CASE(falls_back_to_the_old_groove_chain_file),

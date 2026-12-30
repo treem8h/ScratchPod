@@ -47,6 +47,7 @@ typedef struct RescanFiles {
 static bool open_dir(void *context, const char *path)
 {
     RescanFiles *files = context;
+    hal_dir_close(&files->dir);
     uint32_t since = hal_clock_microseconds();
     bool opened = hal_dir_open(&files->dir, path);
     spend(TIME_LIST, since);
@@ -90,6 +91,7 @@ static bool read_handle(void *context, uint32_t offset, void *buffer, uint32_t l
 static bool open_file(void *context, const char *path, ByteSource *source, uint32_t *size)
 {
     RescanFiles *files = context;
+    hal_file_close(&files->file);
     uint32_t since = hal_clock_microseconds();
     bool opened = hal_file_open(&files->file, path);
     spend(TIME_OPEN, since);
@@ -228,6 +230,8 @@ static void run_passes(const LibraryScanEntry *entry, const ScanJob *job, Rescan
 RescanOutcome library_rescan_run(RescanProgress progress)
 {
     static RescanFiles files;
+    files.dir.handle = -1;
+    files.file.handle = -1;
     RescanOutcome outcome = {.result = SCAN_NO_MUSIC_ROOT, .cover_result = SCAN_OK};
     if (hal_system_restart_pending()) {
         outcome.result = SCAN_RESTART_NEEDED;
@@ -264,6 +268,8 @@ RescanOutcome library_rescan_run(RescanProgress progress)
         .progress = {report, &files},
     };
     run_passes(entry, &job, &outcome);
+    hal_dir_close(&files.dir);
+    hal_file_close(&files.file);
     hal_file_close(&files.scratch);
     hal_system_return_scratch();
     return outcome;

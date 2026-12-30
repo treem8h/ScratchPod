@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-VERSION="${1:-200}"
+VERSION="${1:-210}"
 BUILD="${NEO_BUILD:-$ROOT/build/neo}"
 OUT="$BUILD/pkg"
 DEVICE="$BUILD/platform/device"

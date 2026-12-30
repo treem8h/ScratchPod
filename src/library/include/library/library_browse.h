@@ -16,7 +16,8 @@ typedef enum BrowseKind {
     BROWSE_ALBUM_TRACKS,
     BROWSE_FOLDER,
     BROWSE_PLAYLISTS,
-    BROWSE_PLAYLIST_TRACKS
+    BROWSE_PLAYLIST_TRACKS,
+    BROWSE_RATED_TRACKS
 } BrowseKind;
 
 typedef struct BrowseQuery {
@@ -46,9 +47,17 @@ typedef struct BrowseText {
     size_t detail_capacity;
 } BrowseText;
 
+typedef uint32_t (*BrowseRated)(const Library *library, uint32_t stars, uint32_t position,
+                                uint16_t *track);
+
+extern const char BROWSE_STARS[];
+
+void browse_use_rated(BrowseRated rated);
+BrowseQuery browse_rated_query(uint32_t stars);
 BrowseQuery browse_root_query(BrowseKind kind);
 uint32_t browse_count(const Library *library, BrowseQuery query);
 bool browse_item(const Library *library, BrowseQuery query, uint32_t position, BrowseItem *item);
 bool browse_child(BrowseQuery parent, BrowseItem item, BrowseQuery *child);
 bool browse_item_text(const Library *library, BrowseQuery query, BrowseItem item, BrowseText text);
+const char *browse_fixed_title(BrowseQuery query);
 bool browse_title(const Library *library, BrowseQuery query, char *buffer, size_t capacity);

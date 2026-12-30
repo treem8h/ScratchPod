@@ -248,7 +248,8 @@ static void read_metadata(TagReader *reader, uint32_t body, uint32_t end)
     }
 }
 
-static void read_objects(TagReader *reader, uint32_t cursor, uint32_t end, uint32_t count);
+static void read_objects(TagReader *reader, uint32_t cursor, uint32_t end, uint32_t count,
+                         bool top);
 
 static void read_extension(TagReader *reader, uint32_t body, uint32_t end)
 {
@@ -258,7 +259,7 @@ static void read_extension(TagReader *reader, uint32_t body, uint32_t end)
     }
     uint32_t data = body + EXTENSION_HEADER;
     uint32_t data_end = tag_le32(size) <= end - data ? data + tag_le32(size) : end;
-    read_objects(reader, data, data_end, UINT32_MAX);
+    read_objects(reader, data, data_end, UINT32_MAX, false);
 }
 
 static void read_file_properties(TagReader *reader, uint32_t body, uint32_t end)
@@ -273,7 +274,8 @@ static void read_file_properties(TagReader *reader, uint32_t body, uint32_t end)
     tag_set_duration(reader, seconds > 0.0 ? seconds : 0.0);
 }
 
-static void read_object(TagReader *reader, const uint8_t *guid, uint32_t body, uint32_t end)
+static void read_object(TagReader *reader, const uint8_t *guid, uint32_t body, uint32_t end,
+                        bool top)
 {
     if (same_guid(guid, FILE_PROPERTIES)) {
         read_file_properties(reader, body, end);
@@ -283,12 +285,13 @@ static void read_object(TagReader *reader, const uint8_t *guid, uint32_t body, u
         read_extended_content(reader, body, end);
     } else if (same_guid(guid, METADATA) || same_guid(guid, METADATA_LIBRARY)) {
         read_metadata(reader, body, end);
-    } else if (same_guid(guid, HEADER_EXTENSION)) {
+    } else if (top && same_guid(guid, HEADER_EXTENSION)) {
         read_extension(reader, body, end);
     }
 }
 
-static void read_objects(TagReader *reader, uint32_t cursor, uint32_t end, uint32_t count)
+static void read_objects(TagReader *reader, uint32_t cursor, uint32_t end, uint32_t count,
+                         bool top)
 {
     uint8_t header[OBJECT_HEADER];
     for (uint32_t index = 0; index < count && cursor + OBJECT_HEADER <= end; index++) {
@@ -299,7 +302,7 @@ static void read_objects(TagReader *reader, uint32_t cursor, uint32_t end, uint3
         if (size < OBJECT_HEADER || size > end - cursor) {
             return;
         }
-        read_object(reader, header, cursor + OBJECT_HEADER, cursor + (uint32_t)size);
+        read_object(reader, header, cursor + OBJECT_HEADER, cursor + (uint32_t)size, top);
         cursor += (uint32_t)size;
     }
 }
@@ -312,6 +315,6 @@ bool tags_read_wma(TagReader *reader)
     }
     uint64_t size = tag_le64(header + GUID_SIZE);
     uint32_t end = size < reader->size ? (uint32_t)size : reader->size;
-    read_objects(reader, HEADER_OBJECT_HEADER, end, tag_le32(header + OBJECT_HEADER));
+    read_objects(reader, HEADER_OBJECT_HEADER, end, tag_le32(header + OBJECT_HEADER), true);
     return true;
 }

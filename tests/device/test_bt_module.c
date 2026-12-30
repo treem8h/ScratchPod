@@ -701,9 +701,68 @@ static void a_short_or_late_link_notice_does_not_fabricate_a_connection(void)
     CHECK(!bt_module_set_stream(&module, true, START_MS + 700, &frame));
 }
 
+static uint8_t captured[64];
+static uint32_t captured_length;
+static void capture(const uint8_t *bytes, uint32_t length)
+{
+    while (length-- && captured_length < sizeof captured) captured[captured_length++] = *bytes++;
+}
+
+static void headphone_keys_are_reported_once_each(void)
+{
+    connected_for(START_MS + 400);
+    uint8_t count = module.status.remote_count;
+    receive_text("CPCBCACCCUCD", START_MS + 500);
+    settle(START_MS + 500);
+    CHECK_EQUAL((uint8_t)(count + 6), module.status.remote_count);
+    CHECK_EQUAL('D', module.status.remote);
+    CHECK_EQUAL(HAL_BLUETOOTH_CONNECTED, module.status.state);
+    receive_text("CP", START_MS + 600);
+    settle(START_MS + 600);
+    CHECK_EQUAL('P', module.status.remote);
+}
+
+static void status_and_link_replies_are_not_keys(void)
+{
+    connected_for(START_MS + 400);
+    uint8_t count = module.status.remote_count;
+    receive_text("CQLOKCKKKCLOKCHCTOK", START_MS + 500);
+    settle(START_MS + 500);
+    CHECK_EQUAL(count, module.status.remote_count);
+}
+
+static void a_split_key_frame_is_reported_when_complete(void)
+{
+    connected_for(START_MS + 400);
+    uint8_t count = module.status.remote_count;
+    BtModuleFrame frame;
+    receive_text("C", START_MS + 500);
+    poll(START_MS + 500, &frame);
+    CHECK_EQUAL(count, module.status.remote_count);
+    receive_text("B", START_MS + 501);
+    settle(START_MS + 501);
+    CHECK_EQUAL((uint8_t)(count + 1), module.status.remote_count);
+    CHECK_EQUAL('B', module.status.remote);
+}
+
+static void the_capture_log_gets_every_line_but_status_polls(void)
+{
+    connected_for(START_MS + 400);
+    captured_length = 0;
+    module.capture = capture;
+    receive_text("CQLOKCPCM7xCB", START_MS + 500);
+    settle(START_MS + 500);
+    CHECK_EQUAL(8u, captured_length);
+    CHECK(memcmp("CPCM7xCB", captured, 8) == 0);
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
+        TEST_CASE(headphone_keys_are_reported_once_each),
+        TEST_CASE(status_and_link_replies_are_not_keys),
+        TEST_CASE(a_split_key_frame_is_reported_when_complete),
+        TEST_CASE(the_capture_log_gets_every_line_but_status_polls),
         TEST_CASE(off_headphones_never_connect_on_reconnect_acknowledgements),
         TEST_CASE(a_short_or_late_link_notice_does_not_fabricate_a_connection),
         TEST_CASE(a_powered_module_waits_for_its_ready_report),

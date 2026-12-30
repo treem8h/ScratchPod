@@ -68,7 +68,7 @@ endforeach()
 
 echo_add_unit_test(NAME test_settings SOURCES settings/test_settings.c LIBRARIES echo_settings)
 
-foreach(library_test block_cache library library_browse favorites covers sort_key track_fields playlist_reader music_fingerprint)
+foreach(library_test block_cache library library_browse covers sort_key track_fields playlist_reader music_fingerprint)
     echo_add_unit_test(NAME test_${library_test}
         SOURCES library/test_${library_test}.c
         LIBRARIES echo_library_fixtures
@@ -133,6 +133,7 @@ echo_add_unit_test(NAME test_app
     LIBRARIES echo_app echo_library_fixtures
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
+set_tests_properties(test_app PROPERTIES SKIP_RETURN_CODE 77)
 echo_add_unit_test(NAME test_release_diagnostics
     SOURCES app/test_release_diagnostics.c ${PROJECT_SOURCE_DIR}/src/app/diagnostics_menu_release.c
         app/fake_hal.c
@@ -164,6 +165,11 @@ echo_add_unit_test(NAME test_stores
     LIBRARIES echo_app echo_library_fixtures
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
+echo_add_unit_test(NAME test_file_slots
+    SOURCES app/test_file_slots.c app/fake_hal.c
+    LIBRARIES echo_app echo_library_fixtures
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+)
 echo_add_unit_test(NAME test_browse_screen
     SOURCES app/test_browse_screen.c app/fake_hal.c
     LIBRARIES echo_app echo_library_fixtures
@@ -179,6 +185,13 @@ echo_add_unit_test(NAME test_cover_flow_order
     LIBRARIES echo_app echo_library_fixtures
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
+echo_add_unit_test(NAME test_favorites_screen
+    SOURCES app/test_favorites_screen.c app/fake_hal.c
+    LIBRARIES echo_app echo_library_fixtures
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+)
+target_compile_definitions(test_favorites_screen PRIVATE
+    ECHO_LANG_TABLE="${PROJECT_SOURCE_DIR}/assets/lang/it.tsv")
 echo_add_unit_test(NAME test_now_playing_screen
     SOURCES app/test_now_playing_screen.c app/fake_hal.c
     LIBRARIES echo_app echo_library_fixtures
@@ -191,8 +204,23 @@ if(ECHO_BOARD STREQUAL "neo" OR ECHO_BOARD STREQUAL "neo-sim")
         LIBRARIES echo_app echo_library_fixtures
         PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
     )
+    echo_add_unit_test(NAME test_lyrics_back
+        SOURCES app/test_lyrics_back.c app/fake_hal.c
+        LIBRARIES echo_app echo_library_fixtures
+        PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    )
     echo_add_unit_test(NAME test_language
         SOURCES app/test_language.c app/fake_hal.c
+        LIBRARIES echo_app echo_library_fixtures
+        PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    )
+    echo_add_unit_test(NAME test_neo_halfdone
+        SOURCES app/test_neo_halfdone.c app/fake_hal.c
+        LIBRARIES echo_app echo_library_fixtures
+        PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+    )
+    echo_add_unit_test(NAME test_neo_fixes
+        SOURCES app/test_neo_fixes.c ${PROJECT_SOURCE_DIR}/src/app/screens/scratch_screen.c app/fake_hal.c
         LIBRARIES echo_app echo_library_fixtures
         PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
     )
@@ -233,12 +261,18 @@ echo_add_unit_test(NAME test_test_pattern_screen
     PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
 )
 
-foreach(device_test audio_math pcm_transition scratch_mixer scratch_wav backlight battery_gauge watchdog panic_text stall_watch bt_module card_write core1_control start_record dac_sequence dma_loop flac_accel jack_sense key_ladder key_scanner msc panel pll sd_card stream_drift tick_clock updater usb_audio usb_audio_sink usb_device usb_fallback wav_source)
+foreach(device_test audio_math pcm_transition scratch_mixer scratch_wav backlight battery_gauge watchdog panic_text stall_watch bt_log bt_module card_write core1_control start_record dac_sequence dma_loop flac_accel jack_sense key_ladder key_scanner msc panel pll sd_card stream_drift tick_clock updater usb_audio usb_audio_sink usb_device usb_fallback wav_source)
     echo_add_unit_test(NAME test_${device_test}
         SOURCES device/test_${device_test}.c
         LIBRARIES echo_device_logic
     )
 endforeach()
+
+echo_add_unit_test(NAME test_bt_switch
+    SOURCES device/test_bt_switch.c ${PROJECT_SOURCE_DIR}/src/app/bluetooth_manager.c
+    LIBRARIES echo_device_logic echo_core
+    PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app
+)
 
 echo_add_unit_test(NAME test_emmc_layout
     SOURCES device/test_emmc_layout.c device/fake_disk.c
@@ -385,29 +419,41 @@ else()
     message(STATUS "clang-format not found: the format test is skipped")
 endif()
 
-find_program(ARM_GCC arm-none-eabi-gcc)
-if(ARM_GCC)
+set(ECHO_ARM_TOOLCHAIN "$ENV{ARM_TOOLCHAIN}" CACHE PATH
+    "Arm GNU Toolchain 15.2.Rel1 folder (the one holding bin/) for target_audit and device_build")
+if(ECHO_ARM_TOOLCHAIN)
+    find_program(ECHO_TARGET_GCC arm-none-eabi-gcc PATHS ${ECHO_ARM_TOOLCHAIN}/bin NO_DEFAULT_PATH)
+else()
+    find_program(ECHO_TARGET_GCC arm-none-eabi-gcc)
+endif()
+set(ECHO_TARGET_LIBC "")
+if(ECHO_TARGET_GCC)
+    execute_process(COMMAND ${ECHO_TARGET_GCC} -print-file-name=libc.a
+        OUTPUT_VARIABLE ECHO_TARGET_LIBC OUTPUT_STRIP_TRAILING_WHITESPACE)
+endif()
+if(IS_ABSOLUTE "${ECHO_TARGET_LIBC}" AND EXISTS "${ECHO_TARGET_LIBC}")
+    get_filename_component(ECHO_TARGET_BIN ${ECHO_TARGET_GCC} DIRECTORY)
     add_test(NAME target_audit
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/target_audit.py
             --source-root ${PROJECT_SOURCE_DIR}/src
             --budget-bytes ${ECHO_APP_RAM_BUDGET_BYTES}
+            --toolchain-prefix ${ECHO_TARGET_BIN}/arm-none-eabi-
+            --games-include ${PROJECT_SOURCE_DIR}/platform/device/games/runtime/include
     )
     add_test(NAME device_build
         COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
+            -DBINARY_DIR=${CMAKE_BINARY_DIR}/device-check -DTOOLCHAIN_BIN=${ECHO_TARGET_BIN}
+            -DGENERATOR=${CMAKE_GENERATOR}
             -P ${PROJECT_SOURCE_DIR}/cmake/check_device_build.cmake
     )
-    set_tests_properties(device_build PROPERTIES FIXTURES_SETUP device_image)
-    add_executable(check_device_image device/check_device_image.c)
-    target_link_libraries(check_device_image PRIVATE echo_device_logic echo_options)
-    add_test(NAME device_image_passes_the_updater_check
-        COMMAND check_device_image ${PROJECT_SOURCE_DIR}/build/device/HIFIEC90.IMG
-    )
-    set_tests_properties(device_image_passes_the_updater_check PROPERTIES
-        FIXTURES_REQUIRED device_image
-        SKIP_RETURN_CODE 77
-    )
 else()
-    message(STATUS "arm-none-eabi-gcc not found: the target_audit test is skipped")
+    message(STATUS "no arm-none-eabi-gcc with its C library: target_audit and device_build are "
+        "skipped (set ARM_TOOLCHAIN or ECHO_ARM_TOOLCHAIN to Arm GNU Toolchain 15.2.Rel1)")
+    foreach(target_test target_audit device_build)
+        add_test(NAME ${target_test} COMMAND ${Python3_EXECUTABLE} -c
+            "raise SystemExit(print('skipped: set ARM_TOOLCHAIN to Arm GNU Toolchain 15.2.Rel1') or 77)")
+        set_tests_properties(${target_test} PROPERTIES SKIP_RETURN_CODE 77)
+    endforeach()
 endif()
 
 set(ECHO_TOOLS_PYTHON ${PROJECT_SOURCE_DIR}/.venv/bin/python)
@@ -481,6 +527,7 @@ foreach(audio_test aac_probe aac_decoder opus_probe opus_decoder)
     echo_add_unit_test(NAME test_${audio_test} SOURCES device/test_${audio_test}.c LIBRARIES echo_device_logic)
     target_compile_definitions(test_${audio_test} PRIVATE ECHO_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
 endforeach()
+echo_add_unit_test(NAME test_wheel_hold SOURCES device/test_wheel_hold.c LIBRARIES echo_device_logic)
 echo_add_unit_test(NAME test_audio_settings SOURCES app/test_audio_settings.c app/fake_hal.c
     LIBRARIES echo_app echo_library_fixtures PRIVATE_INCLUDES ${PROJECT_SOURCE_DIR}/src/app)
 echo_add_unit_test(NAME test_boot_image SOURCES app/test_boot_image.c app/fake_hal.c

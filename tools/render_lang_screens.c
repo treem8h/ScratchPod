@@ -9,6 +9,7 @@
 #include "fake_hal.h"
 #include "fixture_library.h"
 #include "lock_screen.h"
+#include "ratings_store.h"
 #include "ui/message_screen.h"
 #include "ui/status_bar.h"
 #include "ui/toast.h"
@@ -20,7 +21,6 @@ static Player player;
 static CoverCache covers;
 static AppScreens screens;
 static SettingsStore settings;
-static FavoritesStore favorites;
 static SpokenStore spoken;
 static PowerPolicy power;
 static Toast toast;
@@ -56,7 +56,7 @@ static void status(void)
 
 static bool screen(Screen *target, const char *name)
 {
-    target->enter(target->context, 1000);
+    if (target->enter) target->enter(target->context, 1000);
     if (target->update) target->update(target->context, 1000);
     canvas_clear(&canvas, APP_THEME.colors.background);
     target->draw(target->context, &canvas);
@@ -107,7 +107,7 @@ static bool render_all(void)
     ok = ok && save("07-in-riproduzione");
     ok = ok && hud(&screens.music.screen, "Bluetooth Connected", TOAST_ICON_BLUETOOTH, "08-hud-bluetooth");
     ok = ok && hud(&screens.settings.menu.screen, "Turning off in 30 min", TOAST_ICON_NONE, "09-hud-timer");
-    ok = ok && hud(&screens.music.screen, "Added to Favorites", TOAST_ICON_CHECK, "10-hud-preferiti");
+    ok = ok && hud(&screens.music.screen, "Added to Up Next", TOAST_ICON_CHECK, "10-hud-coda");
     WheelLock lock;
     wheel_lock_begin(&lock, 0, 40);
     for (uint32_t i = 0; i < 12; i++)
@@ -123,6 +123,57 @@ static bool render_all(void)
     string_builder_append(&builder, " tracks so far");
     ok = ok && notice("Scanning library", progress, MESSAGE_ICON_NONE, "14-scansione");
     ok = ok && screen(&screens.settings.stats.screen, "15-info");
+    ok = ok && screen(browse_pool_open_favorites(&screens.browse), "16-preferiti");
+    MenuItem five = screens.browse.favorite_items[1];
+    ok = ok && screen(five.select(five.context).target, "17-preferiti-5-stelle");
+    MenuItem two = screens.browse.favorite_items[4];
+    ok = ok && screen(two.select(two.context).target, "18-preferiti-vuoto");
+    ok = ok && hud(&screens.browse.favorites.screen, "Rate songs in Now Playing", TOAST_ICON_NONE,
+                   "19-preferiti-casuale-senza-voti");
+    ok = ok && screen(&screens.music.screen, "20-musica-casuali-e-successivi");
+    Screen *songs = browse_pool_open(&screens.browse, 0, browse_root_query(BROWSE_ALL_SONGS));
+    songs->enter(songs->context, 1000);
+    Screen *actions = songs->handle_key(songs->context, (KeyEvent){KEY_PLAY, KEY_GESTURE_LONG_PRESS}, 1000).target;
+    ok = ok && actions != NULL && screen(actions, "21-azioni-brano");
+    ok = ok && hud(songs, "Playing next", TOAST_ICON_CHECK, "22-hud-riproduci-dopo");
+    ok = ok && screen(&screens.up_next.screen, "23-successivi");
+    StopwatchScreen *watch = &screens.stopwatch;
+    Screen *stopwatch = &watch->screen;
+    *watch = (StopwatchScreen){.screen = watch->screen, .theme = watch->theme};
+    stopwatch->handle_key(watch, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 0);
+    stopwatch->handle_key(watch, (KeyEvent){KEY_WHEEL_DOWN, KEY_GESTURE_PRESS}, 0);
+    stopwatch->handle_key(watch, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 61300);
+    stopwatch->handle_key(watch, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 83700);
+    stopwatch->update(watch, 95400);
+    canvas_clear(&canvas, APP_THEME.colors.background);
+    stopwatch->draw(watch, &canvas);
+    status();
+    ok = ok && save("24-cronometro-giro");
+    stopwatch->handle_key(watch, (KeyEvent){KEY_WHEEL_UP, KEY_GESTURE_PRESS}, 95400);
+    stopwatch->handle_key(watch, (KeyEvent){KEY_PLAY, KEY_GESTURE_PRESS}, 95400);
+    stopwatch->update(watch, 99000);
+    canvas_clear(&canvas, APP_THEME.colors.background);
+    stopwatch->draw(watch, &canvas);
+    status();
+    ok = ok && save("25-cronometro-pausa");
+    playing->controls_active = true;
+    playing->controls_active_until_ms = UINT32_MAX;
+    playing->selected_button = 4;
+    canvas_clear(&canvas, APP_THEME.colors.background);
+    playing->screen.draw(playing, &canvas);
+    status();
+    ok = ok && save("26-comandi-senza-pausa");
+    playing->controls_active = false;
+    ok = ok && hud(&playing->screen, "Favorites is full (1024 songs)", TOAST_ICON_NONE, "27-hud-preferiti-pieni");
+    ok = ok && screen(&screens.no_library.screen, "28-nessuna-libreria");
+    ok = ok && screen(&screens.settings.audio_menu.screen, "29-impostazioni-audio");
+    ok = ok && screen(&screens.settings.display_menu.screen, "30-schermo-e-comandi");
+    MenuItem side = screens.settings.display_items[3];
+    ok = ok && screen(side.select(side.context).target, "31-tasti-laterali");
+    MenuItem rescan_row = screens.settings.system_items[1];
+    ok = ok && screen(rescan_row.select(rescan_row.context).target, "32-aggiorna-libreria-conferma");
+    ok = ok && screen(&screens.settings.stats.screen, "33-info");
+    ok = ok && screen(&screens.extras.screen, "34-extra");
     return ok;
 }
 
@@ -136,10 +187,17 @@ int main(int argc, char **argv)
     fake_hal_reset();
     library.library = *fixture_library_open(&fixture);
     library.available = true;
-    favorites_store_load(&favorites, &library.library);
     player_init(&player, &library.library);
+    fake_hal_add_file(RATINGS_STORE_PATH, NULL, RATINGS_FILE_BYTES);
+    static const uint8_t STARS[FIXTURE_TRACKS] = {5, 5, 4, 5, 0, 3, 1, 0};
+    for (uint16_t track = 0; track < FIXTURE_TRACKS; track++) {
+        ratings_store_set(ratings_track_key(&library.library, track), STARS[track]);
+    }
     if (!player_play_list(&player, (BrowseQuery){.kind = BROWSE_ALBUM_TRACKS,
         .group = LIBRARY_ARTISTS, .subject = 0, .artist = LIBRARY_NONE}, 0, 7)) return 1;
+    fake_hal_add_file(PLAYER_UP_NEXT_PATH, NULL, 4096);
+    if (player_play_next(&player, 5) == PLAYER_UP_NEXT_FAILED) return 1;
+    if (player_add_to_up_next(&player, 6) == PLAYER_UP_NEXT_FAILED) return 1;
     FILE *art = fopen(argv[2], "rb");
     if (!art) return 1;
     size_t count = fread(covers.full, sizeof(Color), COVER_FULL_PIXELS, art);
@@ -157,7 +215,7 @@ int main(int argc, char **argv)
     settings.settings.language = LANG_ENGLISH;
     app_theme_reset();
     AppScreensContext context = {.theme = &APP_THEME, .store = &library, .player = &player,
-        .settings = &settings, .favorites = &favorites, .spoken = &spoken, .power = &power,
+        .settings = &settings, .spoken = &spoken, .power = &power,
         .toast = &toast, .options = &options, .covers = &covers, .rescan_requested = &rescan};
     app_screens_init(&screens, context);
     canvas = canvas_make(pixels, (Rect){0, 0, 240, 320});

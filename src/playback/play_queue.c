@@ -6,7 +6,7 @@ enum {
 
 static bool shuffles_albums(const PlayQueue *queue)
 {
-    return queue->plan.shuffle == SHUFFLE_ALBUMS;
+    return queue->plan.shuffle == SHUFFLE_ALBUMS && queue->plan.source.kind != BROWSE_RATED_TRACKS;
 }
 
 static bool anchor_in_list(const PlayQueue *queue)

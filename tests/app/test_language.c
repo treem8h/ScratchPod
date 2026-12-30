@@ -95,7 +95,7 @@ static void the_first_start_asks_for_the_language(void)
     CHECK(strcmp("Settings", lang_text("Settings")) == 0);
 }
 
-static void back_on_the_first_start_keeps_english(void)
+static void back_on_the_first_start_stays_english_and_asks_again(void)
 {
     build_pack();
     boot_fresh(pack);
@@ -104,8 +104,11 @@ static void back_on_the_first_start_keeps_english(void)
     CHECK(strcmp("Language", app_screen_title()) != 0);
     tap(KEY_POWER);
     advance(100);
-    CHECK_EQUAL(LANG_ENGLISH, saved_language());
+    CHECK_EQUAL(0, saved_language());
     CHECK(strcmp("Settings", lang_text("Settings")) == 0);
+    app_start();
+    advance(500);
+    CHECK(strcmp("Language", app_screen_title()) == 0);
 }
 
 static void choosing_italiano_translates_at_once_and_after_a_restart(void)
@@ -159,7 +162,7 @@ int main(void)
 {
     static const TestCase cases[] = {
         TEST_CASE(the_first_start_asks_for_the_language),
-        TEST_CASE(back_on_the_first_start_keeps_english),
+        TEST_CASE(back_on_the_first_start_stays_english_and_asks_again),
         TEST_CASE(choosing_italiano_translates_at_once_and_after_a_restart),
         TEST_CASE(without_the_pack_italiano_falls_back_to_english),
         TEST_CASE(settings_language_switches_back_to_english),

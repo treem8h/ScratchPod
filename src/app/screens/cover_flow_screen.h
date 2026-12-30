@@ -5,7 +5,6 @@
 
 #include "browse_screen.h"
 #include "cover_cache.h"
-#include "favorites_store.h"
 #include "library/library.h"
 #include "player.h"
 #include "ui/screen.h"
@@ -26,8 +25,6 @@ typedef struct CoverFlowConfig {
     const Library *library;
     const Theme *theme;
     CoverCache *covers;
-    FavoritesStore *favorites;
-    Toast *toast;
     BrowsePool *browse;
     Player *player;
 } CoverFlowConfig;

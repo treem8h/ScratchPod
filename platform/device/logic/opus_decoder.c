@@ -172,18 +172,22 @@ OpusResult opus_decoder_step(OpusDecoderContext *decoder)
                 decoder->pre_skip = 0;
                 samples -= skip_now;
             }
+            uint32_t width = decoder->channels == 1 ? 1 : 2;
+            for (uint32_t idx = 0; skip_now > 0 && idx < samples * width; idx++) {
+                pcm[idx] = pcm[skip_now * width + idx];
+            }
             if (decoder->channels == 1) {
                 for (int i = (int)samples - 1; i >= 0; i--) {
                     uint32_t idx = (uint32_t)i;
-                    int16_t s = pcm[skip_now + idx];
+                    int16_t s = pcm[idx];
                     decoder->channel_samples[0][idx] = (int32_t)s;
                     decoder->channel_samples[1][idx] = (int32_t)s;
                 }
             } else {
                 for (int i = (int)samples - 1; i >= 0; i--) {
                     uint32_t idx = (uint32_t)i;
-                    int16_t left = pcm[(skip_now + idx) * 2];
-                    int16_t right = pcm[(skip_now + idx) * 2 + 1];
+                    int16_t left = pcm[idx * 2];
+                    int16_t right = pcm[idx * 2 + 1];
                     decoder->channel_samples[1][idx] = (int32_t)right;
                     decoder->channel_samples[0][idx] = (int32_t)left;
                 }

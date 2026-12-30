@@ -6,14 +6,12 @@
 #include "core/power_policy.h"
 #include "cover_cache.h"
 #include "diagnostics_values.h"
-#include "favorites_store.h"
 #include "hal/audio.h"
 #include "library_store.h"
 #include "player.h"
 #include "screens/bluetooth_screen.h"
 #include "screens/cover_flow_screen.h"
 #include "screens/font_sample_screen.h"
-#include "screens/clock_screen.h"
 #include "screens/lyrics_screen.h"
 #include "screens/quiz_screen.h"
 #include "screens/now_playing_screen.h"
@@ -39,7 +37,7 @@ enum {
 #endif
     SHELF_COUNT = 2,
     MUSIC_ITEM_COUNT = 9,
-    EXTRAS_ITEM_COUNT = 5,
+    EXTRAS_ITEM_COUNT = 3,
     DIAGNOSTICS_ITEM_COUNT = 32,
     START_PATH_CAPACITY = 2
 };
@@ -124,13 +122,12 @@ typedef struct AppScreens {
     CoverFlowScreen cover_flow;
     BrowseEntry browse_entries[MUSIC_ITEM_COUNT];
     BrowseEntry shelf_entries[SHELF_COUNT];
+    BrowseEntry shuffle_entry;
     TestPatternScreen test_pattern;
     FontSampleScreen font_sample;
     StopwatchScreen stopwatch;
     MenuScreen extras;
     MenuScreen games;
-    ClockScreen clock_face;
-    ClockScreen alarm;
     QuizScreen quiz;
     MenuItem extras_items[EXTRAS_ITEM_COUNT];
     ScratchEntry scratch;
@@ -145,7 +142,7 @@ typedef struct AppScreens {
     Core1DecodeOption core1_decode;
     Core1AccelOption core1_accel;
     MenuItem home_items[HOME_ITEM_COUNT];
-    MenuItem music_items[MUSIC_ITEM_COUNT + 1];
+    MenuItem music_items[MUSIC_ITEM_COUNT + 3];
     MenuItem diagnostics_items[DIAGNOSTICS_ITEM_COUNT];
     HighRamOption high_ram;
 } AppScreens;
@@ -156,7 +153,6 @@ typedef struct AppScreensContext {
     const LibraryStore *store;
     Player *player;
     SettingsStore *settings;
-    FavoritesStore *favorites;
     PowerPolicy *power;
     Toast *toast;
     CoverCache *covers;

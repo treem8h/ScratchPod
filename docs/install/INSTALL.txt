@@ -1,4 +1,4 @@
-ScratchPod 1.0 for the Fosi Audio DAP Neo - installation
+ScratchPod 1.1 for the Fosi Audio DAP Neo - installation
 =========================================================
 
 USE AT YOUR OWN RISK. Custom firmware can leave the player unable to start
@@ -8,11 +8,13 @@ Fosi Audio or Apple. Full guide: README.md (English) / README.it.md.
 Before you start: charge the player, use a cable straight into the computer
 (no hub), and copy the card's /.echo folder somewhere safe.
 Check the package:  shasum -a 256 -c SHA256SUMS-FULL.txt   (macOS/Linux)
+  Windows:  certutil -hashfile DP3_V210.IMG SHA256   (or in PowerShell:
+  Get-FileHash DP3_V210.IMG) and compare with SHA256SUMS.txt.
 
 A. FIRST INSTALL, FROM FOSI'S STOCK FIRMWARE
 1. Player on and connected: copy the WHOLE sd-card/.echo folder to the root
    of the microSD card. On a Mac: dot_clean -m "/Volumes/<CARD>/.echo"
-2. Copy DP3_V200.IMG to the root of the internal drive ("DAP Sys").
+2. Copy DP3_V210.IMG to the root of the internal drive ("DAP Sys").
 3. Eject both drives. The stock bootloader installs the image. If nothing
    happens, restart the player while it is on, or start the stock system
    update. If it does not restart after the update, press the reset pinhole.
@@ -21,32 +23,52 @@ B. UPDATE FROM NEOPOD OR SCRATCHPOD (recovery mode)
 1. Player on, USB Storage mode:
    - copy sd-card/.echo/neo_scratch.bin, sd-card/.echo/lingua-it.bin (the
      Italian language) and the whole sd-card/.echo/games folder into /.echo/
-     on the card (game saves are kept); also scratch/ and scratch.txt if the
-     card does not have them;
+     on the card; also scratch/ and scratch.txt if the card does not have
+     them;
+   - the games folder must be MERGED, never replaced: Replace deletes the
+     game saves (games/<id>/save.bin). Windows Explorer merges by itself.
+     Mac, in Terminal from this folder:
+            ditto sd-card/.echo/games "/Volumes/<CARD>/.echo/games"
+     (or hold Option while dragging in the Finder and choose Merge; if the
+     Finder offers only Replace, click Stop and use ditto);
    - move the card's old /.echo/neo_scan.bin into your backup;
    - Mac: dot_clean -m "/Volumes/<CARD>/.echo"; eject both drives.
 2. Recovery: unplug, switch off (hold Power). Hold VOL+, VOL- and OK (not
    Power) and plug in the cable while holding them; release after 3-5 s.
    The screen stays black: that is correct.
 3. Flash:
-   Windows: run flash-neo.exe, choose DP3_V200.IMG, follow the three pages.
+   Windows: run flash-neo.exe, choose DP3_V210.IMG, follow the three pages.
    macOS:   brew install libusb   (once), then in this folder:
-            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sd-drive "/Volumes/<CARD>"
+            python3 flash-neo.py "$PWD/DP3_V210.IMG" --sd-drive "/Volumes/<CARD>"
    Never unplug during "Writing".
 4. Black screen after "Trying normal reset": the firmware is written. Unplug,
    press the reset pinhole, wait, press Power. Reconnect in USB Storage mode:
-            python3 flash-neo.py "$PWD/DP3_V200.IMG" --sync-only --sd-drive "/Volumes/<CARD>"
+            python3 flash-neo.py "$PWD/DP3_V210.IMG" --sync-only --sd-drive "/Volumes/<CARD>"
    (Windows app: "Finish SD companions only"). Check that /.echo/neo_scratch.bin
    and /.echo/games on the card match the package, then eject.
 
 neo_scratch.bin and games/*.bin only work with the image from the same
-package ("other build" / "Game is from another build" otherwise).
+package (otherwise Scratch says "Copy Neo support files to the SD card"
+and the games "Game is from another build").
+How to use the player: docs/user-guide.md in the source repository (or the
+"Using it" section of README.md).
 Without lingua-it.bin the player stays in English; choose the language in
 Settings > Language (it is also asked on the first start).
+Bluetooth log for bug reports (optional): put an empty file named bt-log.on
+in /.echo/ on the card; from the next power-on the player writes
+/.echo/bt-log2.txt. Delete bt-log.on to stop.
 
 RECOVERY AND ROLLBACK
 - Recovery mode (VOL+ VOL- OK + cable) is in the chip's ROM and cannot be
   erased. If stuck: unplug, reset pinhole, enter recovery, flash again.
+- Back to ScratchPod 1.0: first move /.echo/neo_scan.bin off the card
+  (1.0 does not check which build it comes from, and 1.1's file can crash
+  a library scan under 1.0; the same applies if a 1.1 flash did not take
+  after you copied the 1.1 files). Flash 1.0's DP3_V200.IMG with the
+  flasher from the 1.0 package as in B (it copies 1.0's neo_scan.bin and
+  the other companions; --sync-only after a black screen). Then copy 1.0's
+  neo_scratch.bin and merge its games folder, so the image, neo_scan.bin,
+  neo_scratch.bin and games all come from 1.0. Settings and saves stay.
 - Back to NeoPod 1.8.2: flash its DP3_V182.IMG the same way with its own
   sd-card/.echo (https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware).
 - Back to Fosi's firmware: https://github.com/danielNZ27/Fosi-Dap-Neo-firmware-restore-tool

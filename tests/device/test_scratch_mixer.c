@@ -401,26 +401,6 @@ static void the_silent_bed_clears_ahead_without_touching_mixed_frames(void)
     CHECK_EQUAL(0u, ring[(5000 + ahead) % RING_FRAMES * 2 + 1]);
 }
 
-static void a_click_mixes_once_inside_the_room_and_saturates(void)
-{
-    clear_ring(0);
-    scratch_click_mix(ring, RING_FRAMES, RING_FRAMES - 4, 1000, 44100);
-    uint32_t touched = 0;
-    for (uint32_t i = 0; i < RING_FRAMES * 2; i++) {
-        touched += ring[i] != 0;
-    }
-    CHECK(touched > 100 && touched <= 140);
-    CHECK_EQUAL(ring[2], ring[3]);
-    clear_ring(0);
-    scratch_click_mix(ring, RING_FRAMES, 0, 10, 44100);
-    CHECK_EQUAL(0u, ring[2]);
-    clear_ring(0x7FFFFF00u);
-    scratch_click_mix(ring, RING_FRAMES, 0, 1000, 192000);
-    for (uint32_t i = 0; i < 200; i++) {
-        CHECK((int32_t)ring[i] >= 0x50000000);
-    }
-}
-
 static void a_bed_session_plays_the_record_and_never_stale_frames(void)
 {
     enum { BED_FRAMES = 1024, GUARD = RATE / 333, LEAD = RATE / 166 };
@@ -539,7 +519,6 @@ int main(void)
         TEST_CASE(closed_cut_leaves_the_music_alone),
         TEST_CASE(full_level_is_twice_unity_and_soft_limited),
         TEST_CASE(the_silent_bed_clears_ahead_without_touching_mixed_frames),
-        TEST_CASE(a_click_mixes_once_inside_the_room_and_saturates),
         TEST_CASE(a_bed_session_plays_the_record_and_never_stale_frames),
         TEST_CASE(a_quick_release_restarts_the_record_sooner_than_before),
         TEST_CASE(a_slow_drag_glides_between_detents),

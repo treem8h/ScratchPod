@@ -20,6 +20,7 @@
 enum {
     TRANSITION_CAPACITY = 16,
     FILE_CAPACITY = 32,
+    OPEN_FILE_SLOTS = 8,
     WRITTEN_CAPACITY = 1100,
     PATH_CAPACITY = 260
 };
@@ -85,6 +86,7 @@ typedef struct FakeHal {
     int next_transition;
     FakeFile files[FILE_CAPACITY];
     int file_count;
+    int open_slots[OPEN_FILE_SLOTS];
     FakeAudio audio;
     WrittenFile written[FILE_CAPACITY];
     int write_count;
@@ -93,7 +95,9 @@ typedef struct FakeHal {
     int watchdog_test_count;
     bool scratch_refused;
     bool scratch_bed;
+    bool scratch_live;
     const HalScratchModule *scratch_module;
+    const HalScratchModule *game_module;
     int listing_borrows;
     int keep_alive_count;
     bool restart_pending;
@@ -299,24 +303,50 @@ uint32_t hal_clock_microseconds(void)
     return fake.now_us;
 }
 
+static int open_index(HalFile file)
+{
+    if (file.handle < 0 || file.handle >= OPEN_FILE_SLOTS) {
+        return -1;
+    }
+    return fake.open_slots[file.handle] - 1;
+}
+
+int fake_hal_open_file_count(void)
+{
+    int count = 0;
+    for (int slot = 0; slot < OPEN_FILE_SLOTS; slot++) {
+        count += fake.open_slots[slot] != 0;
+    }
+    return count;
+}
+
 bool hal_file_open(HalFile *file, const char *path)
 {
+    *file = (HalFile){.handle = -1, .size = 0};
+    int slot = 0;
+    while (slot < OPEN_FILE_SLOTS && fake.open_slots[slot] != 0) {
+        slot++;
+    }
+    if (slot == OPEN_FILE_SLOTS) {
+        return false;
+    }
     for (int index = 0; index < fake.file_count; index++) {
         if (strcmp(fake.files[index].path, path) == 0) {
-            *file = (HalFile){.handle = index, .size = fake.files[index].size};
+            fake.open_slots[slot] = index + 1;
+            *file = (HalFile){.handle = slot, .size = fake.files[index].size};
             return true;
         }
     }
-    *file = (HalFile){.handle = -1, .size = 0};
     return false;
 }
 
 bool hal_file_read(HalFile file, uint32_t offset, void *buffer, uint32_t length)
 {
-    if (file.handle < 0 || file.handle >= fake.file_count) {
+    int opened = open_index(file);
+    if (opened < 0) {
         return false;
     }
-    const FakeFile *source = &fake.files[file.handle];
+    const FakeFile *source = &fake.files[opened];
     if (offset > source->size || length > source->size - offset) {
         return false;
     }
@@ -330,6 +360,9 @@ bool hal_file_read(HalFile file, uint32_t offset, void *buffer, uint32_t length)
 
 void hal_file_close(HalFile *file)
 {
+    if (open_index(*file) >= 0) {
+        fake.open_slots[file->handle] = 0;
+    }
     file->handle = -1;
 }
 
@@ -1072,6 +1105,7 @@ HalReserveResult hal_file_reserve(const char *path, uint32_t size)
     fake.reserve_count++;
     HalFile existing;
     if (hal_file_open(&existing, path)) {
+        hal_file_close(&existing);
         return HAL_RESERVE_EXISTS;
     }
     if (fake.reserve_result == HAL_RESERVE_CREATED) {
@@ -1129,10 +1163,6 @@ ReplayGainMode hal_audio_replay_gain_mode(void)
 }
 
 static bool fake_dsp_bypass;
-
-void hal_audio_click(void)
-{
-}
 
 void hal_audio_set_gapless(bool gapless)
 {
@@ -1226,8 +1256,13 @@ const HalScratchModule *hal_scratch_module(HalScratchProblem *problem)
 const HalScratchModule *hal_game_module(const char *path, HalScratchProblem *problem)
 {
     (void)path;
-    *problem = HAL_SCRATCH_MISSING;
-    return NULL;
+    *problem = fake.game_module != NULL ? HAL_SCRATCH_READY : HAL_SCRATCH_MISSING;
+    return fake.game_module;
+}
+
+void fake_hal_set_game_module(const HalScratchModule *module)
+{
+    fake.game_module = module;
 }
 
 void *hal_games_memory(void)
@@ -1263,6 +1298,16 @@ void hal_audio_set_scratch_bed(bool on)
 bool fake_hal_scratch_bed(void)
 {
     return fake.scratch_bed;
+}
+
+void hal_scratch_set_live(bool live)
+{
+    fake.scratch_live = live;
+}
+
+bool fake_hal_scratch_live(void)
+{
+    return fake.scratch_live;
 }
 
 HalScratchStatus hal_scratch_status(void)

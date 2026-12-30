@@ -346,11 +346,20 @@ void now_playing_show_volume(NowPlayingScreen *now_playing, uint32_t now_ms)
     refresh(now_playing, now_ms);
 }
 
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+static const int32_t OK_GRACE_MS = NOW_PLAYING_OK_DELAY_MS;
+#else
+static const int32_t OK_GRACE_MS = 0;
+#endif
+
 static ScreenAction wheel_scrub(NowPlayingScreen *now_playing, KeyEvent event, uint32_t now_ms)
 {
     if (!now_playing->scrubbing) {
         start_scrub(now_playing);
+    } else if (now_ms - now_playing->wheel_ms < NOW_PLAYING_SCRUB_FAST_GAP_MS) {
+        event.gesture = KEY_GESTURE_REPEAT;
     }
+    now_playing->wheel_ms = now_ms;
     run_scrub_command(now_playing, now_playing_command_for(event, true));
     now_playing->scrub_commit_ms = now_playing->scrubbing ? now_ms + NOW_PLAYING_SCRUB_IDLE_MS : 0;
     refresh(now_playing, now_ms);
@@ -367,11 +376,24 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
         now_playing->controls_active && (now_ms < now_playing->controls_active_until_ms);
     bool wheel = event.key == KEY_WHEEL_DOWN || event.key == KEY_WHEEL_UP;
     bool volume_key = event.key == KEY_VOLUME_UP || event.key == KEY_VOLUME_DOWN;
+    if (event.key == KEY_MENU && event.gesture == KEY_GESTURE_LONG_PRESS &&
+        (now_playing->rating_mode || now_playing->scrubbing || controls_visible)) {
+        event = (KeyEvent){KEY_BACK, KEY_GESTURE_PRESS};
+    }
     if (now_playing->rating_mode && event.gesture != KEY_GESTURE_LONG_PRESS && !volume_key) {
         int stars = now_playing->rating + (event.key == KEY_WHEEL_DOWN) - (event.key == KEY_WHEEL_UP);
         now_playing->rating = (uint8_t)(stars < 0 ? 0 : stars > RATINGS_MAX ? RATINGS_MAX : stars);
-        if (event.key == KEY_PLAY) {
-            (void)ratings_store_set(now_playing->rating_key, now_playing->rating);
+        Player *player = now_playing->config.player;
+        uint8_t rating = now_playing->rating;
+        if (event.key == KEY_PLAY && ratings_store_get(now_playing->rating_key) != rating) {
+            if (ratings_store_set(now_playing->rating_key, rating)) {
+                ratings_index_note(now_playing->config.library, now_playing->status.track, rating);
+                if (player->queue.plan.source.kind == BROWSE_RATED_TRACKS) {
+                    player_set_shuffle(player, player->shuffle, player->queue.plan.seed);
+                }
+            } else if (now_playing->config.toast != NULL) {
+                toast_show(now_playing->config.toast, "Favorites is full (1024 songs)", now_ms);
+            }
         }
         if (event.key == KEY_PLAY || event.key == KEY_BACK) {
             now_playing->rating = ratings_store_get(now_playing->rating_key);
@@ -403,8 +425,10 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
                     (tap && !controls_visible);
         if (wheel || open) {
             int step = event.key == KEY_WHEEL_DOWN ? 1 : event.key == KEY_WHEEL_UP ? -1 : 0;
-            if (tap) {
+            if (!wheel) {
                 now_playing->selected_button = 1;
+            }
+            if (tap) {
                 player_toggle_pause(now_playing->config.player);
             }
             now_playing->controls_active = true;
@@ -505,7 +529,7 @@ static void update(void *context, uint32_t now_ms)
     NowPlayingScreen *now_playing = context;
     refresh(now_playing, now_ms);
     if (now_playing->scrubbing && now_playing->scrub_commit_ms != 0 &&
-        (int32_t)(now_ms - now_playing->scrub_commit_ms) >= 0) {
+        (int32_t)(now_ms - now_playing->scrub_commit_ms) >= OK_GRACE_MS) {
         now_playing->scrubbing = false;
         now_playing->scrub_commit_ms = 0;
     }
@@ -911,6 +935,7 @@ Screen *now_playing_screen_init(NowPlayingScreen *now_playing, NowPlayingConfig 
         .context = now_playing,
         .hold_volume_keys = true,
         .calm = true,
+        .double_ok = SCREEN_DOUBLE_OK_CONTROLS,
         .enter = enter,
         .handle_key = handle_key,
         .update = update,

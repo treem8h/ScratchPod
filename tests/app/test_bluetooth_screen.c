@@ -542,9 +542,43 @@ static void connections_report_one_event_each(void)
     bluetooth_manager_update(8200);
     CHECK_EQUAL(BLUETOOTH_EVENT_FAILED, bluetooth_manager_take_event());
 }
+static void headphone_keys_map_like_stock(void)
+{
+    CHECK_EQUAL(BLUETOOTH_REMOTE_TOGGLE, bluetooth_manager_remote_command('P'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_TOGGLE, bluetooth_manager_remote_command('C'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NEXT, bluetooth_manager_remote_command('B'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_PREVIOUS, bluetooth_manager_remote_command('A'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_VOLUME_UP, bluetooth_manager_remote_command('U'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_VOLUME_DOWN, bluetooth_manager_remote_command('D'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NONE, bluetooth_manager_remote_command('M'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NONE, bluetooth_manager_remote_command('H'));
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NONE, bluetooth_manager_remote_command(0));
+}
+
+static void headphone_keys_act_once_and_only_from_the_linked_device(void)
+{
+    reset();
+    HalBluetoothStatus *s = fake_hal_bluetooth();
+    s->remote = 'B';
+    s->remote_count++;
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NONE, bluetooth_manager_take_remote());
+    pair();
+    CHECK(bluetooth_manager_linked());
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NONE, bluetooth_manager_take_remote());
+    s->remote = 'B';
+    s->remote_count++;
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NEXT, bluetooth_manager_take_remote());
+    CHECK_EQUAL(BLUETOOTH_REMOTE_NONE, bluetooth_manager_take_remote());
+    s->remote = 'P';
+    s->remote_count++;
+    CHECK_EQUAL(BLUETOOTH_REMOTE_TOGGLE, bluetooth_manager_take_remote());
+}
+
 int main(void)
 {
     static const TestCase cases[] = {
+        TEST_CASE(headphone_keys_map_like_stock),
+        TEST_CASE(headphone_keys_act_once_and_only_from_the_linked_device),
         TEST_CASE(off_by_default_and_opening_does_not_enable),
         TEST_CASE(discovering_a_device_never_pairs_without_a_click),
         TEST_CASE(pairing_menu_cancels_and_pauses_saved_device_reconnects),

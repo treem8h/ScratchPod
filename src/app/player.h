@@ -76,6 +76,7 @@ typedef struct Player {
     PlayerState state;
     bool has_track;
     bool loaded;
+    bool jack_settled;
     uint16_t track;
     uint32_t paused_position_ms;
     uint32_t token_counter;
@@ -95,7 +96,8 @@ typedef struct Player {
     uint32_t refusal_count;
     HalAudioRefusal refusal;
     bool spoken;
-    bool saves_held;
+    const struct PlayerSnapshot *saves_held;
+    uint32_t held_saved;
     PlayerResume resume;
 } Player;
 
@@ -139,4 +141,4 @@ bool player_restore(Player *player);
 PlayerStatus player_status(const Player *player);
 PlayerSnapshot player_snapshot(const Player *player);
 void player_return_to(Player *player, const PlayerSnapshot *snapshot);
-void player_hold_saves(Player *player, bool held);
+void player_hold_saves(Player *player, const PlayerSnapshot *keep);

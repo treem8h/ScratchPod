@@ -1,5 +1,309 @@
 # Changelog
 
+## ScratchPod 1.1 — 2026-12-30
+
+Firmware image: `DP3_V210.IMG`. The firmware identifies itself as `ScratchPod 1.1`.
+
+**Bluetooth headphone controls**
+- The Bluetooth module reports the headphones' keys as two-byte lines that the
+  firmware used to drop: `CC` play, `CP` pause, `CB` next, `CA` previous, `CU`/`CD`
+  volume up/down (letters from stock V137's mod81 parser; stock ignores CU/CD).
+  Play and pause both toggle the player, so one tap always plays or pauses:
+  AirPods guess the player's state and sent pause for the first tap after
+  connecting to a paused player, which did nothing (a second toggle within
+  0.4 s is ignored). Next/previous follow the player keys (previous restarts a
+  track after 3 s); each volume click moves 3 of the 50 volume steps and shows
+  the volume bar. Keys count only from the connected, approved device.
+- A pause from the headphones stops the Bluetooth stream at once (what a pause
+  on the player does after 15 s). Resuming then restarts the track at the paused
+  position, a moment slower. A pause from the player keeps the 15 s silent
+  stream; in Scratch and the games nothing changes.
+- Opt-in log for the test: create `/.echo/bt-log.on` (checked once per
+  power-on as the player starts, without using a file slot); every line the
+  module sends except the `CQ` status polls is appended raw to
+  `/.echo/bt-log2.txt` (16 KB, created and zeroed at each power-on, with `BOOT`
+  written at once at the start). 512-byte pages are written a second after the
+  last line (10 s at the latest), when a page fills, right before USB Storage
+  and before turning off, through Bluetooth restarts and USB sessions, until
+  full; a failed write is retried. The old 768-byte `bt-log.txt` is no longer
+  written.
+- Release builds no longer keep the Bluetooth link counters only the developer
+  Diagnostics show, and the old unused play-notice timer is gone (room for this).
+- The log is inert in the release package: without `/.echo/bt-log.on` nothing
+  is recorded and no file is created.
+
+**Volume with the wheel**
+- While the volume bar is showing (after VOL+/VOL- or a headphone volume
+  click), each wheel step changes the volume by one step and keeps the bar up;
+  once the bar is gone the wheel works as before. Not in Scratch, the games or
+  Music Quiz, and not while the screen is off or locked.
+
+**Favorites are the rated songs**
+- Music › Favorites (Preferiti) used to list favorite albums, but on the Neo
+  nothing could add one (no Menu key, and holding OK is play/pause), so it was
+  always empty. It now lists, like a click-wheel menu: **Shuffle** (Casuale),
+  which plays every song rated at least one star in random order and opens
+  Now Playing (it turns Shuffle on, as the shuffle button in Now Playing
+  does), then **★★★★★** to **★**, each with its number of songs. Rows with no
+  songs stay, with 0, like an empty playlist, so the five ratings are always
+  in the same place; opening one says "Rate songs in Now Playing". A star row
+  opens the songs with exactly that rating in library order (album title,
+  then album artist, disc and track number), shown as "Title - Artist" with the length; OK plays
+  the list from that song (next/previous stay in the list, Shuffle and Repeat
+  as set; Shuffle Albums shuffles a star list by song) and the queue comes
+  back after switching off.
+- A rating saved in Now Playing is in the lists at once, and a playing star
+  list or Shuffle follows it (a song taken out of the playing list keeps
+  playing; the next one comes from the updated list). OK on the rating page
+  without changing the stars no longer writes `ratings.bin`.
+- The lists come from `/.echo/ratings.bin` (format unchanged) matched against
+  the library once per start, the first time Favorites or a star queue needs
+  them: one read of the 4 KB file, then each music track's path hash (two
+  library reads per track, stopping once every rating is matched), with
+  `hal_audio_service` every 16 tracks so playback never starves. The result
+  is a 4 KB table in RAM (up to 1,024 rated songs, the file's size) grouped
+  by stars; counts and rows then cost no card reads, and a new rating moves
+  one entry. A USB Storage session or a new library rebuilds it. Nothing runs
+  while Favorites is not open. Host test: 3,000 songs with 1,000 rated index
+  in about 10 ms on the Mac with 5,996 library reads.
+- The album favorites are gone from the firmware: the hold-to-favorite paths
+  in the lists and in Cover Flow, the ★ on favorite albums and their toasts.
+  An existing `favorites.bin` is never touched, so 1.0 finds its favorite
+  albums unchanged; new cards no longer get one (1.0 makes its own). A resume file saved while a star list
+  plays is refused by 1.0 (it only knows the older list kinds), which then
+  starts without resuming.
+
+**Fixed**
+- List titles that the firmware names itself (Albums, Artists, All Songs,
+  Playlists, Folders, Genres, Audiobooks, Podcasts…) showed in English on the
+  player with Italian chosen: the header drew a copy kept in RAM, and the
+  language pack only translates text from the firmware image. The header now
+  draws the original text.
+- Open-file slots ran out: the player can keep eight files open at once, and
+  the library and covers files were opened again without closing the old
+  handle after every music check, rescan and USB Storage session (and the
+  first-start check of a new firmware). After a few of them there was no
+  slot left and tracks failed to open. Both files are now closed before they
+  are opened again and while a rescan runs (and opened again if the rescan
+  fails); the scan's own file and folder are closed when it ends, and the
+  track opener closes its previous file first. The storage layer now gives
+  every open a fresh handle, so a handle kept from before a USB session can
+  no longer close a file opened since. Host tests run 50 USB sessions,
+  rescans and music checks with the device's eight slots and check that the
+  count stays the same and a track still opens.
+- Lyrics: Back from the Lyrics page could freeze the player. The page keeps its
+  text in the memory of the big cover, and on the way back Now Playing loads the
+  cover there while the slide still draws the Lyrics page, which then read the
+  cover pixels as text and ran off the end of memory. The page now draws nothing
+  once the cover has taken its memory and reads the lyrics again if it comes
+  back. Scrolling is now a jump to the new line instead of an animation (and the
+  page only redraws when something changes).
+- Scratch and games no longer take the wheel, OK and volume keys while the
+  screen is off (after a 1 s Power lock or the screen timeout) or the wheel
+  lock is up: before, they kept scratching, playing and could even leave the
+  game in a pocket. In the dark the keys now behave as on every other screen,
+  and the Scratch record and the VOL+ cut, which the sound mixer reads
+  straight from the hardware, stay still until the screen is lit and
+  unlocked.
+- The first-start language question is kept until a language is chosen: the
+  player used to save English as soon as anything saved the settings (screen
+  timeout, 1 s lock, 3 s off, Back), so the question never came back. Until
+  then the player shows English and asks again at the next start. A charger
+  connected at that first start no longer covers the question with the
+  Charging screen.
+- Switching headphones while others were connected sent the disconnect
+  command about twenty times; a late reply cancelled the new connection and
+  Bluetooth restarted ("Restarting Bluetooth...") before connecting. One
+  disconnect is sent, and its reply no longer cancels a connect started after it.
+- Bluetooth is no longer switched off, on and reconnected on its own after a
+  USB Storage session or a rescan; only power-on connects to the last
+  headphones. The first headphone key after a Bluetooth restart is no longer
+  lost.
+- Wired headphones already plugged in at power-on now turn Bluetooth off, as
+  plugging them in later does. The 5-minute Bluetooth auto-off does not count
+  while the Pair page is searching with the screen on; once the screen goes
+  dark it counts again, so the module is not left on until the battery runs
+  down. A second disconnect is no longer sent when a status reply arrives
+  before the module confirms the first one.
+- Keys: a release lost while the key queue was full (player busy) left the
+  key held, so a volume key could run the volume to the top; it is now sent
+  once there is room. Keys pressed during a USB Storage session, and
+  headphone keys sent meanwhile, no longer run after it; a volume key
+  pressed just before the session or let go under the "Unplugged before
+  ejecting" notice is no longer left held.
+- "Unplugged before ejecting" and the USB failure notices give up after 30 s
+  instead of keeping the screen lit until a key is pressed. Switching off
+  (Power held, auto-off, low battery, sleep timer) now also powers the
+  Bluetooth module down, which matters on a charger.
+- Headphone next/previous are ignored while the Music Quiz is on top (they
+  changed the quiz clip); play/pause and volume still work.
+- Bluetooth log: on a card with no room for `bt-log2.txt` the log stops for
+  that session instead of retrying every 10 s.
+- The volume bar (and the wheel acting as volume) came back after about 25
+  days without switching off. The Charging screen now closes when the cable
+  is pulled.
+- Scratch: after a USB session started from Scratch, its sample kept
+  looping over the music; it is now stopped. VOL+ and VOL- together on
+  Charging over a game no longer loads Scratch over the game (going back
+  crashed).
+- Playback: a Previous or a jump back in the last moments of a track (about
+  2 s with the gap) no longer forgets the next track, so the album or
+  audiobook goes on. After many hours of continuous playback (about 6 h at
+  192 kHz, 27 h at 44.1 kHz) the audio no longer crackles. A FLAC resumed in
+  the 2 s gap after its end no longer says "Couldn't read the track". Leaving
+  the Music Quiz over paused music lets the audio hardware switch off. A
+  rescan with a track loaded saves its position first. Tracks whose path is
+  longer than 255 bytes are left out of the library (they could not seek or
+  resume), and a too-long path no longer leaves the previous track playing.
+- An old `neo_scan.bin` from another build is refused instead of crashing
+  the rescan (it now carries the firmware's fingerprint, like
+  `neo_scratch.bin` and the games).
+- Opus: the first moment (about 7 ms) of every Opus track was noise, heard
+  as a click; it now plays as encoded. M4A files with the audio before the
+  index (ffmpeg without `+faststart`) were refused about one time in five.
+- A track that is refused (22.05 or 32 kHz, damaged, unknown format) no
+  longer leaves the DAC, amplifier and second core on at full clock with the
+  screen off: they switch off 3 s later, as after the last track.
+- Audiobook and podcast bookmarks are written twice (a second copy in the
+  same file first), so a battery pulled during a save no longer loses all of
+  them; the list keeps the 127 most recent books and episodes (128 before).
+- A volume key pressed just before a game or Scratch opened was left held:
+  the volume climbed to the limit and the screen never timed out. The
+  Charging screen is no longer stacked again when it is already under
+  Scratch, Now Playing or a menu.
+- After about 49.7 days without switching off (auto-off set to never): music
+  no longer starts without headphones for 4 s, plugging wired headphones
+  still turns Bluetooth off, and the clock and alarm no longer jump by about
+  17 hours.
+- Memory card: a folder that cannot be opened no longer hides every folder
+  after it in the library, a damaged long file name no longer overwrites the
+  card's FAT cache, and a crafted `.wma` can no longer overflow the stack
+  during a rescan.
+- Switching off inside the Music Quiz (Power, auto-off, low battery, sleep
+  timer) now saves the music the Quiz will go back to, so the next start
+  resumes there instead of at an older point.
+- After a crash screen ("FAULT") Power held for 2 s switches the player off,
+  the backlight goes off after a minute and the player switches itself off
+  after 10 minutes (before, it stayed lit until the battery was empty);
+  Bluetooth is cut at once. Key Test shows all eight keys, Power included.
+- The Charging screen no longer opens over Scratch or a game: Scratch kept
+  scratching under it, and waking could stack a second Now Playing above.
+- Audiobook and podcast details are no longer cut ("Capitolo 3 di 12",
+  "1:02:03 rimanenti"). Italian empty-list messages wrap instead of ending
+  in "…". OK pressed just before the wheel preview ends jumps instead of
+  pausing. Now Playing no longer piles up copies on the screen stack, which
+  now holds 12 screens, so it opens even six folders deep.
+- Up Next draws all 12 rows. Simulator only (the Neo has no Menu key): Menu
+  in the Music Quiz no longer opens Now Playing, and Menu on the Pair page
+  ends pairing.
+
+**Play Next, Up Next and Shuffle Songs**
+- Hold OK for a second on a song in any song list (album, All Songs,
+  playlist, star list, folder…): the song menu offers **Play Next** and **Add
+  to Up Next**, as on the iPod. Until now holding OK was always play/pause, so
+  the menu could not be reached on the Neo. With nothing loaded, holding OK
+  on a song plays the list from it (a song started from an empty queue had
+  no list behind it and could not resume after power-off). On rows that are
+  not songs, and
+  on every other screen, holding OK is still play/pause.
+- Music › **Up Next** (Successivi) opens the queue: the song playing, the
+  queued songs and what follows in the list. The row is shown only while
+  songs are queued (a Music row is cheaper than a seventh Now Playing control
+  and needs no new key). The queue (up to 100 songs) is kept in
+  `/.echo/upnext.bin` across restarts and works with every list, star lists
+  included.
+- Music › **Shuffle Songs** (Brani casuali) plays the whole library in random
+  order and opens Now Playing. Like Favorites › Shuffle it turns Settings ›
+  Playback › Shuffle to Songs, which stays on afterwards, as on the iPod; if
+  nothing can play (no headphones, empty library) the previous setting is
+  put back. Favorites › Shuffle with no rated song now says "Rate songs in
+  Now Playing" instead of doing nothing.
+
+**Now Playing**
+- A quick double OK shows the controls row (◀◀ ▶‖ ▶▶, shuffle/repeat, rating,
+  lyrics) without pausing or resuming, so you can rate a song while it
+  plays. The play/pause of a single tap already waits out the 300 ms
+  double-tap window, so nothing is heard. With the controls, a seek preview
+  or the rating open, a double OK closes them as before. The single tap is
+  unchanged (play/pause and the controls); Back is Power.
+- Seeking with the wheel: detents less than 80 ms apart move 15 s instead
+  of 5 s, so a long podcast can be crossed in a few turns.
+- Rating a song when `ratings.bin` already holds 1,024 rated songs shows
+  "Favorites is full (1024 songs)" instead of quietly putting the stars back
+  to 0.
+
+**Keys**
+- With the screen off and Side buttons on Volume (the default), holding
+  VOL+ / VOL− for a second skips to the next / previous song (audiobooks and
+  podcasts: 30 s forward / 15 s back); a tap still changes the volume. With
+  the screen on, holding them still ramps the volume.
+- Search, Custom EQ, Music Quiz and Stopwatch take every OK at once: two
+  fast taps type two letters (or step twice) instead of leaving the screen
+  and losing the text. Back there is Power.
+- A Power tap that reaches the home menu is no longer followed by a screen
+  off when the next tap comes within 0.7 s, so going back quickly does not
+  overshoot.
+- USB DAC: holding Power or OK for a second and letting go leaves DAC mode,
+  as Back held did on the Echo Mini (before, only unplugging did). The USB
+  product name (sound output and drives on the computer) and the DAC notice
+  say "ScratchPod" on the Neo; VID/PID are unchanged, and Windows may keep
+  showing the old name it cached. Not yet tried on a Neo.
+
+**Extras**
+- **Stopwatch** is a real one: Start/Pause and Lap/Reset buttons (wheel to
+  choose, OK presses at once), tenths of a second, the last lap under the
+  time, and it keeps running while you use other screens.
+- **Alarm and Clock are removed.** The Neo has no clock that survives
+  switching off, so the alarm could be set and then never ring (and it kept
+  the player from switching itself off). The alarm fields stay in
+  `settings.bin` and are written back unchanged, so older firmware reads the
+  same file.
+- Quiz Italia and Parole in Giro (Italian-only text) are listed in Games
+  only when the language is Italian.
+
+**Settings and messages**
+- Settings › Audio › Output is gone on the Neo: it has one 3.5 mm jack and
+  both choices did the same. Side buttons values are now Volume / Tracks /
+  Both (Volume / Brani / Entrambi), which fit beside the label.
+- Rescan library asks first (Cancel is the default): one stray OK used to
+  stop the music for a full rescan.
+- About counts the songs, artists and albums the Music lists show (spoken
+  word and placeholder groups were counted too) and adds up the hours of
+  those songs. Capacity and free space are not shown: exFAT cards keep no
+  free count and a full scan does not fit.
+- With no card (or no library) Music says "Insert an SD card with music. The
+  library is built at start-up.", centred; it used to mention a PC indexer
+  the Neo does not need. A missing or mismatched `neo_scratch.bin` says
+  "Copy Neo support files to the SD card" instead of showing file paths.
+  "isn't supported yet" became "isn't supported".
+- New cards no longer get an empty `favorites.bin` or `neo-bt.txt` (the
+  latter only in developer builds with `ECHO_DEV_LOGS`).
+- Simulator: only firmware text is translated, as on the device; library
+  names such as a genre called "Classical" are never translated.
+- The user guide (`docs/user-guide.md`, Italian `docs/user-guide.it.md`) is
+  new and written for the Neo; it replaces the Echo Mini guide inherited
+  from EchoPod.
+
+**Code space**
+- `board/audio.c`, `board/bluetooth.c` and `app/bluetooth_manager.c` are built
+  with `-fno-data-sections`, so their statics are reached from one anchor
+  instead of one literal-pool address each: 808 bytes less code. With the
+  wheel clicker removed this paid for the 1.1 features. The Echo Mini
+  self-updater is no longer built into the Neo firmware (the Neo is updated
+  by its own bootloader from `DP3_V*.IMG`; the updater probed the internal
+  drive for `HIFIEC*.IMG` after every eject). Removing the album favorites
+  paid for the rated Favorites. Removing Alarm and Clock (about 2 KB) and
+  the Neo's Output setting paid for Up Next, Shuffle Songs, the Stopwatch
+  and the key changes. Code + data is 168,268 of 171,028 bytes (2,760 free),
+  data RAM ends at `0x03046890` (limit `0x0304A000`; the ratings table is
+  4 KB, the album favorites gave back 1.5 KB), high RAM at `0x0308CE70`
+  (limit `0x0308D000`).
+
+**Removed**
+- The wheel clicker: no click sound on wheel steps any more and no Clicker row
+  in Settings > Playback. A settings file saved with Clicker on or off loads as
+  before; the old byte is simply ignored.
+
 ## ScratchPod 1.0 — 2026-12-23
 
 First public release of **ScratchPod**, based on NeoPod v1.8.2 by danielNZ27
@@ -69,7 +373,11 @@ Settings, library and saved Bluetooth devices are kept.
 
 ## NeoPod history
 
-The entries below are NeoPod's own changelog, kept for reference.
+The entries below are NeoPod's own changelog, kept for reference. They
+describe NeoPod at the time and are not a list of ScratchPod features: for
+example the eight named EQ user presets were later folded into one Custom
+curve, and the Menu and Back keys belong to the Echo Mini (the Neo has
+neither). For what ScratchPod does today, see docs/user-guide.md.
 
 ## v1.8.2 — 2026-11-01
 

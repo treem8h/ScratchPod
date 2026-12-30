@@ -78,7 +78,7 @@ static Screen *browse_screen_for(BrowseEntry *entry)
         return entry->fixed;
     }
     if (entry->favorites) {
-        return browse_pool_open_favorites(entry->pool, 0);
+        return browse_pool_open_favorites(entry->pool);
     }
     if (entry->shelf != SPOKEN_NONE) {
         return browse_pool_open_shelf(entry->pool, 0, entry->shelf);
@@ -111,6 +111,21 @@ static MenuItem music_item(AppScreens *screens, const LibraryStore *store, int i
                       .opens = true};
 }
 
+static ScreenAction shuffle_songs(void *context)
+{
+    BrowseEntry *entry = context;
+    if (!entry->store->available) {
+        return screen_action_push(entry->unavailable);
+    }
+    return browse_pool_shuffle(entry->pool, browse_root_query(BROWSE_ALL_SONGS));
+}
+
+static bool queue_has_songs(const void *context)
+{
+    const Player *player = context;
+    return player->up_next.count > 0;
+}
+
 static void build_music(AppScreens *screens, AppScreensContext context)
 {
     BrowsePoolConfig browse = {
@@ -118,7 +133,6 @@ static void build_music(AppScreens *screens, AppScreensContext context)
         .theme = context.theme,
         .player = context.player,
         .now_playing = &screens->now_playing.screen,
-        .favorites = context.favorites,
         .toast = context.toast,
         .spoken = context.spoken,
     };
@@ -127,8 +141,6 @@ static void build_music(AppScreens *screens, AppScreensContext context)
         .library = &context.store->library,
         .theme = context.theme,
         .covers = context.covers,
-        .favorites = context.favorites,
-        .toast = context.toast,
         .browse = &screens->browse,
         .player = context.player,
     };
@@ -145,7 +157,14 @@ static void build_music(AppScreens *screens, AppScreensContext context)
                                                      .now_playing = &screens->now_playing.screen,
                                                      .theme = context.theme}),
         .opens = true};
-    app_screens_build_menu(&screens->music, "Music", screens->music_items, MUSIC_ITEM_COUNT + 1,
+    screens->shuffle_entry = (BrowseEntry){
+        .pool = &screens->browse, .store = context.store, .unavailable = &screens->no_library.screen};
+    screens->music_items[MUSIC_ITEM_COUNT + 1] = (MenuItem){
+        .label = "Shuffle Songs", .select = shuffle_songs, .context = &screens->shuffle_entry};
+    screens->music_items[MUSIC_ITEM_COUNT + 2] = app_screens_open_item("Up Next", &screens->up_next.screen);
+    screens->music_items[MUSIC_ITEM_COUNT + 2].shown = queue_has_songs;
+    screens->music_items[MUSIC_ITEM_COUNT + 2].shown_context = context.player;
+    app_screens_build_menu(&screens->music, "Music", screens->music_items, MUSIC_ITEM_COUNT + 3,
                            context.theme);
 }
 
@@ -242,8 +261,9 @@ ScreenAction app_screens_open_module(ScratchEntry *entry, const HalScratchModule
 
 ScreenAction app_screens_open_scratch(void *context)
 {
-    static const char *const TEXTS[3] = {"neo_scratch.bin is damaged",
-                                         "neo_scratch.bin: other build", "No /.echo/neo_scratch.bin"};
+    static const char *const TEXTS[3] = {"Copy Neo support files to the SD card",
+                                         "Copy Neo support files to the SD card",
+                                         "Copy Neo support files to the SD card"};
     HalScratchProblem problem = HAL_SCRATCH_READY;
     const HalScratchModule *module = hal_scratch_module(&problem);
     return app_screens_open_module(context, module, problem, TEXTS);
@@ -263,13 +283,10 @@ static Screen *build_extras(AppScreens *screens, AppScreensContext context)
 {
     const Theme *theme = context.theme;
     MenuItem *items = screens->extras_items;
-    items[0] = app_screens_open_item("Alarms", clock_screen_init(&screens->alarm, theme, context.settings, true));
-    items[1] = app_screens_open_item("Clock", clock_screen_init(&screens->clock_face, theme, context.settings, false));
     quiz_screen_init(&screens->quiz, &context.store->library, context.player, theme);
-    items[2] = (MenuItem){.label = "Games", .select = open_games, .context = screens, .opens = true};
-    items[3] = screens->settings.power_items[0];
-    items[3].label = "Sleep Timer";
-    items[4] = app_screens_open_item("Stopwatch", stopwatch_screen_init(&screens->stopwatch, theme));
+    items[0] = (MenuItem){.label = "Games", .select = open_games, .context = screens, .opens = true};
+    items[1] = screens->settings.power_items[0];
+    items[2] = app_screens_open_item("Stopwatch", stopwatch_screen_init(&screens->stopwatch, theme));
     return app_screens_build_menu(&screens->extras, "Extras", items, EXTRAS_ITEM_COUNT, theme);
 }
 #endif
@@ -327,10 +344,14 @@ Screen *app_screens_init(AppScreens *screens, AppScreensContext context)
 {
     const Theme *theme = context.theme;
     MessageConfig no_library = {
-        .title = "No library", .message = "Run the PC indexer to build one", .theme = theme};
+        .title = "No library",
+        .message = "Insert an SD card with music.\nThe library is built at start-up.",
+        .theme = theme,
+        .centered = true};
     UpNextConfig up_next = {
         .library = &context.store->library, .theme = theme, .player = context.player};
-    NowPlayingConfig now_playing = {.player = context.player,
+    NowPlayingConfig now_playing = {.toast = context.toast,
+                                    .player = context.player,
                                     .library = &context.store->library,
                                     .theme = theme,
                                     .covers = context.covers,

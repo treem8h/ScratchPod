@@ -208,11 +208,14 @@ static void corrupted_stream_fails_gracefully(void)
 
 int main(void)
 {
-    decode_adts_stream_to_completion();
-    decode_mp4_raw_frames();
-    decode_album_track_to_completion();
-    seek_album_track_starts_at_chunk_boundary();
-    corrupted_stream_fails_gracefully();
+    static const TestCase cases[] = {
+        TEST_CASE(decode_adts_stream_to_completion),
+        TEST_CASE(decode_mp4_raw_frames),
+        TEST_CASE(decode_album_track_to_completion),
+        TEST_CASE(seek_album_track_starts_at_chunk_boundary),
+        TEST_CASE(corrupted_stream_fails_gracefully),
+    };
+    int result = test_run_all(cases, TEST_CASE_COUNT(cases));
     free(fixture.bytes);
-    return 0;
+    return result;
 }

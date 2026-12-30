@@ -3,6 +3,7 @@
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
 #include <stddef.h>
 
+#include "core/lang.h"
 #include "hal/storage.h"
 
 enum {
@@ -10,9 +11,10 @@ enum {
     GAME_TITLE_CAPACITY = 20,
     GAME_NAME_CAPACITY = 24,
     GAME_PATH_CAPACITY = 32,
-    GAME_HEADER_BYTES = 0x34,
+    GAME_HEADER_BYTES = 0x38,
     GAME_TITLE_AT = 0x20,
     GAME_ABI_AT = 0x1C,
+    GAME_ID_AT = 0x34,
     GAME_ABI = 1
 };
 
@@ -72,14 +74,23 @@ static bool bin_name(const char *name)
            (name[length - 2] | 32) == 'i' && (name[length - 1] | 32) == 'n';
 }
 
-static void read_title(GamesMemory *memory, GameEntry *game)
+static bool italian_only(const uint8_t *header)
+{
+    uint32_t id = (uint32_t)header[GAME_ID_AT] | (uint32_t)header[GAME_ID_AT + 1] << 8 |
+                  (uint32_t)header[GAME_ID_AT + 2] << 16 | (uint32_t)header[GAME_ID_AT + 3] << 24;
+    return id == 0x7A697571u || id == 0x6F726170u;
+}
+
+static bool read_title(GamesMemory *memory, GameEntry *game)
 {
     uint8_t header[GAME_HEADER_BYTES];
     HalFile file;
     game_path(memory, game);
-    bool read = hal_file_open(&file, memory->path) && file.size > GAME_HEADER_BYTES &&
-                hal_file_read(file, 0, header, GAME_HEADER_BYTES);
-    hal_file_close(&file);
+    bool read = false;
+    if (hal_file_open(&file, memory->path)) {
+        read = file.size > GAME_HEADER_BYTES && hal_file_read(file, 0, header, GAME_HEADER_BYTES);
+        hal_file_close(&file);
+    }
     const char *title = (const char *)&header[GAME_TITLE_AT];
     if (!read || header[0] != 'E' || header[1] != 'G' || header[GAME_ABI_AT] != GAME_ABI ||
         header[GAME_ABI_AT + 1] != 0 || title[0] == '\0' || title[GAME_TITLE_CAPACITY - 1] != '\0') {
@@ -88,8 +99,14 @@ static void read_title(GamesMemory *memory, GameEntry *game)
             title++;
         }
         title = *title == '/' ? title + 1 : game->name;
+    } else if (italian_only(header)) {
+        const SettingsStore *settings = memory->scratch->settings;
+        if (settings == NULL || settings->settings.language != LANG_ITALIAN) {
+            return false;
+        }
     }
     join(game->title, 0, GAME_TITLE_CAPACITY, title);
+    return true;
 }
 
 static int add_game(GamesMemory *memory, int count, const char *folder, const char *name)
@@ -100,8 +117,7 @@ static int add_game(GamesMemory *memory, int count, const char *folder, const ch
             GAME_NAME_CAPACITY) {
         return count;
     }
-    read_title(memory, game);
-    return count + 1;
+    return read_title(memory, game) ? count + 1 : count;
 }
 
 static int scan_games(GamesMemory *memory)

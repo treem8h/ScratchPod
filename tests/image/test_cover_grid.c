@@ -48,29 +48,29 @@ static void a_uniform_image_renders_uniform_covers(void)
 
 static void the_crop_keeps_the_centered_square(void)
 {
-    CoverGrid *grid = new_grid(336, 224);
-    for (uint32_t y = 0; y < 224; y++) {
-        for (uint32_t x = 0; x < 336; x++) {
-            bool inside = x >= 56 && x < 280;
-            bool left = x < 168;
+    CoverGrid *grid = new_grid(3 * FULL, 2 * FULL);
+    for (uint32_t y = 0; y < 2 * FULL; y++) {
+        for (uint32_t x = 0; x < 3 * FULL; x++) {
+            bool inside = x >= FULL / 2 && x < FULL / 2 + 2 * FULL;
+            bool left = x < 3 * FULL / 2;
             add_pixel(grid, x, y, inside && left ? 255 : 0, 0, inside && !left ? 255 : 0);
         }
     }
     cover_grid_render(grid, COVER_COLOR_RGB, full, half);
     CHECK_EQUAL(rgb565(255, 0, 0), full[0]);
-    CHECK_EQUAL(rgb565(255, 0, 0), full[55]);
-    CHECK_EQUAL(rgb565(0, 0, 255), full[56]);
-    CHECK_EQUAL(rgb565(0, 0, 255), full[FULL * 111 + 111]);
-    CHECK_EQUAL(rgb565(255, 0, 0), half[27]);
-    CHECK_EQUAL(rgb565(0, 0, 255), half[28]);
+    CHECK_EQUAL(rgb565(255, 0, 0), full[FULL / 2 - 1]);
+    CHECK_EQUAL(rgb565(0, 0, 255), full[FULL / 2]);
+    CHECK_EQUAL(rgb565(0, 0, 255), full[FULL * (FULL - 1) + FULL - 1]);
+    CHECK_EQUAL(rgb565(255, 0, 0), half[HALF / 2 - 1]);
+    CHECK_EQUAL(rgb565(0, 0, 255), half[HALF / 2]);
     free(grid);
 }
 
 static void three_pixels_per_cell_average_exactly(void)
 {
-    CoverGrid *grid = new_grid(336, 336);
-    for (uint32_t y = 0; y < 336; y++) {
-        for (uint32_t x = 0; x < 336; x++) {
+    CoverGrid *grid = new_grid(3 * FULL, 3 * FULL);
+    for (uint32_t y = 0; y < 3 * FULL; y++) {
+        for (uint32_t x = 0; x < 3 * FULL; x++) {
             add_pixel(grid, x, y, (int32_t)(x * 3 % 256), (int32_t)(y % 7 * 30), 0);
         }
     }
@@ -131,9 +131,9 @@ static void an_uneven_ratio_matches_an_exact_area_average(void)
 
 static void a_small_image_is_scaled_up_by_repeating_pixels(void)
 {
-    CoverGrid *grid = new_grid(56, 56);
-    for (uint32_t y = 0; y < 56; y++) {
-        for (uint32_t x = 0; x < 56; x++) {
+    CoverGrid *grid = new_grid(HALF, HALF);
+    for (uint32_t y = 0; y < HALF; y++) {
+        for (uint32_t x = 0; x < HALF; x++) {
             add_pixel(grid, x, y, (int32_t)(x * 4), (int32_t)(y * 4), 0);
         }
     }

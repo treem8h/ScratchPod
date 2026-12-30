@@ -52,4 +52,5 @@ void hal_scratch_cut(bool open);
 void hal_scratch_set_level(uint8_t percent);
 void hal_scratch_set_motor(bool on);
 void hal_scratch_hold_wheel(bool held);
+void hal_scratch_set_live(bool live);
 HalScratchStatus hal_scratch_status(void);

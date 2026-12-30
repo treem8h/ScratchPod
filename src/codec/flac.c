@@ -622,6 +622,8 @@ FlacResult flac_seek(FlacDecoder *decoder, uint32_t sample)
 {
     uint32_t size = decoder->bits.input.size;
     if (decoder->info.total_samples > 0 && sample >= decoder->info.total_samples) {
+        flac_bits_start(&decoder->bits, decoder->bits.input, size);
+        decoder->decoded_samples = 0;
         return FLAC_END;
     }
     FrameHeader header;

@@ -17,7 +17,6 @@ static Player player;
 static CoverCache covers;
 static AppScreens screens;
 static SettingsStore settings;
-static FavoritesStore favorites;
 static SpokenStore spoken;
 static PowerPolicy power;
 static Toast toast;
@@ -53,7 +52,6 @@ int main(int argc, char **argv)
     fake_hal_reset();
     library.library = *fixture_library_open(&fixture);
     library.available = true;
-    favorites_store_load(&favorites, &library.library);
     player_init(&player, &library.library);
     if (!player_play_list(&player, (BrowseQuery){.kind = BROWSE_ALBUM_TRACKS,
         .group = LIBRARY_ARTISTS, .subject = 0, .artist = LIBRARY_NONE}, 0, 7)) return 1;
@@ -68,7 +66,7 @@ int main(int argc, char **argv)
     settings.settings = settings_defaults();
     app_theme_reset();
     AppScreensContext context = {.theme = &APP_THEME, .store = &library, .player = &player,
-        .settings = &settings, .favorites = &favorites, .spoken = &spoken, .power = &power,
+        .settings = &settings, .spoken = &spoken, .power = &power,
         .toast = &toast, .options = &options, .covers = &covers, .rescan_requested = &rescan};
     Screen *home = app_screens_init(&screens, context);
     Canvas canvas = canvas_make(pixels, (Rect){0, 0, 240, 320});

@@ -1,21 +1,15 @@
 #include "check.h"
 #include "fake_hal.h"
-#include "favorites_store.h"
-#include "fixture_library.h"
 #include "hal/audio.h"
 #include "hal/storage.h"
 #include "hal/system.h"
 #include "settings_store.h"
 
 enum {
-    BRIGHT = 9,
-    CHOSEN_ALBUM = 2,
-    OTHER_ALBUM = 1
+    BRIGHT = 9
 };
 
-static FixtureLibrary fixture;
 static SettingsStore settings;
-static FavoritesStore favorites;
 
 static void without_a_file_the_defaults_are_used(void)
 {
@@ -68,33 +62,13 @@ static void hardware_settings_reach_the_hal(void)
     settings_store_apply_hardware(&chosen);
     CHECK_EQUAL(BRIGHT, fake_hal_display_brightness());
     CHECK_EQUAL(HAL_AUDIO_GAIN_HIGH, fake_hal_audio_gain());
+#if defined(ECHO_NEO_SIM)
+    CHECK_EQUAL(HAL_AUDIO_OUTPUT_SINGLE_ENDED, fake_hal_audio_output());
+#else
     CHECK_EQUAL(HAL_AUDIO_OUTPUT_BALANCED, fake_hal_audio_output());
+#endif
     CHECK_EQUAL(HAL_USB_MODE_DAC, fake_hal_usb_mode());
     CHECK_EQUAL(SETTINGS_DEFAULT_DAC_VOLUME, fake_hal_dac_volume());
-}
-
-static void toggling_an_album_adds_it_and_saves(void)
-{
-    fake_hal_reset();
-    favorites_store_load(&favorites, fixture_library_open(&fixture));
-    FavoriteResult result = favorites_store_toggle_album(&favorites, CHOSEN_ALBUM);
-    CHECK_EQUAL(FAVORITE_ADDED, result.change);
-    CHECK(result.saved);
-    CHECK(favorites_store_contains_album(&favorites, CHOSEN_ALBUM));
-    CHECK(!favorites_store_contains_album(&favorites, OTHER_ALBUM));
-}
-
-static void favorites_are_loaded_again(void)
-{
-    fake_hal_reset();
-    Library *library = fixture_library_open(&fixture);
-    favorites_store_load(&favorites, library);
-    favorites_store_toggle_album(&favorites, CHOSEN_ALBUM);
-    favorites_store_load(&favorites, library);
-    CHECK(favorites_store_contains_album(&favorites, CHOSEN_ALBUM));
-    CHECK_EQUAL(FAVORITE_REMOVED, favorites_store_toggle_album(&favorites, CHOSEN_ALBUM).change);
-    favorites_store_load(&favorites, library);
-    CHECK(!favorites_store_contains_album(&favorites, CHOSEN_ALBUM));
 }
 
 int main(void)
@@ -105,8 +79,6 @@ int main(void)
         TEST_CASE(unchanged_settings_are_not_written_again),
         TEST_CASE(a_corrupted_settings_file_falls_back_to_the_defaults),
         TEST_CASE(hardware_settings_reach_the_hal),
-        TEST_CASE(toggling_an_album_adds_it_and_saves),
-        TEST_CASE(favorites_are_loaded_again),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

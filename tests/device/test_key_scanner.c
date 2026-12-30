@@ -122,6 +122,23 @@ static void a_full_queue_drops_new_transitions(void)
     check_empty(&scanner);
 }
 
+static void a_release_dropped_by_a_full_queue_is_sent_once_there_is_room(void)
+{
+    KeyScanner scanner = armed_scanner();
+    const uint8_t volume = 1u << KEY_VOLUME_UP;
+    sample_twice(&scanner, volume, 100);
+    for (uint32_t index = 0; scanner.count < KEY_SCANNER_QUEUE_CAPACITY; index++) {
+        key_scanner_push_transition(&scanner, (HalKeyTransition){KEY_WHEEL_UP, index % 2 == 0, 200});
+    }
+    sample_twice(&scanner, 0, 300);
+    HalKeyTransition transition = {0};
+    while (key_scanner_next(&scanner, &transition)) {
+    }
+    sample_twice(&scanner, 0, 400);
+    check_next(&scanner, KEY_VOLUME_UP, false, 400);
+    check_empty(&scanner);
+}
+
 static void a_reading_passing_through_another_key_on_release_is_not_a_press(void)
 {
     KeyScanner scanner = armed_scanner();
@@ -141,6 +158,7 @@ int main(void)
         TEST_CASE(a_single_sample_is_not_a_press),
         TEST_CASE(two_matching_samples_are_a_press_at_the_second_sample),
         TEST_CASE(a_bounce_between_samples_is_ignored),
+        TEST_CASE(a_release_dropped_by_a_full_queue_is_sent_once_there_is_room),
         TEST_CASE(a_reading_passing_through_another_key_on_release_is_not_a_press),
         TEST_CASE(a_release_follows_a_press),
         TEST_CASE(a_held_key_reports_one_press),

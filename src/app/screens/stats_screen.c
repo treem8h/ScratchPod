@@ -1,6 +1,7 @@
 #include "stats_screen.h"
 
 #include "core/string_builder.h"
+#include "library/library_browse.h"
 #include "hal/system.h"
 #include "ui/header.h"
 #include "ui/list_navigation.h"
@@ -46,11 +47,11 @@ static void enter(void *context, uint32_t now_ms)
     s->next_track = 0;
     s->duration_ms = 0;
     s->duration_failed = false;
-    s->track_count = s->library ? library_count(s->library, LIBRARY_TRACKS) : 0;
+    s->track_count = s->library ? browse_count(s->library, browse_root_query(BROWSE_ALL_SONGS)) : 0;
     if (s->library) {
         number(s->values[0], s->track_count);
-        number(s->values[1], library_count(s->library, LIBRARY_ARTISTS));
-        number(s->values[2], library_count(s->library, LIBRARY_ALBUMS));
+        number(s->values[1], browse_count(s->library, browse_root_query(BROWSE_ARTISTS)));
+        number(s->values[2], browse_count(s->library, browse_root_query(BROWSE_ALBUMS)));
     } else {
         for (int i = 0; i < 3; i++) copy_text(s->values[i], "Unavailable");
         s->duration_failed = true;

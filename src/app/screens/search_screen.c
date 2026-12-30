@@ -351,7 +351,12 @@ void *search_screen_init(SearchConfig config)
     *s = (Search){.config = config, .kind = KIND_DONE};
     s->model = (ListModel){.context = s, .count = result_count, .label = result_label, .detail = result_kind};
     list_view_init(&s->list, &s->model, config.theme, 0);
-    s->screen = (Screen){.title = "Search", .context = s, .enter = enter, .handle_key = handle_key,
+    s->screen = (Screen){.title = "Search", .context = s, .double_ok = SCREEN_DOUBLE_OK_NONE, .enter = enter, .handle_key = handle_key,
                          .update = update, .draw = draw};
     return s;
+}
+
+const char *search_screen_query(void)
+{
+    return search.query;
 }

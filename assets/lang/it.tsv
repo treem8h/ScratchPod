@@ -17,7 +17,7 @@ Search	Cerca
 No podcasts\n\nCopy shows to /Podcasts	Nessun podcast\n\nCopia le puntate in /Podcasts
 No audiobooks\n\nCopy books to /Audiobooks on the card	Nessun audiolibro\n\nCopia i libri in /Audiobooks sulla scheda
 Nothing here	Nessun elemento
-Hold Play on an album to add it	Tieni premuto Play su un album per aggiungerlo
+Rate songs in Now Playing	Valuta i brani\nda In riproduzione
 Put books in an Audiobooks folder	Metti i libri in una cartella Audiobooks
 Put shows in a Podcasts folder	Metti le puntate in una cartella Podcasts
 Resume	Riprendi
@@ -26,20 +26,10 @@ Finished	Finito
 Chapter 	Capitolo 
 Played	Ascoltato
  left	 rimanenti
-Alarms	Sveglie
-Clock	Orologio
 Games	Giochi
 Sleep Timer	Timer di stop
 Stopwatch	Cronometro
 Music Quiz	Quiz musicale
-Alarm	Sveglia
-Wheel: Change | OK: Next	Rotella: cambia | OK: avanti
-Alarm On | Wheel: Off	Sveglia sì | Rotella: no
-Alarm Off | Wheel: On	Sveglia no | Rotella: sì
-OK: Set Time	OK: imposta l'ora
-Press OK to set the time	Premi OK per impostare l'ora
-OK: Set Alarm	OK: imposta la sveglia
-Set the Clock first	Prima imposta l'orologio
 Game file is damaged	File del gioco danneggiato
 Game is from another build	Gioco di un'altra versione
 Game file not found	File del gioco non trovato
@@ -75,14 +65,10 @@ Playing next	Sarà il prossimo
 Added to Up Next	Aggiunto a Successivi
 Up Next is full	Successivi è pieno
 Couldn't play the song	Impossibile riprodurre il brano
-Could not save favorites	Impossibile salvare i preferiti
-Added to Favorites	Aggiunto ai preferiti
-Removed from Favorites	Rimosso dai preferiti
-Favorites are full	Preferiti pieni
 Audio hardware setup failed	Avvio dell'audio non riuscito
 Connect headphones	Collega le cuffie
 Connect Headphones	Collega le cuffie
-This file type isn't supported yet	Formato non ancora supportato
+This file type isn't supported	Formato non supportato
 Couldn't read the track	Impossibile leggere il brano
 Playback	Riproduzione
 Display & Controls	Schermo e comandi
@@ -92,7 +78,6 @@ Shuffle	Casuale
 Repeat	Ripeti
 Volume Limit	Limite volume
 Gain	Guadagno
-Output	Uscita
 Gapless	Senza pause
 Brightness	Luminosità
 Screen timeout	Retroilluminazione
@@ -100,7 +85,6 @@ Dim before off	Attenua prima
 Side buttons	Tasti
 Start screen	Avvio
 Wheel lock	Blocco rotella
-Sleep timer	Timer di stop
 Auto off	Spegnimento
 Bluetooth off	Spegni Bluetooth
 USB mode	Modalità USB
@@ -110,16 +94,13 @@ On	Sì
 Songs	Brani
 One	Uno
 All	Tutti
-Volume up/down	Volume su/giù
-Previous/next track	Brano prec./succ.
-Hybrid	Misto
+Tracks	Brani
+Both	Entrambi
 20 steps	20 scatti
 40 steps	40 scatti
 Never	Mai
 Low	Basso
 High	Alto
-3.5 mm	3,5 mm
-Auto (3.5 mm)	Auto (3,5 mm)
 Main menu	Menu principale
 Storage	Disco
 Track	Brano
@@ -127,8 +108,6 @@ Custom	Personalizzato
 Sleep timer off	Timer di stop disattivato
 Turning off in 15 min	Spegnimento tra 15 min
 Turning off in 120 min	Spegnimento tra 120 min
-Using the 3.5 mm output	Uscita 3,5 mm in uso
-Using 3.5 mm volume levels	Livelli di volume per 3,5 mm
 USB shows the player's drives	Via USB si vedono i dischi
 USB plays the computer's sound	Via USB suona il computer
 Could not save settings	Impossibile salvare le impostazioni
@@ -195,7 +174,7 @@ Finding covers	Ricerca copertine
 Starting...	Avvio...
 Checking for changes...	Controllo modifiche...
 No library	Nessuna libreria
-Run the PC indexer to build one	Creala con l'indicizzatore sul PC
+Insert an SD card with music.\nThe library is built at start-up.	Inserisci una scheda SD con musica.\nLa libreria si crea all'avvio.
 Library: 	Libreria: 
  track	 brano
  tracks	 brani
@@ -220,9 +199,6 @@ Charge the player to turn it on	Ricarica il lettore per accenderlo
 Charging	In carica
 Charged	Carico
 Goodbye	Arrivederci
-neo_scratch.bin is damaged	neo_scratch.bin è danneggiato
-neo_scratch.bin: other build	neo_scratch.bin: altra versione
-No /.echo/neo_scratch.bin	Manca /.echo/neo_scratch.bin
 Unplugged before ejecting	Scollegato senza espellere
 Recent changes may be lost. Eject the drives before unplugging.	Le ultime modifiche potrebbero perdersi. Espelli i dischi prima di scollegare.
 OK to Disconnect	Puoi scollegare
@@ -230,20 +206,8 @@ Eject before disconnecting	Espelli prima di scollegare
 Internal storage	Memoria interna
 SD card	Scheda SD
 Computer found. Starting...	Computer trovato. Avvio...
-Choose EchoPod as the sound output	Scegli EchoPod come uscita audio
+Choose ScratchPod as the sound output	Scegli ScratchPod come uscita audio
 The audio output didn't start.	L'uscita audio non è partita.
-Don't unplug or turn off. 	Non scollegare e non spegnere. 
-Installing update	Aggiornamento
-Installing FiiO firmware	Installo firmware FiiO
-Update installed	Aggiornamento OK
-FiiO firmware installed	Firmware FiiO pronto
-Unplug USB, then hold Power to turn off and on again.	Scollega l'USB, poi tieni premuto Power per spegnere e riaccendere.
-Update failed	Non aggiornato
-Copy the file again and retry before turning off.	Copia di nuovo il file e riprova prima di spegnere.
-Checking 	Verifica di 
-Update	Aggiornamento
- isn't a valid image for this player.	 non è un'immagine valida per questo lettore.
-Update not installed	Non installato
 Turning off in 30 min	Spegnimento tra 30 min
 Turning off in 45 min	Spegnimento tra 45 min
 Turning off in 60 min	Spegnimento tra 60 min
@@ -255,3 +219,10 @@ Turning off in 90 min	Spegnimento tra 90 min
 About	Info
 Version	Versione
 Back to Now Playing	Ritorno automatico
+ isn't supported	 non è supportato
+Start	Avvia
+Pause	Pausa
+Lap	Giro
+Lap 	Giro 
+Shuffle Songs	Brani casuali
+Favorites is full (1024 songs)	Preferiti pieni (1024 brani)

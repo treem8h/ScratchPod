@@ -154,6 +154,19 @@ static void choosing_the_playing_song_just_returns(void)
     CHECK_EQUAL(plays, fake_hal_audio_play_count());
 }
 
+static void every_visible_row_of_a_long_queue_has_a_title(void)
+{
+    play_album_from(0);
+    for (int i = 0; i < 14; i++) {
+        player_add_to_up_next(&player, (uint16_t)(i % 4));
+    }
+    open_up_next();
+    CHECK(row_count() > up_next.list.visible_rows);
+    for (int row = 0; row < up_next.list.visible_rows; row++) {
+        CHECK(up_next.model.label(up_next.model.context, row)[0] != '\0');
+    }
+}
+
 static void back_returns_to_now_playing(void)
 {
     play_album_from(0);
@@ -173,6 +186,7 @@ int main(void)
         TEST_CASE(choosing_a_list_song_skips_the_added_ones),
         TEST_CASE(choosing_the_playing_song_just_returns),
         TEST_CASE(back_returns_to_now_playing),
+        TEST_CASE(every_visible_row_of_a_long_queue_has_a_title),
     };
     return test_run_all(cases, TEST_CASE_COUNT(cases));
 }

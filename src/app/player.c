@@ -5,11 +5,14 @@
 #include <stddef.h>
 
 #include "core/format.h"
+#include "core/hash.h"
 #include "core/string_builder.h"
 #include "hal/clock.h"
 #include "hal/storage.h"
+#include "hal/system.h"
 #include "playback/resume_state.h"
 #include "playback/spoken.h"
+#include "ratings_store.h"
 
 const char PLAYER_RESUME_PATH[] = "/.echo/resume.bin";
 const char PLAYER_UP_NEXT_PATH[] = "/.echo/upnext.bin";
@@ -98,10 +101,15 @@ static void queue_upcoming(Player *player)
 #if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
 enum { PLAYER_JACK_SETTLE_MS = 4000 };
 
+static void note_settled(Player *player, uint32_t now_ms)
+{
+    player->jack_settled = player->jack_settled || now_ms >= PLAYER_JACK_SETTLE_MS;
+}
+
 static bool may_play(Player *player)
 {
-    if (hal_clock_milliseconds() < PLAYER_JACK_SETTLE_MS ||
-        hal_audio_jack() != HAL_AUDIO_JACK_NONE ||
+    note_settled(player, hal_clock_milliseconds());
+    if (!player->jack_settled || hal_audio_jack() != HAL_AUDIO_JACK_NONE ||
         hal_bluetooth_status()->state == HAL_BLUETOOTH_CONNECTED) {
         return true;
     }
@@ -137,6 +145,7 @@ static bool start_current(Player *player, uint32_t start_ms)
     char path[PLAYER_PATH_CAPACITY];
     uint16_t track = 0;
     if (!current_track(player, &track) || !player_track_path(player, track, path, sizeof path)) {
+        hal_audio_release();
         become_idle(player);
         return false;
     }
@@ -178,6 +187,7 @@ static bool start_playable(Player *player, uint32_t start_ms, int direction, boo
             break;
         }
         play_queue_move_to(&player->queue, target);
+        hal_system_keep_alive();
         if (start_current(player, 0)) {
             return true;
         }
@@ -229,6 +239,7 @@ void player_init(Player *player, const Library *library)
     player->queue.count = 0;
     up_next_clear(&player->up_next);
     player->from_up_next = false;
+    player->jack_settled = false;
     player->next_source = PLAYER_NEXT_FROM_QUEUE;
     player->repeat = REPEAT_OFF;
     player->shuffle = SHUFFLE_OFF;
@@ -248,8 +259,9 @@ void player_init(Player *player, const Library *library)
     player->refusal_count = 0;
     player->refusal = (HalAudioRefusal){.problem = HAL_AUDIO_PROBLEM_NONE};
     player->spoken = false;
-    player->saves_held = false;
+    player->saves_held = NULL;
     player->resume = (PlayerResume){.position_for = NULL, .context = NULL};
+    ratings_index_reset();
     become_idle(player);
     hal_audio_set_volume(player->volume);
 }
@@ -606,6 +618,9 @@ void player_set_save_interval(Player *player, uint32_t interval_ms)
 
 void player_update(Player *player, uint32_t now_ms)
 {
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+    note_settled(player, now_ms);
+#endif
     follow_headphones(player);
     if (!player->loaded) {
         return;
@@ -621,21 +636,28 @@ void player_update(Player *player, uint32_t now_ms)
 
 bool player_save(Player *player)
 {
-    if (!player->has_track || player->saves_held) {
+    const PlayerSnapshot *kept = player->saves_held;
+    PlayerSnapshot now = kept != NULL ? *kept : player_snapshot(player);
+    if (!now.has_track) {
         return false;
     }
     ResumeState state = {
         .library_fingerprint = player->fingerprint,
-        .plan = player->queue.plan,
+        .plan = now.plan,
         .repeat = player->repeat,
         .volume = player->volume,
-        .cursor = player->queue.cursor,
-        .track = player->track,
-        .position_ms = current_position(player),
-        .from_up_next = player->from_up_next,
+        .cursor = now.cursor,
+        .track = now.track,
+        .position_ms = now.position_ms,
+        .from_up_next = now.from_up_next,
     };
     uint8_t bytes[RESUME_STATE_SIZE];
     resume_state_encode(&state, bytes);
+    uint32_t written = hash_update(HASH_START, bytes, sizeof bytes) | 1u;
+    if (kept != NULL && written == player->held_saved) {
+        return true;
+    }
+    player->held_saved = kept != NULL ? written : 0;
     return hal_file_write(PLAYER_RESUME_PATH, bytes, sizeof bytes);
 }
 
@@ -733,7 +755,7 @@ void player_refusal_text(HalAudioRefusal refusal, char *text, size_t capacity)
         char rate[16];
         format_sample_rate(refusal.sample_rate, rate, sizeof rate);
         string_builder_append(&builder, rate);
-        string_builder_append(&builder, " isn't supported yet");
+        string_builder_append(&builder, " isn't supported");
         return;
     }
     case HAL_AUDIO_PROBLEM_OUTPUT:
@@ -743,7 +765,7 @@ void player_refusal_text(HalAudioRefusal refusal, char *text, size_t capacity)
         string_builder_append(&builder, "Connect headphones");
         return;
     case HAL_AUDIO_PROBLEM_FORMAT:
-        string_builder_append(&builder, "This file type isn't supported yet");
+        string_builder_append(&builder, "This file type isn't supported");
         return;
     case HAL_AUDIO_PROBLEM_UNREADABLE:
     case HAL_AUDIO_PROBLEM_NONE:
@@ -763,19 +785,18 @@ PlayerSnapshot player_snapshot(const Player *player)
                             .position_ms = current_position(player)};
 }
 
-void player_hold_saves(Player *player, bool held)
+void player_hold_saves(Player *player, const PlayerSnapshot *keep)
 {
-    player->saves_held = held;
+    player->saves_held = keep;
+    player->held_saved = 0;
 }
 
 void player_return_to(Player *player, const PlayerSnapshot *snapshot)
 {
-    if (player->loaded) {
-        hal_audio_pause();
-    }
+    hal_audio_release();
     become_idle(player);
     player->has_track = false;
-    player->saves_held = false;
+    player->saves_held = NULL;
     if (!snapshot->has_track || !play_queue_build(&player->queue, player->library, snapshot->plan)) {
         return;
     }

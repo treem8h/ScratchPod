@@ -175,6 +175,7 @@ add_library(echo_device_logic STATIC
     battery_gauge.c
     boot_power.c
     watchdog.c
+    bt_log.c
     bt_module.c
     card_write.c
     core1_aac.c

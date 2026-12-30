@@ -123,13 +123,32 @@ static void corrupted_or_truncated_file_fails_cleanly(void)
     fixture.size = 0;
 }
 
+static void an_mp4_with_a_sync_word_in_its_first_audio_is_still_mp4(void)
+{
+    char full[512];
+    snprintf(full, sizeof full, "%s/%s", ECHO_FIXTURE_DIR, "tags/aac.m4a");
+    load(full);
+    CHECK(fixture.size > 200);
+    static const uint8_t SYNC[] = {0xFF, 0xF1, 0x50, 0x80, 0x00, 0x1F, 0xFC};
+    memcpy(fixture.bytes + 100, SYNC, sizeof SYNC);
+    FlacInput input = {.read = read_fixture, .context = NULL, .size = fixture.size};
+    AacStream stream;
+    CHECK(aac_probe(input, &stream));
+    CHECK(stream.is_mp4);
+    CHECK_EQUAL(45124u, stream.total_samples);
+}
+
 int main(void)
 {
-    signature_recognises_adts_and_mp4();
-    probe_adts_extracts_format();
-    probe_mp4_extracts_format();
-    seeking_maps_linearly_between_bounds();
-    corrupted_or_truncated_file_fails_cleanly();
+    static const TestCase cases[] = {
+        TEST_CASE(signature_recognises_adts_and_mp4),
+        TEST_CASE(probe_adts_extracts_format),
+        TEST_CASE(probe_mp4_extracts_format),
+        TEST_CASE(an_mp4_with_a_sync_word_in_its_first_audio_is_still_mp4),
+        TEST_CASE(seeking_maps_linearly_between_bounds),
+        TEST_CASE(corrupted_or_truncated_file_fails_cleanly),
+    };
+    int result = test_run_all(cases, TEST_CASE_COUNT(cases));
     free(fixture.bytes);
-    return 0;
+    return result;
 }

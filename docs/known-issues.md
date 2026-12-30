@@ -1,5 +1,10 @@
 # EchoPod known issues
 
+> This page is EchoPod's list for the FiiO Echo Mini, kept for reference. It
+> does not describe ScratchPod on the Fosi DAP Neo (for example the Neo has no
+> Back key: USB DAC mode is left by holding Power or OK). For the Neo, see
+> [user-guide.md](user-guide.md) and its "Known limits".
+
 EchoPod is early firmware made by one person and tested on one player. It comes with no warranty: use it at your own risk. Read this before you install, and keep a way back (see "If something goes wrong" in `docs/user-guide.md`).
 
 ## Safety

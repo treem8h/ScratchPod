@@ -71,6 +71,7 @@ HalBattery hal_power_battery(void)
 void board_power_cut(void)
 {
     board_backlight_off();
+    board_bluetooth_off();
     __asm__ volatile("cpsid i" ::: "memory");
     board_start_record_power_off();
     gpio_mux(POWER_HOLD, GPIO_FUNCTION_GPIO);
@@ -87,15 +88,9 @@ bool board_power_key_down(void)
 
 void hal_power_off(void)
 {
+    board_bluetooth_flush_log();
     board_stall_pause(true);
     while (gpio_read(POWER_KEY)) {
     }
-    board_backlight_off();
-    __asm__ volatile("cpsid i" ::: "memory");
-    board_start_record_power_off();
-    gpio_mux(POWER_HOLD, GPIO_FUNCTION_GPIO);
-    gpio_output(POWER_HOLD, false);
-    for (;;) {
-        board_watchdog_kick();
-    }
+    board_power_cut();
 }

@@ -53,6 +53,7 @@ static void album_tracks_have_no_letters(void)
     CHECK(opened(tracks)->model.section == NULL);
 }
 
+#if defined(ECHO_NEO_SIM)
 static void portrait_lists_cache_all_twelve_rows_while_scrolling(void)
 {
     BigLibrary big = {0};
@@ -84,11 +85,14 @@ static void portrait_lists_cache_all_twelve_rows_while_scrolling(void)
     }
     big_library_close(&big);
 }
+#endif
 
 int main(void)
 {
     static const TestCase cases[] = {
+#if defined(ECHO_NEO_SIM)
         TEST_CASE(portrait_lists_cache_all_twelve_rows_while_scrolling),
+#endif
         TEST_CASE(albums_are_lettered_by_their_sort_key),
         TEST_CASE(lettered_lists_never_go_backwards),
         TEST_CASE(album_tracks_have_no_letters),

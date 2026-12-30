@@ -9,6 +9,7 @@
 #include "library/library.h"
 #include "player.h"
 #include "ui/screen.h"
+#include "ui/toast.h"
 #include "ui/theme.h"
 
 enum {
@@ -48,7 +49,9 @@ enum {
     NOW_PLAYING_VOLUME_FEEDBACK_MS = 2000,
     NOW_PLAYING_SCRUB_IDLE_MS = 3000,
     NOW_PLAYING_BADGE_MS = 700,
-    NOW_PLAYING_CONTROLS_MS = 3000
+    NOW_PLAYING_CONTROLS_MS = 3000,
+    NOW_PLAYING_OK_DELAY_MS = 300,
+    NOW_PLAYING_SCRUB_FAST_GAP_MS = 80
 };
 
 typedef enum NowPlayingFeedback {
@@ -67,6 +70,7 @@ typedef struct NowPlayingConfig {
     CoverCache *covers;
     Screen *up_next;
     Screen *lyrics;
+    Toast *toast;
 } NowPlayingConfig;
 
 typedef struct NowPlayingScreen {
@@ -76,6 +80,7 @@ typedef struct NowPlayingScreen {
     bool scrubbing;
     uint32_t scrub_position_ms;
     uint32_t scrub_commit_ms;
+    uint32_t wheel_ms;
     bool has_text;
     uint16_t text_track;
     uint16_t album_index;

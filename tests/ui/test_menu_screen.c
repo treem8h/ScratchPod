@@ -76,11 +76,11 @@ static void moving_next_then_selecting_opens_the_second_screen(void)
     CHECK(press(screen, KEY_PLAY, KEY_GESTURE_PRESS).target == &second_target);
 }
 
-static void previous_on_the_first_item_wraps_to_the_last_on_a_press(void)
+static void previous_on_the_first_item_stays_on_the_first(void)
 {
     Screen *screen = open_menu();
     press(screen, KEY_VOLUME_DOWN, KEY_GESTURE_PRESS);
-    CHECK(press(screen, KEY_PLAY, KEY_GESTURE_PRESS).target == &last_target);
+    CHECK(press(screen, KEY_PLAY, KEY_GESTURE_PRESS).target == &first_target);
 }
 
 static void a_repeated_previous_does_not_wrap(void)
@@ -187,7 +187,7 @@ int main(void)
         TEST_CASE(an_item_appears_once_it_is_shown),
         TEST_CASE(selecting_the_first_item_opens_its_screen),
         TEST_CASE(moving_next_then_selecting_opens_the_second_screen),
-        TEST_CASE(previous_on_the_first_item_wraps_to_the_last_on_a_press),
+        TEST_CASE(previous_on_the_first_item_stays_on_the_first),
         TEST_CASE(a_repeated_previous_does_not_wrap),
         TEST_CASE(back_pops_and_a_long_back_goes_home),
         TEST_CASE(an_item_without_an_action_does_nothing),

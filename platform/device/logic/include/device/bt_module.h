@@ -35,8 +35,9 @@ typedef struct BtModule {
     bool repeated;
     bool reconnecting;
     bool verify_link;
-    uint8_t play_notice;
-    uint32_t stream_changed_ms;
+    bool disconnect_sent;
+    uint8_t disconnect_replies;
+    void (*capture)(const uint8_t *bytes, uint32_t length);
 } BtModule;
 
 void bt_module_power_on(BtModule *module, uint32_t now_ms);

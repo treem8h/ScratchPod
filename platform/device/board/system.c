@@ -36,9 +36,9 @@ const char *hal_system_version(void)
 {
 #ifdef ECHO_BOARD_NEO
 #ifdef ECHO_JACK_DIAGNOSTICS
-    return "ScratchPod 1.0 Jack diag";
+    return "ScratchPod 1.1 Jack diag";
 #else
-    return "ScratchPod 1.0";
+    return "ScratchPod 1.1";
 #endif
 #endif
     if (!tried) {

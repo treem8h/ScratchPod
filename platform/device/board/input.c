@@ -1,9 +1,11 @@
 #include "hal/input.h"
+#include "app/app.h"
 #include "board.h"
 #include "device/battery_gauge.h"
 #include "device/key_ladder.h"
 #include "device/key_scanner.h"
 #include "gpio.h"
+#include "hal/clock.h"
 #include "irq.h"
 #include "registers.h"
 
@@ -171,14 +173,18 @@ bool hal_input_next_transition(HalKeyTransition *transition)
     return found;
 }
 
-void board_wait_for_key(void)
+void board_wait_for_key(uint32_t limit_ms)
 {
     HalKeyTransition transition;
     while (hal_input_next_transition(&transition)) {
+        if (!transition.pressed) app_drop_key_release(transition.key);
     }
-    for (;;) {
-        if (hal_input_next_transition(&transition) && transition.pressed) {
-            return;
+    uint32_t started_ms = hal_clock_milliseconds();
+    while (limit_ms == 0 || hal_clock_milliseconds() - started_ms < limit_ms) {
+        if (hal_input_next_transition(&transition)) {
+            if (transition.pressed) return;
+            app_drop_key_release(transition.key);
         }
+        __asm__ volatile("wfi" ::: "memory");
     }
 }

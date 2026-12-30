@@ -59,7 +59,6 @@ static const Color IPOD_BACKDROP = COLOR_RGB(255, 255, 255);
 static const Color BLANK_COVER[4] = {COLOR_RGB(222, 225, 230), COLOR_RGB(222, 225, 230),
                                      COLOR_RGB(206, 210, 216), COLOR_RGB(206, 210, 216)};
 
-static const char STAR_PREFIX[] = "\xE2\x98\x85 ";
 static const char EMPTY_MESSAGE[] = "Nothing here";
 
 static int min_of(int first, int second)
@@ -159,9 +158,6 @@ static void load_text(CoverFlowScreen *flow, uint16_t album_index)
         return;
     }
     StringBuilder builder = string_builder_make(flow->title, sizeof flow->title);
-    if (favorites_store_contains_album(flow->config.favorites, album_index)) {
-        string_builder_append(&builder, STAR_PREFIX);
-    }
     string_builder_append(&builder, title);
     if (library_read_group(library, LIBRARY_ALBUM_ARTISTS, album.album_artist, &artist)) {
         library_read_string(library, artist.name, flow->artist, sizeof flow->artist);
@@ -235,18 +231,6 @@ static ScreenAction open_album(CoverFlowScreen *flow)
     return album != NULL ? screen_action_push(album) : screen_action_none();
 }
 
-static ScreenAction toggle_favorite(CoverFlowScreen *flow)
-{
-    uint16_t album = album_of(flow, flow->target);
-    if (flow->count == 0 || album == LIBRARY_NONE) {
-        return screen_action_none();
-    }
-    FavoriteResult result = favorites_store_toggle_album(flow->config.favorites, album);
-    toast_show_icon(flow->config.toast, favorites_store_message(result), TOAST_ICON_CHECK, flow->now_ms);
-    refresh_text(flow, true);
-    return screen_action_none();
-}
-
 static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
 {
     CoverFlowScreen *flow = context;
@@ -260,12 +244,11 @@ static ScreenAction handle_key(void *context, KeyEvent event, uint32_t now_ms)
         return screen_action_none();
     case NAVIGATION_SELECT:
         return open_album(flow);
-    case NAVIGATION_OPTIONS:
-        return toggle_favorite(flow);
     case NAVIGATION_BACK:
         return screen_action_pop();
     case NAVIGATION_HOME:
         return screen_action_pop_to_root();
+    case NAVIGATION_OPTIONS:
     case NAVIGATION_NONE:
         return screen_action_none();
     }

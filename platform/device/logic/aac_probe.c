@@ -287,6 +287,11 @@ static bool probe_mp4(FlacInput input, AacStream *stream)
 
 bool aac_probe(FlacInput input, AacStream *stream)
 {
+    uint8_t start[ATOM_HEADER_SIZE];
+    if (input.size >= sizeof start && input.read(input.context, 0, start, sizeof start) &&
+        same_fourcc(start + 4, "ftyp")) {
+        return probe_mp4(input, stream);
+    }
     if (probe_adts(input, stream)) {
         return true;
     }

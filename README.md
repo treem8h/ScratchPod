@@ -48,8 +48,9 @@ by BasilSkyWalk. Free software under the GNU GPL v3 or later.
   starts and stops the motor. Five samples are included; drop your own WAV
   files in `/.echo/scratch/`, and fine-tune the feel in `/.echo/scratch.txt`.
 - **Classic click-wheel player style.** Glossy title bar, Now Playing with a
-  tilted cover and reflection, the volume bar on the volume keys, centred
-  notices, USB / USB DAC / charging screens and an optional wheel clicker.
+  tilted cover and reflection, the volume bar on the volume keys (turn the
+  wheel while it shows to keep adjusting), centred
+  notices and USB / USB DAC / charging screens.
 - **Cover Flow**, **lyrics** (FLAC `LYRICS` tags; timed lines follow the song),
   **song ratings** (0–5 stars), **Music › Search** with a letter wheel,
   **Audiobooks** and **Podcasts** shelves that remember your place, the
@@ -63,7 +64,7 @@ by BasilSkyWalk. Free software under the GNU GPL v3 or later.
 - **Power key:** tap = back (screen off at the home menu), hold 1 s = lock at
   once with the music still playing, hold 3 s = switch off.
 - **Settings › About:** songs, artists, albums, hours of music and version.
-- **Extras:** Alarms, Clock, Sleep Timer, Stopwatch and Games.
+- **Extras:** Games, Sleep Timer and Stopwatch.
 - **11 original games** on the card, plus Music Quiz built in.
 - **Battery work:** both cores sleep between ticks, the panel sleeps with the
   screen off and refreshes more slowly when still, the audio output powers
@@ -72,6 +73,61 @@ by BasilSkyWalk. Free software under the GNU GPL v3 or later.
 - Everything NeoPod already does: FLAC up to 24-bit/192 kHz, MP3, AAC-LC,
   Opus and WAV, gapless playback, ReplayGain, Bluetooth headphones with saved
   devices, USB storage and USB DAC modes.
+
+### New in 1.1
+
+- **Favorites are your rated songs:** Music › Favorites lists **Shuffle**
+  (every song with at least one star, shuffled, straight to Now Playing; it
+  turns Settings › Playback › Shuffle to Songs, which stays on) and one row
+  per rating from ★★★★★ to ★, each with its number of songs. A star row
+  opens the songs with exactly that rating, in library order (album title,
+  album artist, then disc and track); OK plays the list from that song, with
+  Shuffle and Repeat as set. Rate a song in Now Playing (OK, turn to the
+  stars, OK) and it is in the list right away; up to 1,024 rated songs
+  ("Favorites is full" after that). The old favorite albums (which could not
+  be added on the Neo) are gone; an existing `favorites.bin` stays on the
+  card, and new cards no longer get one.
+- **Play Next and Up Next:** hold OK on a song in any list for **Play Next**
+  / **Add to Up Next**; Music › **Up Next** (shown while songs are queued)
+  lists the queue, which is kept when you switch off.
+- **Shuffle Songs** at the end of Music plays the whole library shuffled
+  (it turns Shuffle on, like the iPod).
+- **Now Playing:** a quick **double OK** shows the controls row (rating,
+  lyrics, shuffle…) without pausing; a single tap still plays/pauses and
+  shows them. Turning the wheel fast seeks 15 s per step instead of 5 s.
+- **Stopwatch:** Start/Pause and Lap/Reset buttons, tenths of a second, and
+  it keeps running while you use other screens.
+- **Screen off:** with Side buttons on Volume, holding VOL+ / VOL− for a
+  second skips to the next / previous song; a tap still changes the volume.
+- **USB DAC:** hold Power or OK for a second to leave DAC mode (before, only
+  unplugging worked); the computer lists the player as **ScratchPod**.
+- **Smaller things:** Search, Custom EQ, Music Quiz and Stopwatch take fast
+  OK taps as taps (no more accidental Back); a Power tap right after a Back
+  to the home menu no longer turns the screen off; Rescan library asks
+  first; About counts what the Music lists show; Settings › Audio › Output
+  (no effect on the Neo) is gone and Side buttons read Volume / Tracks /
+  Both; Quiz Italia and Parole in Giro appear only with the menu in Italian;
+  the no-card message says to insert a card.
+- **Removed: Alarm and Clock.** The Neo has no clock that survives switching
+  off, so a set alarm could silently never ring. Saved alarm settings are
+  kept in the file and ignored.
+- **Bluetooth headphone keys:** play/pause on the headphones always toggles
+  the player (one tap plays or pauses), next/previous work like the player
+  keys (except in Music Quiz, where they are ignored), and each volume click
+  moves 3 of the 50 steps and shows the volume bar. A pause from the
+  headphones stops the Bluetooth stream at once.
+- **Wheel volume:** while the volume bar shows, the wheel changes the volume
+  one step at a time.
+- **Lyrics:** Back from the Lyrics page no longer freezes the player, and the
+  text jumps to each new line instead of scrolling.
+- **Long sessions:** USB Storage sessions, rescans and music checks no longer
+  use up the player's eight open-file slots (after a few of them, tracks
+  could fail to open). The music check after USB Storage looks 15 folder
+  levels deep; music added deeper shows up after Settings > Rescan library.
+- With the screen off, Scratch and the games no longer take the keys; the
+  first-start language question stays until a language is chosen; the wheel
+  clicker is gone. Opt-in Bluetooth log for bug reports (see Safety).
+  Full list: [CHANGELOG.md](CHANGELOG.md).
 
 ### Games
 
@@ -117,8 +173,8 @@ player has no decoders.
 ## What is in the release package
 
 ```
-ScratchPod-1.0/
-  DP3_V200.IMG            the firmware
+ScratchPod-1.1/
+  DP3_V210.IMG            the firmware
   SHA256SUMS.txt          checksums the flasher verifies (image + card files)
   SHA256SUMS-FULL.txt     checksums of every file in the package
   sd-card/.echo/          everything that goes on the microSD card:
@@ -139,8 +195,8 @@ ScratchPod-1.0/
 ```
 
 `neo_scratch.bin` and the games are tied to the firmware build: always copy
-them from the same package as the image, or Scratch says "other build" and
-the games say "Game is from another build".
+them from the same package as the image, or Scratch says "Copy Neo support
+files to the SD card" and the games say "Game is from another build".
 
 ---
 
@@ -150,7 +206,8 @@ Charge the player first, use a cable straight into the computer (no hub), and
 **back up the card's `/.echo` folder** before you start.
 
 Check the download (macOS/Linux: `shasum -a 256 -c SHA256SUMS-FULL.txt`;
-Windows PowerShell: `Get-FileHash DP3_V200.IMG` and compare).
+Windows: `certutil -hashfile DP3_V210.IMG SHA256`, or `Get-FileHash
+DP3_V210.IMG` in PowerShell, and compare with `SHA256SUMS.txt`).
 
 ### A. First install, from Fosi's stock firmware
 
@@ -158,7 +215,7 @@ Windows PowerShell: `Get-FileHash DP3_V200.IMG` and compare).
    folder to the root of the microSD card (you get `<card>/.echo/neo_scan.bin`,
    `<card>/.echo/games/…` and so on). On a Mac, run `dot_clean -m` on the
    card's `.echo` folder afterwards.
-2. Copy `DP3_V200.IMG` to the root of the player's internal drive ("DAP Sys").
+2. Copy `DP3_V210.IMG` to the root of the player's internal drive ("DAP Sys").
 3. Eject both drives. The stock bootloader finds the image and installs it.
    If nothing happens, restart the player with it switched on, or start the
    stock firmware's system update. If it does not reboot by itself after the
@@ -171,9 +228,14 @@ Windows PowerShell: `Get-FileHash DP3_V200.IMG` and compare).
 **1. Prepare the card** (player on, connected in USB Storage mode):
 
 - Copy `sd-card/.echo/neo_scratch.bin`, `sd-card/.echo/lingua-it.bin` and the
-  whole `sd-card/.echo/games` folder into the card's `/.echo/` (game saves are
-  kept). Copy `scratch/` and
-  `scratch.txt` too if the card does not have them yet.
+  whole `sd-card/.echo/games` folder into the card's `/.echo/`. Copy
+  `scratch/` and `scratch.txt` too if the card does not have them yet.
+- **Merge the `games` folder, never replace it:** Replace deletes the game
+  saves (`games/<id>/save.bin`). Windows Explorer merges by itself. On a Mac,
+  run in Terminal from the package folder
+  `ditto sd-card/.echo/games "/Volumes/<CARD>/.echo/games"`, or hold Option
+  while dragging in the Finder and choose **Merge** (if the Finder offers
+  only Replace, click Stop and use `ditto`).
 - Move the card's old `/.echo/neo_scan.bin` off the card (into your backup).
   On the first start the new firmware may rescan the library before the
   flasher has copied the matching scanner; without the old file it just waits
@@ -187,15 +249,19 @@ that is correct.
 
 **3. Flash.**
 
-- **Windows:** open `flash-neo.exe`, choose `DP3_V200.IMG`, and follow the
+- **Windows:** open `flash-neo.exe`, choose `DP3_V210.IMG`, and follow the
   three pages. It checks the package, writes both firmware slots, restarts the
   player and copies the six companion files to the card.
-- **macOS** (or Windows with Python 3): install libusb once
-  (`brew install libusb`), then from the package folder:
+- **macOS:** install libusb once (`brew install libusb`), then from the
+  package folder:
 
   ```
-  python3 flash-neo.py "$PWD/DP3_V200.IMG" --sd-drive "/Volumes/<CARD>"
+  python3 flash-neo.py "$PWD/DP3_V210.IMG" --sd-drive "/Volumes/<CARD>"
   ```
+
+  On Windows with Python 3 instead of the app (no libusb needed), from the
+  package folder, with your card's drive letter:
+  `python flash-neo.py DP3_V210.IMG --sd-drive F:\`
 
   Never unplug during "Writing". Expected output: `Validated firmware and 6
   matching SD companion files`, two `Writing … 100%` lines, `Verified Slot 1`,
@@ -206,10 +272,11 @@ written: unplug, press the reset pinhole once, wait a few seconds and press
 Power. Then reconnect in USB Storage mode and finish the companion files:
 
 ```
-python3 flash-neo.py "$PWD/DP3_V200.IMG" --sync-only --sd-drive "/Volumes/<CARD>"
+python3 flash-neo.py "$PWD/DP3_V210.IMG" --sync-only --sd-drive "/Volumes/<CARD>"
 ```
 
-(or **Finish SD companions only** in the Windows app). Finally compare
+(Windows: **Finish SD companions only** in the app, or
+`python flash-neo.py DP3_V210.IMG --sync-only --sd-drive F:\`). Finally compare
 `/.echo/neo_scratch.bin` and `/.echo/games` on the card with the package and
 eject.
 
@@ -240,22 +307,24 @@ podcasts in `/Podcasts/<show>/`.
 
 | Control | In menus | On Now Playing |
 | :--- | :--- | :--- |
-| Wheel | scroll | preview a position (OK jumps there) |
-| OK | select; double-press = back | tap = controls row (rating, lyrics, …) |
-| OK held 1 s | play / pause | play / pause |
-| VOL+ / VOL− | volume (configurable) | volume |
+| Wheel | scroll | preview a position (OK jumps there; turn fast for 15 s steps) |
+| OK | select; double-press = back (Search, Custom EQ, Music Quiz and Stopwatch: every press counts) | tap = play / pause and show the controls row (rating, lyrics, …); double-press = show the controls without pausing |
+| OK held 1 s | play / pause; on a song in a list: Play Next / Add to Up Next | play / pause |
+| VOL+ / VOL− | volume (Settings › Display & Controls › Side buttons) | volume |
 | VOL+ and VOL− together | open Scratch | open Scratch |
 | Power | back; at the home menu, screen off; hold 1 s = lock; hold 3 s = switch off | same |
 
-With the screen off: OK pauses/resumes, double OK skips; the wheel lock
-(Settings, default 40 steps) protects against waking in a pocket.
+With the screen off: OK pauses/resumes, double OK skips, VOL+ / VOL− held
+1 s skip to the next / previous song (a tap changes the volume); the wheel
+lock (Settings, default 40 steps) protects against waking in a pocket.
 
 **Scratch:** wheel = scratch, OK = motor on/off, OK twice = next sample, OK
-held + wheel = Scratch volume, VOL+ = cut (held = mute), VOL− = cue, Power =
-leave.
+held + wheel = Scratch volume, VOL+ = cut (held = mute), VOL− = cue (held
+1 s = leave), Power = leave.
 
-The full guide inherited from EchoPod is in
-[docs/user-guide.md](docs/user-guide.md) (see "Neo extras").
+Every key, menu and setting is explained in the user guide:
+[docs/user-guide.md](docs/user-guide.md) (Italiano:
+[docs/user-guide.it.md](docs/user-guide.it.md)).
 
 ---
 
@@ -267,6 +336,16 @@ The full guide inherited from EchoPod is in
   enter recovery straight into the computer and flash again.
 - **Black screen after flashing:** unplug, reset pinhole, wait, Power
   (install step 4). Do not flash again.
+- **Back to ScratchPod 1.0:** first move `/.echo/neo_scan.bin` off the card.
+  1.0 does not check which build a `neo_scan.bin` comes from, and 1.1's file
+  can crash a library scan under 1.0 (the same applies if a 1.1 flash did
+  not take after you copied the 1.1 files). Flash 1.0's `DP3_V200.IMG` with
+  the flasher from the 1.0 package as in install B; it copies 1.0's
+  `neo_scan.bin` and the other companions (`--sync-only` after a black
+  screen). Then copy 1.0's `neo_scratch.bin` and merge its `games` folder, so
+  the image, `neo_scan.bin`, `neo_scratch.bin` and the games all come from
+  1.0. Settings, library, ratings and game saves are kept (if 1.1 was playing
+  a star list, 1.0 starts without resuming it).
 - **Back to NeoPod:** download the NeoPod v1.8.2 package from the
   [NeoPod repository](https://github.com/danielNZ27/NeoPod-Fosi-DAP-Neo-Custom-Firmware)
   and flash its `DP3_V182.IMG` the same way, with its own `sd-card/.echo`.
@@ -277,10 +356,10 @@ The full guide inherited from EchoPod is in
   (Windows), or the flasher's **Firmware only** mode with the stock image.
 - **Card problems:** the card can always be read in a card reader; the files
   in `/.echo` can be copied by hand. Keep your backup of `/.echo`.
-- Logs for bug reports: the player keeps a small Bluetooth trace in
-  `/.echo/neo-bt.txt` and writes one line to `/.echo/neo-audio.txt` when you
-  leave Scratch. A battery log is off unless you create an empty
-  `/.echo/battery-log.on`.
+- Logs for bug reports: create an empty `/.echo/bt-log.on` and the player
+  records what the Bluetooth module says in `/.echo/bt-log2.txt` (16 KB,
+  started again at every power-on). A battery log is off unless you create
+  an empty `/.echo/battery-log.on`. Without these files nothing is logged.
 
 No warranty: see sections 15–16 of the [licence](LICENSE).
 
@@ -297,20 +376,23 @@ reproduces the released image byte for byte.
 ```
 ARM_TOOLCHAIN=/path/to/arm-gnu-toolchain-15.2.rel1-…-arm-none-eabi \
 NEO_BUILD=build/neo \
-    tools/build-neopod-macos.sh 200
+    tools/build-neopod-macos.sh 210
 ```
 
 This builds the firmware, the core-1 decoders, the Scratch module and the
-eleven games, and writes `build/neo/pkg/DP3_V200.IMG` with
+eleven games, and writes `build/neo/pkg/DP3_V210.IMG` with
 `build/neo/pkg/sd-card/.echo/` and `SHA256SUMS.txt`. `GAMES_HOST_BUILD` and
 `TMPDIR` can point elsewhere (an external disk, for example). Host tests and
 the desktop simulator: `cmake --preset dev && cmake --build --preset dev &&
-ctest --preset dev` (see [docs/architecture.md](docs/architecture.md)).
+ctest --preset dev` (see [docs/architecture.md](docs/architecture.md)); with
+`ARM_TOOLCHAIN` set as above, ctest also builds the Neo release targets and
+runs the RAM and heap audit. One check, `no_comments`, still fails: the
+flasher and some games keep their comments.
 `build-neopod.ps1` is NeoPod's Windows script and does not build the Scratch
 module or the games.
 
-The firmware's code region is almost full (a few bytes free under the
-171,028-byte limit) and the link fails if data RAM would pass `0x0304A000` or
+The firmware's code region is almost full (2,760 bytes free under the
+171,028-byte limit in 1.1) and the link fails if data RAM would pass `0x0304A000` or
 high RAM `0x0308D000`: remove something before adding something.
 
 ---

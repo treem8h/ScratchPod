@@ -98,6 +98,7 @@ static ScreenAction select_row(void *context, int index)
         if (index == 2) show(s, BLUETOOTH_SAVED);
         break;
     case BLUETOOTH_PAIR:
+        bluetooth_manager_pairing(true);
         if (index == 0) s->scan_requested = true;
         if (index >= 2) bluetooth_manager_pair((uint8_t)(index - 2), s->now_ms);
         break;

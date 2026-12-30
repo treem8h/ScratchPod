@@ -17,10 +17,18 @@ static void clear_slots(CoverCache *cache)
     cache->full_state = COVER_EMPTY;
 }
 
+void cover_cache_close(CoverCache *cache)
+{
+    if (cache->available) {
+        hal_file_close(&cache->file);
+    }
+    cache->available = false;
+}
+
 void cover_cache_open(CoverCache *cache, const Library *library)
 {
+    cover_cache_close(cache);
     cache->library = library;
-    cache->available = false;
     clear_slots(cache);
     if (!hal_file_open(&cache->file, COVER_CACHE_PATH)) {
         return;

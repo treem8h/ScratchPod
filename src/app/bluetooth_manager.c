@@ -29,6 +29,13 @@ static bool quick, quick_failed;
 static uint32_t quick_until_ms, quick_failed_ms;
 static uint32_t attempted_ms, idle_since_ms, connected_since_ms;
 static HalBluetoothState previous;
+static uint8_t remote_seen;
+
+static void set_power(bool on)
+{
+    hal_bluetooth_set_power(on);
+    remote_seen = hal_bluetooth_status()->remote_count;
+}
 
 static bool same(const HalBluetoothDevice *a, const HalBluetoothDevice *b)
 {
@@ -96,7 +103,7 @@ static bool restart_module(uint32_t now_ms)
     if (quick) quick_until_ms = now_ms + RESTART_OFF_MS + QUICK_AFTER_RESTART_MS;
     pending = automatic = queued = pending_pair = false;
     session_authorized = false;
-    hal_bluetooth_set_power(false);
+    set_power(false);
     return true;
 }
 
@@ -153,8 +160,8 @@ void bluetooth_manager_init(uint32_t now_ms)
     previous = HAL_BLUETOOTH_OFF;
     load();
     next_device = saved.preferred;
-    hal_bluetooth_set_power(false);
-    if (saved.enabled) hal_bluetooth_set_power(true);
+    set_power(false);
+    if (saved.enabled) set_power(true);
     if (saved.enabled && saved.count) {
         bluetooth_manager_connect((uint8_t)bluetooth_manager_preferred(), now_ms);
         quiet = true;
@@ -185,7 +192,7 @@ void bluetooth_manager_set_enabled(bool on, uint32_t now_ms)
     quick_stop();
     forget_failures();
     idle_since_ms = now_ms;
-    hal_bluetooth_set_power(on);
+    set_power(on);
     store(&saved);
 }
 
@@ -205,6 +212,11 @@ void bluetooth_manager_pairing(bool on)
     if (pairing && !on) hal_bluetooth_stop_scan();
     pairing = on;
 }
+bool bluetooth_manager_pairing_on(void)
+{
+    return pairing;
+}
+
 void bluetooth_manager_scan(void)
 {
     if (saved.enabled) hal_bluetooth_scan();
@@ -240,7 +252,7 @@ void bluetooth_manager_connect(uint8_t index, uint32_t now_ms)
 {
     if (index >= saved.count) return;
     if (!saved.enabled) bluetooth_manager_set_enabled(true, now_ms);
-    if (restarting) hal_bluetooth_set_power(true);
+    if (restarting) set_power(true);
     quiet = false;
     forget_failures();
     connect_device(&saved.devices[index], false, false, now_ms);
@@ -351,7 +363,7 @@ void bluetooth_manager_update(uint32_t now_ms)
         if (now_ms - restart_ms >= RESTART_OFF_MS) {
             restarting = false;
             idle_since_ms = now_ms;
-            hal_bluetooth_set_power(true);
+            set_power(true);
         }
         previous = status->state;
         return;
@@ -440,4 +452,22 @@ void bluetooth_manager_update(uint32_t now_ms)
         }
     }
     previous = status->state;
+}
+
+BluetoothRemote bluetooth_manager_remote_command(char letter)
+{
+    static const char KEYS[] = "PCBAUD";
+    for (int i = 0; i < 6; ++i) {
+        if (KEYS[i] == letter) return i ? (BluetoothRemote)i : BLUETOOTH_REMOTE_TOGGLE;
+    }
+    return BLUETOOTH_REMOTE_NONE;
+}
+
+BluetoothRemote bluetooth_manager_take_remote(void)
+{
+    const HalBluetoothStatus *status = hal_bluetooth_status();
+    if (status->remote_count == remote_seen) return BLUETOOTH_REMOTE_NONE;
+    remote_seen = status->remote_count;
+    return bluetooth_manager_linked() ? bluetooth_manager_remote_command(status->remote)
+                                      : BLUETOOTH_REMOTE_NONE;
 }

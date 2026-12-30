@@ -82,6 +82,12 @@ static bool utf16_is(const char *text, UsbReply reply)
     return true;
 }
 
+#if defined(ECHO_BOARD_NEO) || defined(ECHO_NEO_SIM)
+static const char PRODUCT_NAME[] = "ScratchPod";
+#else
+static const char PRODUCT_NAME[] = "EchoPod";
+#endif
+
 static void string_descriptors_are_utf16(void)
 {
     UsbDevice device = ready_device();
@@ -97,9 +103,9 @@ static void string_descriptors_are_utf16(void)
     CHECK_EQUAL('D', serial.data[16]);
     UsbReply product = usb_device_setup(&device, setup(0x80, 6, 0x0302, 0x0409, 255));
     CHECK_EQUAL(USB_REPLY_DATA, product.kind);
-    CHECK(utf16_is("EchoPod", product));
+    CHECK(utf16_is(PRODUCT_NAME, product));
     UsbReply maker = usb_device_setup(&device, setup(0x80, 6, 0x0301, 0x0409, 255));
-    CHECK(utf16_is("EchoPod", maker));
+    CHECK(utf16_is(PRODUCT_NAME, maker));
 }
 
 static void unknown_descriptors_stall(void)

@@ -161,6 +161,7 @@ Screen *custom_eq_screen_init(CustomEqScreen *custom_screen, SettingsStore *stor
     custom_screen->screen = (Screen){
         .title = "Custom",
         .context = custom_screen,
+        .double_ok = SCREEN_DOUBLE_OK_NONE,
         .stays_on_wake = true,
         .enter = enter,
         .handle_key = handle_key,

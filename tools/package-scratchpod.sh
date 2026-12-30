@@ -11,7 +11,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG="$1"
 PARENT="$2"
 NEOPOD_ZIP="$3"
-NAME="${4:-ScratchPod-1.0}"
+NAME="${4:-ScratchPod-1.1}"
 OUT="$PARENT/$NAME"
 IMAGE="$(cd "$PKG" && ls DP3_V*.IMG)"
 [ "$(echo "$IMAGE" | wc -l)" -eq 1 ] || { echo "expected one image in $PKG" >&2; exit 1; }

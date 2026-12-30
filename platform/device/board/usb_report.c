@@ -8,7 +8,8 @@
 
 enum {
     MESSAGE_CAPACITY = 48,
-    HEX_DIGITS = 8
+    HEX_DIGITS = 8,
+    NOTICE_WAIT_MS = 30000
 };
 
 void usb_report_append_hex(StringBuilder *builder, uint32_t value, int digits)
@@ -34,7 +35,7 @@ static void show(const char *title, const char *label_a, uint32_t value_a, const
     append_field(&builder, label_a, value_a);
     append_field(&builder, label_b, value_b);
     app_show_notice(title, text);
-    board_wait_for_key();
+    board_wait_for_key(NOTICE_WAIT_MS);
 }
 
 void usb_report_show(const UsbReport *report)

@@ -20,3 +20,4 @@ void *search_screen_init(SearchConfig config);
 ScreenAction search_screen_open(void *context);
 void search_screen_forget(void);
 bool search_matches(const char *query, const char *text);
+const char *search_screen_query(void);

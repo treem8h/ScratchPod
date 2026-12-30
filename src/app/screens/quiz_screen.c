@@ -81,7 +81,7 @@ static void enter(void *context, uint32_t now_ms)
     if (!quiz->borrowed) {
         quiz->before = player_snapshot(quiz->player);
         quiz->borrowed = true;
-        player_hold_saves(quiz->player, true);
+        player_hold_saves(quiz->player, &quiz->before);
     }
     start(quiz);
 }
@@ -194,7 +194,7 @@ static void draw(void *context, Canvas *canvas)
 Screen *quiz_screen_init(QuizScreen *quiz, const Library *library, Player *player, const Theme *theme)
 {
     *quiz = (QuizScreen){.library = library, .player = player, .theme = theme, .picked = QUIZ_NONE};
-    quiz->screen = (Screen){.title = "Music Quiz", .context = quiz, .stays_on_wake = true, .enter = enter,
+    quiz->screen = (Screen){.title = "Music Quiz", .context = quiz, .double_ok = SCREEN_DOUBLE_OK_NONE, .stays_on_wake = true, .enter = enter,
                             .handle_key = handle_key, .update = update, .draw = draw};
     return &quiz->screen;
 }
